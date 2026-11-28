@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const form = $("cardForm");
 let editingId = null;
 let photo = null;
+let sourceFile = null;
 let generation = 0;
 let library;
 let cards = [];
@@ -58,6 +59,7 @@ function openEditor(c = {}) {
   form.reset();
   editingId = c.id ?? null;
   photo = c.photo || null;
+  sourceFile = null;
   for (const k of fields) form.elements.namedItem(k).value = c[k] || "";
   $("photoPreview").hidden = !photo;
   if (photo) $("photoPreview").src = photo;
@@ -71,16 +73,17 @@ function openEditor(c = {}) {
 }
 function closeEditor() {
   generation++;
+  sourceFile = null;
   refresh();
   showEditor(false);
 }
-async function shrinkImage(file) {
+async function resizePhoto(file, maxEdge) {
   const img = new Image();
   const url = URL.createObjectURL(file);
   try {
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
     const cv = document.createElement("canvas");
     cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
     cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -88,7 +91,7 @@ async function shrinkImage(file) {
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    return cv.toDataURL("image/jpeg", 0.72);
+    return cv;
   } finally { URL.revokeObjectURL(url); }
 }
 // TODO(確認事項) 写真は名刺の表面1枚のみ。
@@ -99,8 +102,10 @@ $("photoInput").onchange = async e => {
   $("ocrBtn").disabled = $("saveBtn").disabled = true;
   $("ocrStatus").textContent = "写真を準備中…";
   try {
-    const image = await shrinkImage(file);
+    const canvas = await resizePhoto(file, 900);
     if (token !== generation) return;
+    const image = canvas.toDataURL("image/jpeg", 0.72);
+    sourceFile = file;
     photo = image;
     $("photoPreview").src = image;
     $("photoPreview").hidden = false;
@@ -122,12 +127,45 @@ function parseCard(text) {
   const tel = /0\d{1,4}[- ]\d{1,4}[- ]\d{3,4}/;
   const digits = /0\d{9,10}/;
   const postal = /(?:〒[ \t]*)?\d{3}-\d{4}/;
-  const company = /株式会社|有限会社|合同会社|一般社団法人|医療法人/;
+  const company = /株式会社|有限会社|合同会社|一般社団法人|医療法人|\((?:株|有|同)\)/;
   const address = /(?:北海道|東京都|京都府|大阪府|[一-龠々]{2,3}県).*?[市区町村]/;
-  const addr = lines.find(l => address.test(l));
+  // 日本語文字間のOCR由来の空白を詰める。英字の社名内の空白は残す。
+  const japanese = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー])\s+(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー])/gu;
+  const normalized = lines.map(line => line.replace(japanese, "$1"));
+  const addr = normalized.find(l => address.test(l));
   const zip = joined.match(postal)?.[0].replace(/[〒\s]/g, "");
-  const candidates = lines.filter(l => l.length <= 20 && ![company, address, postal, tel, digits, /@|https?:|www\.|[\w-]+\.[a-z]{2,}|TEL|FAX|電話|携帯|URL/i].some(rx => rx.test(l)));
-  return {raw:text, name:candidates.pop(), company:lines.find(l => company.test(l)), email:joined.match(email)?.[0],
+  const role = /代表取締役(?:社長|会長)?|取締役(?:社長|会長)?|執行役員|代表社員|代表理事|代表|社長|会長|(?:本部|事業部|営業部|部|課|室|所|支店|係)長|主任|マネージャー/;
+  const orgUnit = /(?:本部|事業部|営業部|開発部|総務部|人事部|部門|部|課|室|支店|支社|事業所|営業所|センター|チーム)$/;
+  const contact = /@|https?:|www\.|[\w-]+\.[a-z]{2,}|TEL|FAX|電話|携帯|URL/i;
+  const nameShape = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー・\s]{2,20}$/u;
+  let name, rank = 0;
+  for (const [i, line] of lines.entries()) {
+    const compact = normalized[i];
+    if ([company, address, postal, contact, tel, digits].some(rx => rx.test(compact))) continue;
+    const labeled = /^氏名\s*[:：]?\s*/.test(compact);
+    let candidate = labeled ? compact.replace(/^氏名\s*[:：]?\s*/, "") : line;
+    // 役職が氏名と同じ行にある場合は、役職を除いた部分だけを候補にする。
+    const clean = candidate.replace(japanese, "$1");
+    const title = role.exec(clean);
+    if (title) {
+      const before = clean.slice(0, title.index).trim();
+      const after = clean.slice(title.index + title[0].length).trim();
+      if (before && after && !orgUnit.test(before)) continue;
+      if (after) candidate = after;
+      else {
+        const lastToken = candidate.trim().split(/\s+/).pop();
+        if (lastToken !== title[0]) continue;
+        candidate = candidate.slice(0, candidate.lastIndexOf(lastToken)).trim();
+      }
+    }
+    if (!candidate || orgUnit.test(candidate.replace(japanese, "$1")) || candidate.length > 20) continue;
+    const jp = nameShape.test(candidate);
+    const latin = /^[A-Za-z][A-Za-z.'-]+(?:\s+[A-Za-z][A-Za-z.'-]+)+$/.test(candidate);
+    if (!jp && !latin) continue;
+    const score = labeled ? 5 : title ? 4 : jp && /\p{Script=Han}/u.test(candidate) ? 3 : jp ? 2 : 1;
+    if (score >= rank) { name = candidate; rank = score; }
+  }
+  return {raw:text, name, company:normalized.find(l => company.test(l)), email:joined.match(email)?.[0],
     tel:joined.match(tel)?.[0] || joined.match(digits)?.[0],
     address:addr && (zip ? "〒" + zip + " " : "") + addr.replace(postal, "").trim()};
 }
@@ -154,7 +192,9 @@ $("ocrBtn").onclick = async () => {
         $("ocrStatus").textContent = "読み取り中… " + Math.round(m.progress * 100) + "%";
     }});
     if (token !== generation) return;
-    const {data} = await worker.recognize(photo);
+    const input = sourceFile ? await resizePhoto(sourceFile, 1800) : photo;
+    if (token !== generation) return;
+    const {data} = await worker.recognize(input);
     if (token !== generation) return;
     for (const [k,v] of Object.entries(parseCard(data.text))) {
       const field = form.elements.namedItem(k);
