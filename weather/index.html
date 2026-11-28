@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>天気 | my-tools</title>
+<title>川口市の天気 | my-tools</title>
 <style>
   body{margin:0;background:#e9eef5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;}
   .wrap{max-width:680px;margin:0 auto;padding:14px 12px 24px;box-sizing:border-box;}
@@ -332,8 +332,8 @@ try {
     });
   }
   // ---- 地域指定 ----------------------------------------------------
-  // URLパラメータで指定する: ?place=千代田区 (地名をジオコーディングで座標化)
-  //                          ?lat=35.6812&lon=139.7671&name=東京都千代田区 (座標で直接指定)
+  // URLパラメータで指定する: ?place=川口市 (地名をジオコーディングで座標化)
+  //                          ?lat=35.8078&lon=139.724&name=埼玉県 川口市 (座標で直接指定)
   // 指定が無い場合は東京都 千代田区。
   var TARGET = { lat: 35.6812, lon: 139.7671, label: '東京都 千代田区' };
   function fetchForecast(){
@@ -353,16 +353,26 @@ try {
       fetchForecast();
     } else if (qPlace) {
       TARGET.label = qPlace;
-      fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(qPlace) + '&count=1&language=ja&format=json')
-        .then(function(r){ return r.json(); })
-        .then(function(g){
-          if (g && g.results && g.results[0]) {
-            TARGET.lat = g.results[0].latitude; TARGET.lon = g.results[0].longitude;
-            if (g.results[0].admin1 && qPlace.indexOf(g.results[0].admin1) !== 0) TARGET.label = g.results[0].admin1 + ' ' + qPlace;
-            fetchForecast();
-          }
-        })
-        .catch(function(){ /* 見つからない時はサンプル表示のまま */ });
+      var geoFetch = function(name){
+        return fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=ja&format=json')
+          .then(function(r){ return r.json(); });
+      };
+      var applyGeo = function(g){
+        if (g && g.results && g.results[0]) {
+          TARGET.lat = g.results[0].latitude; TARGET.lon = g.results[0].longitude;
+          if (g.results[0].admin1 && qPlace.indexOf(g.results[0].admin1) !== 0) TARGET.label = g.results[0].admin1 + ' ' + qPlace;
+          fetchForecast();
+          return true;
+        }
+        return false;
+      };
+      geoFetch(qPlace).then(function(g){
+        if (!applyGeo(g)) {
+          // 「川口市」のように末尾に市・区・町・村が付くとヒットしない地名があるため、外して再検索する
+          var stripped = qPlace.replace(/(市|区|町|村)$/, '');
+          if (stripped && stripped !== qPlace) geoFetch(stripped).then(applyGeo).catch(function(){});
+        }
+      }).catch(function(){ /* 見つからない時はサンプル表示のまま */ });
     } else {
       fetchForecast();
     }
@@ -373,7 +383,7 @@ try {
 })();
 </script>
 
-<p class="note">開くたびに最新の天気を取得します。地域はURLで指定できます（例: <code>?place=千代田区</code> / <code>?lat=35.6812&amp;lon=139.7671&amp;name=東京都千代田区</code>）。指定が無い場合は東京都千代田区、取得できない場合はサンプル（東京都千代田区・2026年1月1日）を表示します。Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a></p>
+<p class="note">開くたびに最新の天気を取得します。地域はURLで指定できます（例: <code>?place=川口市</code> / <code>?lat=35.8078&amp;lon=139.724&amp;name=埼玉県 川口市</code>）。指定が無い場合は東京都千代田区、取得できない場合はサンプル（東京都千代田区・2026年1月1日）を表示します。Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a></p>
 </div>
 </body>
 </html>
