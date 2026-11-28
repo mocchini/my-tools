@@ -34,10 +34,22 @@ fieldset { margin:0 0 18px; padding:14px; min-width:0 }
 legend { font-weight:bold; padding:0 6px }
 form label { margin-bottom:12px }
 form label:last-child { margin-bottom:0 }
-.photo-area select { display:block; width:100%; min-height:44px; margin-top:5px; font:inherit; font-size:1rem; color:inherit; background:white; border:1px solid var(--line); border-radius:8px }
-#photoStage { position:relative; margin-bottom:12px }
+.field-heading,.picker-head,.zoom-controls { display:flex; gap:8px; align-items:center; justify-content:space-between }
+.field-heading { margin-top:10px }
+.field-heading label { margin:0 }
+.field-heading button,.zoom-controls button { color:var(--blue); font-size:.9rem; padding:4px 10px; background:white; border:1px solid var(--line); border-radius:8px }
+#picker { width:min(96vw,680px); max-height:90vh; max-height:90dvh; overflow:auto; padding:16px; border:1px solid var(--line); border-radius:14px; color:var(--navy) }
+#picker::backdrop { background:#142035aa }
+.picker-head h2 { margin:0; font-size:1.15rem }
+#viewport { max-height:45vh; overflow:auto; overscroll-behavior:contain; border:1px solid var(--line); background:#edf1f5 }
+#photoStage { position:relative; cursor:crosshair; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+#pickerImage { display:block; width:100%; height:auto }
+.zoom-controls { justify-content:center; margin:8px 0 }
+.zoom-controls button { min-width:44px; font-size:1.2rem }
+.zoom-controls output { min-width:4em; text-align:center }
+#readRegion { width:100% }
+#pickerStatus:empty { display:none }
 .photo-area img { display:block; width:100%; height:auto; border-radius:6px }
-#photoStage.selecting { cursor:crosshair; touch-action:manipulation; user-select:none; -webkit-user-select:none }
 #regionBox { position:absolute; pointer-events:none; min-width:6px; min-height:6px; border:2px solid #145cc2; outline:1px solid white; background:#3b80eb33 }
 .photo-area button { width:100% }
 #ocrStatus:empty { display:none }

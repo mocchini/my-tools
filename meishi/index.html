@@ -30,21 +30,36 @@
 <fieldset><legend>名刺の写真</legend>
 <div class="photo-area">
 <label>表面を撮影・選択<input id="photoInput" type="file" accept="image/*"></label>
-<label id="modeLabel" hidden>読み取り範囲
-<select id="ocrMode"><option value="">写真全体</option><option value="name">氏名を指定</option><option value="company">会社名を指定</option></select></label>
-<p class="muted" id="regionHint" role="status" hidden></p>
-<div id="photoStage"><img id="photoPreview" hidden alt="登録する名刺の表面"><span id="regionBox" hidden></span></div>
+<img id="photoPreview" hidden alt="登録する名刺の表面">
 <button id="ocrBtn" class="sub-btn" type="button" disabled>写真から文字を読み取る</button>
 <p class="muted" id="ocrStatus" role="status"></p></div></fieldset>
 <fieldset><legend>名刺情報</legend>
-<label>氏名<input name="name" autocomplete="off"></label>
-<label>会社名<input name="company"></label>
-<div class="pair"><label>部署<input name="dept"></label><label>役職<input name="title"></label></div>
-<label>電話<input name="tel" type="tel"></label><label>メール<input name="email" inputmode="email" autocapitalize="none"></label>
-<label>住所<textarea name="address" rows="2"></textarea></label>
-<label>メモ<textarea name="memo" rows="3"></textarea></label>
+<div class="field-heading"><label for="field-name">氏名</label><button type="button" data-field="name" aria-label="氏名を画像から範囲指定">画像から範囲指定</button></div>
+<input id="field-name" name="name" autocomplete="off">
+<div class="field-heading"><label for="field-company">会社名</label><button type="button" data-field="company" aria-label="会社名を画像から範囲指定">画像から範囲指定</button></div>
+<input id="field-company" name="company">
+<div class="field-heading"><label for="field-dept">部署</label><button type="button" data-field="dept" aria-label="部署を画像から範囲指定">画像から範囲指定</button></div>
+<input id="field-dept" name="dept">
+<div class="field-heading"><label for="field-title">役職</label><button type="button" data-field="title" aria-label="役職を画像から範囲指定">画像から範囲指定</button></div>
+<input id="field-title" name="title">
+<div class="field-heading"><label for="field-tel">電話番号</label><button type="button" data-field="tel" aria-label="電話番号を画像から範囲指定">画像から範囲指定</button></div>
+<input id="field-tel" name="tel" type="tel">
+<div class="field-heading"><label for="field-email">メール</label><button type="button" data-field="email" aria-label="メールを画像から範囲指定">画像から範囲指定</button></div>
+<input id="field-email" name="email" inputmode="email" autocapitalize="none">
+<div class="field-heading"><label for="field-address">住所</label><button type="button" data-field="address" aria-label="住所を画像から範囲指定">画像から範囲指定</button></div>
+<textarea id="field-address" name="address" rows="2"></textarea>
+<div class="field-heading"><label for="field-memo">メモ</label><button type="button" data-field="memo" aria-label="メモを画像から範囲指定">画像から範囲指定</button></div>
+<textarea id="field-memo" name="memo" rows="3"></textarea>
 <label>読み取り原文<textarea name="raw" rows="4"></textarea></label></fieldset>
 <div class="btn-row"><button class="primary-btn" id="saveBtn">保存</button><button class="sub-btn" id="cancelBtn" type="button">キャンセル</button><button id="deleteBtn" class="danger-btn" type="button" hidden>削除</button></div>
 </form></section>
-</main></body></html>
+</main>
+<dialog id="picker" aria-labelledby="pickerTitle">
+<div class="picker-head"><h2 id="pickerTitle"></h2><button id="closePicker" class="sub-btn" type="button">閉じる</button></div>
+<p id="regionHint" class="muted" role="status"></p>
+<div id="viewport"><div id="photoStage"><img id="pickerImage" alt="範囲を指定する名刺写真" draggable="false"><span id="regionBox" hidden></span></div></div>
+<div class="zoom-controls"><button id="zoomOut" type="button" aria-label="縮小">−</button><output id="zoomLevel">100%</output><button id="zoomIn" type="button" aria-label="拡大">＋</button></div>
+<p id="pickerStatus" role="status" class="muted"></p>
+<button id="readRegion" type="button" class="primary-btn">選んだ範囲を読み取る</button>
+</dialog></body></html>
 
