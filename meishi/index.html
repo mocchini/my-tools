@@ -14,22 +14,34 @@
 <script src="./app.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><span aria-hidden="true">名</span>名刺管理</div></header>
+<header><div class="topbar"><div class="brand"><span aria-hidden="true">名</span>名刺管理</div>
+<button id="themeSwitch" class="sub-btn theme-switch" type="button" aria-label="ダークテーマ" aria-pressed="false"><span aria-hidden="true">◐</span> ダーク</button></div></header>
 <main><p id="offlineNotice" role="status" hidden>オフライン起動の準備ができませんでした。オンラインで開き直してください。</p>
 <section id="listView">
-<div class="section-head"><h1>名刺一覧</h1><button id="exportAllBtn" class="sub-btn">全件を書き出す</button></div>
-<label for="searchBox" class="search-label">名刺を検索</label>
-<input type="search" id="searchBox" placeholder="氏名・会社名・部署で検索">
+<div class="section-head"><h1>名刺一覧</h1><button id="exportAllBtn" class="sub-btn">vCardを書き出す</button></div>
+<dl class="metrics"><div><dt>登録した名刺</dt><dd id="totalCards">0</dd></div><div><dt>会社・団体数</dt><dd id="totalCompanies">0</dd></div><div><dt>今月の登録</dt><dd id="monthCards">0</dd></div></dl>
+<div class="search-row"><label class="search-wrap"><input type="search" id="searchBox" aria-label="名刺を検索" placeholder="氏名・会社名・部署で検索"></label></div>
+<div class="list-options">
+<label>並び順<select id="sortKey"><option value="createdAt">登録日順</option><option value="company">会社名順</option><option value="name">氏名順</option></select></label>
+<label>方向<select id="sortDir"><option value="desc">降順</option><option value="asc">昇順</option></select></label>
+<label>一覧表示<select id="thumbMode"><option value="show">写真付き</option><option value="hide">写真なし</option></select></label>
+</div>
 <p id="count" class="muted" aria-live="polite"></p><div id="cardList"></div>
-<div id="emptyMsg" class="empty"><div class="card-art" aria-hidden="true"><i></i></div><h2 id="emptyTitle"></h2><p id="emptyHint"></p></div>
-<button class="fab" id="addBtn" aria-label="名刺を追加">＋ 名刺を追加</button>
+<div id="emptyMsg" class="empty"><div class="card-art" aria-hidden="true"><i></i></div><h2 id="emptyTitle"></h2><p id="emptyHint"></p><button id="emptyAdd" class="primary-btn" type="button">＋ 名刺を追加</button></div>
+<details class="transfer"><summary>バックアップ・端末移行</summary>
+<p class="muted">写真・備考を含む全件を移行できます。移行先で同じファイルを読み込んでください。</p>
+<button type="button" class="sub-btn" id="backupBtn">バックアップを保存</button>
+<label>バックアップを読み込む<input type="file" id="restoreFile" accept=".json,application/json"></label>
+<p id="restoreStatus" role="status"></p></details>
+<nav class="dock" aria-label="名刺管理"><button type="button" id="listTop" aria-current="page"><span aria-hidden="true">☰</span>一覧</button>
+<button type="button" id="addBtn" aria-label="名刺を追加"><span aria-hidden="true">＋</span>追加</button>
+<button type="button" id="helpBtn"><span aria-hidden="true">?</span>使い方</button></nav>
 </section>
 <section id="editView" hidden>
 <h1 id="editHeading" tabindex="-1"></h1>
 <form id="cardForm">
 <fieldset><legend>名刺の写真</legend>
 <div class="photo-area">
-<button id="openCamera" type="button" class="sub-btn">グリッド付きで撮影</button>
 <label>写真を選択<input id="photoInput" type="file" accept="image/*"></label>
 <img id="photoPreview" hidden alt="登録する名刺の表面">
 <button id="ocrBtn" class="sub-btn" type="button" disabled>写真から文字を読み取る</button>
@@ -49,12 +61,14 @@
 <input id="field-email" name="email" inputmode="email" autocapitalize="none">
 <div class="field-heading"><label for="field-address">住所</label><button type="button" data-field="address" aria-label="住所を画像から範囲指定">画像から範囲指定</button></div>
 <textarea id="field-address" name="address" rows="2"></textarea>
-<div class="field-heading"><label for="field-memo">メモ</label><button type="button" data-field="memo" aria-label="メモを画像から範囲指定">画像から範囲指定</button></div>
-<textarea id="field-memo" name="memo" rows="3"></textarea>
+<div class="field-heading"><label for="field-memo">備考（名刺交換の記録）</label><button type="button" data-field="memo" aria-label="備考を画像から範囲指定">画像から範囲指定</button></div>
+<textarea id="field-memo" name="memo" rows="3" placeholder="交換した場所、話した内容、次回の連絡予定など"></textarea>
 <label>読み取り原文<textarea name="raw" rows="4"></textarea></label></fieldset>
 <div class="btn-row"><button class="primary-btn" id="saveBtn">保存</button><button class="sub-btn" id="cancelBtn" type="button">キャンセル</button><button id="deleteBtn" class="danger-btn" type="button" hidden>削除</button></div>
 </form></section>
 </main>
+<dialog id="help" aria-labelledby="helpTitle"><div class="picker-head"><h2 id="helpTitle">使い方</h2><button id="closeHelp" type="button" class="sub-btn">閉じる</button></div>
+<dl class="help-steps"><dt>名刺を登録</dt><dd>「追加」から手入力するか、名刺の写真を選んで文字を読み取ります。</dd><dt>目的の名刺を探す</dt><dd>氏名・会社名・部署で検索できます。名刺を選ぶと備考の確認や編集ができます。</dd><dt>別の端末へ移行</dt><dd>「バックアップ・端末移行」で全件を保存し、移行先でファイルを読み込みます。</dd></dl></dialog>
 <dialog id="camera" aria-labelledby="cameraTitle">
 <div class="picker-head"><h2 id="cameraTitle">名刺を撮影</h2><button id="closeCamera" type="button" class="sub-btn">閉じる</button></div>
 <div class="camera-frame" id="cameraFrame" hidden><video id="liveVideo" muted playsinline autoplay></video><div class="camera-grid" aria-hidden="true"></div></div>

@@ -3,6 +3,23 @@ const KEY = "meishi-cards-v1";
 const fields = ["name", "company", "dept", "title", "tel", "email", "address", "memo", "raw"];
 const $ = id => document.getElementById(id);
 const form = $("cardForm");
+const themeKey = "meishi-theme-v1";
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+let preferredTheme;
+try { preferredTheme = localStorage.getItem(themeKey); } catch { /* 端末設定を使う。 */ }
+function applyTheme() {
+  const dark = preferredTheme === "dark" || (preferredTheme !== "light" && systemTheme.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("themeSwitch").setAttribute("aria-pressed", String(dark));
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#171724" : "#f7f6fc";
+}
+applyTheme();
+systemTheme.addEventListener("change", applyTheme);
+$("themeSwitch").onclick = () => {
+  preferredTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme();
+  try { localStorage.setItem(themeKey, preferredTheme); } catch { /* 現在の画面に反映する。 */ }
+};
 let editingId = null;
 let photo = null;
 let sourceFile = null;
@@ -31,7 +48,6 @@ function updateRegionUI() {
     width: (bounds.width || 0) * 100 + "%", height: (bounds.height || 0) * 100 + "%"
   });
   $("ocrBtn").disabled = photoBusy || !photo;
-  $("openCamera").disabled = photoBusy;
   $("readRegion").disabled = photoBusy || !region;
 }
 function clearRegion() {
@@ -174,6 +190,20 @@ view.onpointercancel = view.onlostpointercapture = e => {
 let generation = 0;
 let library;
 let cards = [];
+const collator = new Intl.Collator("ja", {numeric:true, sensitivity:"base"});
+const listOptions = [$("sortKey"), $("sortDir"), $("thumbMode")];
+const settingsKey = "meishi-list-options-v1";
+try {
+  const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
+  for (const select of listOptions) {
+    if (Array.from(select.options).some(option => option.value === saved[select.id])) select.value = saved[select.id];
+  }
+} catch { /* 表示設定を読めない場合は初期値を使う。 */ }
+for (const select of listOptions) select.onchange = () => {
+  try { localStorage.setItem(settingsKey, JSON.stringify(Object.fromEntries(listOptions.map(s => [s.id, s.value])))); }
+  catch { /* 容量不足でも現在の一覧表示には反映する。 */ }
+  render();
+};
 function readCards() {
   const result = JSON.parse(localStorage.getItem(KEY) || "[]");
   if (!Array.isArray(result)) throw new Error("保存形式エラー");
@@ -185,12 +215,31 @@ function refresh() {
   render();
 }
 function render() {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+  const end = new Date(today.getFullYear(), today.getMonth()+1, 1).getTime();
+  $("totalCards").textContent = cards.length;
+  $("totalCompanies").textContent = new Set(cards.map(c => (c.company || "").normalize("NFKC").trim()).filter(Boolean)).size;
+  $("monthCards").textContent = cards.filter(c => c.createdAt >= start && c.createdAt < end).length;
   const q = $("searchBox").value.trim().toLocaleLowerCase();
   // TODO(確認事項) タグ・グループは設けず、氏名・会社名・部署を検索する。
   const hits = cards.filter(c => ["name", "company", "dept"].some(k => (c[k] || "").toLocaleLowerCase().includes(q)));
+  const key = $("sortKey").value;
+  if (key === "createdAt") {
+    // 記録日時のない旧版の名刺は、元の配列が登録の新しい順。
+    if ($("sortDir").value === "asc") hits.reverse();
+    const direction = $("sortDir").value === "asc" ? 1 : -1;
+    hits.sort((a,b) => direction * ((a.createdAt ?? 0) - (b.createdAt ?? 0)));
+  } else {
+    const direction = $("sortDir").value === "asc" ? 1 : -1;
+    hits.sort((a,b) => direction * collator.compare(a[key] || "", b[key] || ""));
+  }
   $("count").textContent = q ? hits.length + " 件の検索結果" : cards.length + " 件の名刺";
   $("exportAllBtn").disabled = !cards.length;
+  $("backupBtn").disabled = !cards.length;
   $("emptyMsg").hidden = !!hits.length;
+  $("emptyAdd").hidden = !!q;
+  $("count").hidden = !q;
   $("emptyTitle").textContent = q ? "該当する名刺がありません" : "まだ名刺がありません";
   $("emptyHint").textContent = q ? "別の氏名・会社名・部署で検索してください。" : "「名刺を追加」から、写真または手入力で登録できます。";
   const list = $("cardList");
@@ -198,17 +247,20 @@ function render() {
   for (const c of hits) {
     const row = document.createElement("button");
     row.className = "card";
-    const thumb = document.createElement(c.photo ? "img" : "span");
-    thumb.className = "thumb";
-    if (c.photo) { thumb.src = c.photo; thumb.alt = ""; }
-    else { thumb.textContent = Array.from(c.name || c.company || "名")[0]; thumb.setAttribute("aria-hidden", "true"); }
+    if ($("thumbMode").value === "show") {
+      const thumb = document.createElement(c.photo ? "img" : "span");
+      thumb.className = "thumb";
+      if (c.photo) { thumb.src = c.photo; thumb.alt = ""; }
+      else { thumb.textContent = Array.from(c.name || c.company || "名")[0]; thumb.setAttribute("aria-hidden", "true"); }
+      row.append(thumb);
+    }
     const body = document.createElement("span");
     const name = document.createElement("strong");
     name.textContent = c.name || "（氏名なし）";
     const detail = document.createElement("small");
     detail.textContent = [c.company, c.dept, c.title].filter(Boolean).join(" / ");
     body.append(name, detail);
-    row.append(thumb, body);
+    row.append(body);
     row.onclick = () => openEditor(c);
     list.append(row);
   }
@@ -309,7 +361,7 @@ window.addEventListener("pagehide", stopCamera);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && camera.open && video.srcObject) stopCamera();
 });
-$("openCamera").onclick = async () => {
+async function openGridCamera() {
   const session = ++cameraSession;
   $("cameraFrame").hidden = true;
   $("takePhoto").disabled = true;
@@ -335,7 +387,7 @@ $("openCamera").onclick = async () => {
     stopCamera();
     $("ocrStatus").textContent = "カメラを起動できませんでした。カメラの使用許可を確認するか、「写真を選択」を使ってください。";
   }
-};
+}
 $("takePhoto").onclick = async () => {
   const session = cameraSession;
   $("takePhoto").disabled = true;
@@ -481,7 +533,7 @@ function persist(remove = false) {
     else {
       const data = {id:editingId ?? crypto.randomUUID(), photo};
       for (const k of fields) data[k] = form.elements.namedItem(k).value.trim();
-      // TODO(確認事項) 登録の新しい順のみ。編集しても位置は維持する。
+      data.createdAt = index < 0 ? Date.now() : next[index].createdAt;
       if (index < 0) next.unshift(data);
       else next[index] = data;
     }
@@ -496,6 +548,10 @@ form.onsubmit = e => { e.preventDefault(); persist(); };
 $("deleteBtn").onclick = () => { if (confirm("この名刺を削除しますか？")) persist(true); };
 $("cancelBtn").onclick = closeEditor;
 $("addBtn").onclick = () => openEditor();
+$("emptyAdd").onclick = () => openEditor();
+$("listTop").onclick = () => window.scrollTo(0, 0);
+$("helpBtn").onclick = () => $("help").showModal();
+$("closeHelp").onclick = () => $("help").close();
 $("searchBox").oninput = render;
 window.addEventListener("storage", e => { if (!e.key || e.key === KEY) refresh(); });
 
@@ -523,13 +579,67 @@ function toVCard(c) {
 // TODO(確認事項) 検索中も全件を1つのvCardに書き出す。
 $("exportAllBtn").onclick = () => {
   const blob = new Blob(cards.map(toVCard), {type:"text/vcard;charset=utf-8"});
+  downloadFile(blob, "meishi.vcf");
+};
+function downloadFile(blob, filename) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "meishi.vcf";
+  a.download = filename;
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$("backupBtn").onclick = () => {
+  try {
+    const backup = {format:"meishi-backup", version:1, cards:readCards()};
+    const blob = new Blob([JSON.stringify(backup)], {type:"application/json"});
+    downloadFile(blob, "meishi-backup-" + new Date().toISOString().slice(0,10) + ".json");
+  } catch { $("restoreStatus").textContent = "名刺データを読み出せませんでした。"; }
+};
+function decodeBackup(text) {
+  const data = JSON.parse(text);
+  if (data?.format !== "meishi-backup" || data.version !== 1 || !Array.isArray(data.cards)) throw new Error();
+  const ids = new Set();
+  return data.cards.map(card => {
+    if (!card || !(Number.isSafeInteger(card.id) || (typeof card.id === "string" && card.id.trim())) ||
+        ids.has(card.id) || fields.some(k => typeof card[k] !== "string")) throw new Error();
+    if (card.photo != null && card.photo !== "" &&
+        !(typeof card.photo === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/i.test(card.photo))) throw new Error();
+    if (card.createdAt != null && !(Number.isSafeInteger(card.createdAt) && card.createdAt >= 0)) throw new Error();
+    ids.add(card.id);
+    const restored = {id:card.id, photo:card.photo || null};
+    if (card.createdAt != null) restored.createdAt = card.createdAt;
+    for (const k of fields) restored[k] = card[k];
+    return restored;
+  });
+}
+$("restoreFile").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  const status = $("restoreStatus");
+  let incoming;
+  try { incoming = decodeBackup(await file.text()); }
+  catch { status.textContent = "読み込めませんでした。名刺管理で保存したバックアップJSONを選んでください。"; return; }
+  try {
+    const current = readCards();
+    const existing = new Set(current.map(c => c.id));
+    const additions = incoming.filter(c => !existing.has(c.id));
+    const updated = incoming.length - additions.length;
+    if (!incoming.length) { status.textContent = "ファイルに名刺がありません。"; return; }
+    const summary = "新規 " + additions.length + " 件、同じIDの名刺を更新 " + updated + " 件";
+    if (!confirm(summary + "。バックアップを取り込みますか？")) {
+      status.textContent = "取り込みをキャンセルしました。";
+      return;
+    }
+    const restored = new Map(incoming.map(c => [c.id,c]));
+    const merged = additions.concat(current.map(c => restored.get(c.id) ?? c));
+    localStorage.setItem(KEY, JSON.stringify(merged));
+    cards = merged;
+    render();
+    status.textContent = "取り込み完了。" + summary + "。";
+  } catch { status.textContent = "取り込みを保存できませんでした。ブラウザの保存容量と設定を確認してください。"; }
 };
 refresh();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {
