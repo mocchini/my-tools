@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6fc">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./station-data.js"></script>
+  <script defer src="./station-suggestions.js"></script>
+  <script defer src="./app.js"></script>
+  <title>乗り換え案内</title>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.3.9-4.5 4.5 1 6.3L12 17.5l-5.6 2.9 1-6.3L3 9.6l6.2-.9Z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 5v5h5M4 9a8.5 8.5 0 1 1 0 7m8-9v5l3 2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 20V4L4 8m4-4 4 4m4-4v16l-4-4m4 4 4-4"/></symbol><symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></symbol></defs></svg>
+<header><div class="topbar">
+  <div class="brand"><span aria-hidden="true">乗</span>乗り換え案内</div>
+  <button type="button" id="themeSwitch" class="theme-switch" aria-label="ダークテーマ" aria-pressed="false"><span aria-hidden="true">◐</span>ダーク</button>
+</div></header>
+<main>
+<form id="form" novalidate>
+  <section class="journey">
+    <h1>経路検索</h1>
+    <div class="route">
+      <label>出発駅<input id="from" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-choices" autocomplete="off" placeholder="例：新宿" required></label>
+      <button type="button" id="swapBtn" aria-label="出発駅と到着駅を入れ替え" title="出発駅と到着駅を入れ替え"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg></button>
+      <label>到着駅<input id="to" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-choices" autocomplete="off" placeholder="例：東京" required></label>
+    </div>
+    <ul class="station-choices" id="from-choices" role="listbox" aria-label="出発駅の候補" hidden></ul>
+    <ul class="station-choices" id="to-choices" role="listbox" aria-label="到着駅の候補" hidden></ul>
+    <details id="viaDetails"><summary>経由駅を指定</summary><label>経由駅<input id="via" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="via-choices" autocomplete="off" placeholder="駅名を入力"></label><ul class="station-choices" id="via-choices" role="listbox" aria-label="経由駅の候補" hidden></ul></details>
+  </section>
+  <section class="timing"><h2><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>日時</h2>
+    <div id="mode" role="group" aria-label="検索条件"></div>
+    <div id="dateControls" hidden><h3>日付</h3><div class="dates">
+      <button type="button" data-day="0">今日</button><button type="button" data-day="1">明日</button>
+      <input id="when" type="date" aria-label="カレンダーで日付を指定">
+    </div></div>
+    <div id="timeControls" hidden><h3>時刻</h3><div class="clock">
+      <div class="clock-unit"><small>時</small><div id="hours" role="group" aria-label="時"></div></div><div class="clock-unit"><small>分</small><div id="minutes" role="group" aria-label="分"></div></div>
+    </div>
+    <h3 id="relativeLabel">現在時刻から</h3>
+    <div id="relative" role="group" aria-labelledby="relativeLabel">
+      <button type="button" data-offset="15">あと15分</button>
+      <button type="button" data-offset="30">あと30分</button>
+      <button type="button" data-offset="60">あと1時間</button>
+      <button type="button" data-offset="0" id="nowBtn">現在時刻にする</button>
+    </div></div>
+    <p id="summary" role="status"></p>
+  </section>
+  <section class="launch">
+    <h2 id="providerHeading">検索先</h2>
+    <div id="provider" role="group" aria-labelledby="providerHeading">
+      <button type="button" data-provider="yahoo"><strong>Yahoo!乗換案内</strong><small>日時・始発/終電対応</small></button>
+      <button type="button" data-provider="google"><strong>Googleマップ</strong><small>日時は現在時刻</small></button>
+      <button type="button" data-provider="navitime"><strong>NAVITIME</strong><small>種別のみ反映</small></button>
+    </div>
+    <button class="primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>検索する</button>
+    <button type="button" id="favBtn"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>この経路をお気に入りに追加</button>
+  </section>
+</form>
+<aside><section class="panel"><div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>お気に入り</h2></div><div class="empty" id="favEmpty"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><p>保存した経路がここに表示されます。</p></div><div id="favList"></div></section>
+<section class="panel"><h2><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg>最近の検索</h2><div class="empty" id="histEmpty"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><p>検索した経路がここに表示されます。</p></div><div id="histList"></div></section>
+</aside></main></body></html>
