@@ -1,0 +1,59 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: -apple-system, "Hiragino Sans", sans-serif;
+  background: #F2F4F8; color: #1F2A44;
+  padding-top: env(safe-area-inset-top);
+}
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: #1F2A44; color: #fff;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px;
+}
+header h1 { font-size: 19px; margin: 0; }
+main { padding: 14px 14px 90px; max-width: 640px; margin: 0 auto; }
+#searchBox {
+  width: 100%; padding: 11px 12px; font-size: 16px;
+  border: 1px solid #C9D2E0; border-radius: 10px; margin-bottom: 12px;
+}
+.card {
+  background: #fff; border-radius: 12px; padding: 12px 14px;
+  margin-bottom: 10px; display: flex; gap: 12px; align-items: center;
+  box-shadow: 0 1px 3px rgba(31,42,68,.08); cursor: pointer;
+}
+.card img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; background: #EDF1F8; }
+.card .name { font-weight: 700; font-size: 16px; }
+.card .company { color: #5A6472; font-size: 13px; margin-top: 2px; }
+.muted { color: #5A6472; font-size: 13px; }
+.fab {
+  position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 58px; height: 58px; border-radius: 50%; border: none;
+  background: #2E6BE6; color: #fff; font-size: 30px; line-height: 1;
+  box-shadow: 0 4px 12px rgba(46,107,230,.4);
+}
+.primary-btn {
+  background: #2E6BE6; color: #fff; border: none; border-radius: 10px;
+  padding: 12px 18px; font-size: 16px; font-weight: 600;
+}
+.primary-btn:disabled { opacity: .45; }
+.sub-btn {
+  background: #fff; color: #1F2A44; border: 1px solid #C9D2E0; border-radius: 10px;
+  padding: 10px 14px; font-size: 14px;
+}
+header .sub-btn { padding: 7px 10px; font-size: 13px; }
+.danger-btn {
+  background: #fff; color: #D64545; border: 1px solid #D64545; border-radius: 10px;
+  padding: 12px 16px; font-size: 15px;
+}
+.photo-area { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.photo-area img { width: 100%; border-radius: 10px; }
+.photo-btn {
+  background: #fff; border: 1.5px dashed #2E6BE6; color: #2E6BE6;
+  border-radius: 10px; padding: 14px; text-align: center; font-size: 15px; font-weight: 600;
+}
+form label { display: block; font-size: 13px; color: #5A6472; margin-bottom: 10px; }
+form input, form textarea {
+  width: 100%; margin-top: 4px; padding: 10px 11px; font-size: 16px;
+  border: 1px solid #C9D2E0; border-radius: 8px; background: #fff; color: #1F2A44;
+}
+.btn-row { display: flex; gap: 10px; margin-top: 6px; }
