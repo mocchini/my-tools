@@ -40,6 +40,12 @@ form label:last-child { margin-bottom:0 }
 .field-heading button,.zoom-controls button { color:var(--blue); font-size:.9rem; padding:4px 10px; background:white; border:1px solid var(--line); border-radius:8px }
 #picker { width:min(96vw,680px); max-height:90vh; max-height:90dvh; overflow:auto; padding:16px; border:1px solid var(--line); border-radius:14px; color:var(--navy) }
 #picker::backdrop { background:#142035aa }
+.gesture-modes { display:flex; margin-top:12px; gap:4px }
+.gesture-modes button { flex:1; border:1px solid var(--line); background:white; border-radius:8px }
+.gesture-modes button[aria-pressed="true"] { background:var(--navy); color:white }
+#viewport { touch-action:none }
+#viewport.panning #photoStage { cursor:grab }
+#viewport.panning #photoStage:active { cursor:grabbing }
 .picker-head h2 { margin:0; font-size:1.15rem }
 #viewport { max-height:45vh; overflow:auto; overscroll-behavior:contain; border:1px solid var(--line); background:#edf1f5 }
 #photoStage { position:relative; cursor:crosshair; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }

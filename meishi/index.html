@@ -56,6 +56,9 @@
 </main>
 <dialog id="picker" aria-labelledby="pickerTitle">
 <div class="picker-head"><h2 id="pickerTitle"></h2><button id="closePicker" class="sub-btn" type="button">閉じる</button></div>
+<div class="gesture-modes" role="group" aria-label="1本指の操作">
+<button id="selectMode" type="button" aria-pressed="true">範囲指定</button>
+<button id="panMode" type="button" aria-pressed="false">移動（パン）</button></div>
 <p id="regionHint" class="muted" role="status"></p>
 <div id="viewport"><div id="photoStage"><img id="pickerImage" alt="範囲を指定する名刺写真" draggable="false"><span id="regionBox" hidden></span></div></div>
 <div class="zoom-controls"><button id="zoomOut" type="button" aria-label="縮小">−</button><output id="zoomLevel">100%</output><button id="zoomIn" type="button" aria-label="拡大">＋</button></div>

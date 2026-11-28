@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 const KEY = "meishi-cards-v1";
 const fields = ["name", "company", "dept", "title", "tel", "email", "address", "memo", "raw"];
 const $ = id => document.getElementById(id);
@@ -14,12 +14,18 @@ const fieldButtons = form.querySelectorAll("[data-field]");
 let activeField = "";
 let pickerURL = null;
 let zoom = 1;
+const view = $("viewport");
+const pointers = new Map();
+let panMode = false;
+let drag = null;
+let pinch = null;
+let draft = null;
 function updateRegionUI() {
   for (const button of fieldButtons) button.disabled = photoBusy || !photo;
-  $("regionHint").textContent = region ? "枠を確認してください。写真をタップすると選び直せます。" :
-    firstCorner ? "反対側の角をタップしてください。" : "読み取る文字を囲むように、対角の2点をタップしてください。";
+  $("regionHint").textContent = panMode ? "ドラッグで画像を移動。2本指で拡大・縮小できます。" :
+    firstCorner ? "反対側の角を選んでください。" : "ドラッグまたは対角の2点で範囲を指定。2本指で拡大・縮小できます。";
   const box = $("regionBox");
-  const bounds = region || firstCorner;
+  const bounds = draft || region || firstCorner;
   box.hidden = !bounds;
   if (bounds) Object.assign(box.style, {
     left: bounds.x * 100 + "%", top: bounds.y * 100 + "%",
@@ -29,20 +35,21 @@ function updateRegionUI() {
   $("readRegion").disabled = photoBusy || !region;
 }
 function clearRegion() {
+  resetGesture();
   firstCorner = null;
   region = null;
   updateRegionUI();
 }
-function setZoom(value) {
-  const view = $("viewport");
-  const ratio = value / zoom;
-  const centerX = view.scrollLeft + view.clientWidth / 2;
-  const centerY = view.scrollTop + view.clientHeight / 2;
-  zoom = value;
+function setZoom(value, anchor, focus) {
+  const rect = view.getBoundingClientRect();
+  focus ??= {x:rect.left + view.clientWidth / 2, y:rect.top + view.clientHeight / 2};
+  anchor ??= imagePoint(focus);
+  zoom = Math.min(4, Math.max(1, value));
   $("photoStage").style.width = zoom * 100 + "%";
-  view.scrollLeft = centerX * ratio - view.clientWidth / 2;
-  view.scrollTop = centerY * ratio - view.clientHeight / 2;
-  $("zoomLevel").value = zoom * 100 + "%";
+  const image = $("pickerImage").getBoundingClientRect();
+  view.scrollLeft += image.left + anchor.x * image.width - focus.x;
+  view.scrollTop += image.top + anchor.y * image.height - focus.y;
+  $("zoomLevel").value = Math.round(zoom * 100) + "%";
   $("zoomIn").disabled = zoom >= 4;
   $("zoomOut").disabled = zoom <= 1;
 }
@@ -56,6 +63,7 @@ for (const button of fieldButtons) button.onclick = () => {
   pickerURL = sourceFile ? URL.createObjectURL(sourceFile) : null;
   $("pickerImage").src = pickerURL || photo;
   picker.showModal();
+  setMode(false);
   setZoom(1);
   $("viewport").scrollTo(0, 0);
   clearRegion();
@@ -75,25 +83,98 @@ picker.oncancel = event => {
   event.preventDefault();
   closePicker();
 };
-$("photoStage").onclick = e => {
-  if (!activeField || photoBusy || !photo) return;
+function resetGesture() {
+  pointers.clear();
+  drag = null;
+  pinch = null;
+  draft = null;
+}
+function setMode(pan) {
+  resetGesture();
+  panMode = pan;
+  view.classList.toggle("panning", pan);
+  $("panMode").setAttribute("aria-pressed", String(pan));
+  $("selectMode").setAttribute("aria-pressed", String(!pan));
+  updateRegionUI();
+}
+$("panMode").onclick = () => setMode(true);
+$("selectMode").onclick = () => setMode(false);
+
+function imagePoint(point) {
   const rect = $("pickerImage").getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-  const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+  return {
+    x: Math.min(1, Math.max(0, (point.x - rect.left) / (rect.width || 1))),
+    y: Math.min(1, Math.max(0, (point.y - rect.top) / (rect.height || 1)))
+  };
+}
+function boundsBetween(a, b) {
+  return {x:Math.min(a.x,b.x), y:Math.min(a.y,b.y), width:Math.abs(a.x-b.x), height:Math.abs(a.y-b.y)};
+}
+function fingerPair() {
+  const [a,b] = pointers.values();
+  return {center:{x:(a.x+b.x)/2, y:(a.y+b.y)/2}, distance:Math.max(1, Math.hypot(a.x-b.x,a.y-b.y))};
+}
+view.onpointerdown = e => {
+  if (!activeField || photoBusy || e.button !== 0 || !$("pickerImage").naturalWidth) return;
+  const point = {x:e.clientX, y:e.clientY};
+  view.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, point);
   $("pickerStatus").textContent = "";
-  if (!firstCorner) {
-    region = null;
-    firstCorner = {x, y};
-  } else {
-    const width = Math.abs(x - firstCorner.x), height = Math.abs(y - firstCorner.y);
-    if (width * rect.width < 4 || height * rect.height < 4) {
-      $("pickerStatus").textContent = "範囲が小さいため、反対側の角をもう一度タップしてください。";
-      return;
-    }
-    region = {x: Math.min(x, firstCorner.x), y: Math.min(y, firstCorner.y), width, height};
-    firstCorner = null;
+  if (pointers.size === 1) {
+    drag = {start:point, corner:imagePoint(point), left:view.scrollLeft, top:view.scrollTop, moved:false};
+  } else if (pointers.size === 2) {
+    const pair = fingerPair();
+    pinch = {zoom, distance:pair.distance, anchor:imagePoint(pair.center)};
+    drag = null;
+    draft = null;
+    updateRegionUI();
   }
+};
+view.onpointermove = e => {
+  if (!pointers.has(e.pointerId)) return;
+  const point = {x:e.clientX, y:e.clientY};
+  pointers.set(e.pointerId, point);
+  if (pinch && pointers.size === 2) {
+    const pair = fingerPair();
+    setZoom(pinch.zoom * pair.distance / pinch.distance, pinch.anchor, pair.center);
+  } else if (drag) {
+    const dx = point.x - drag.start.x, dy = point.y - drag.start.y;
+    if (panMode) {
+      view.scrollTo(drag.left - dx, drag.top - dy);
+    } else if (drag.moved || Math.hypot(dx, dy) >= 4) {
+      drag.moved = true;
+      draft = boundsBetween(drag.corner, imagePoint(point));
+      updateRegionUI();
+    }
+  }
+};
+view.onpointerup = e => {
+  if (!pointers.delete(e.pointerId)) return;
+  if (drag && !panMode) {
+    const end = imagePoint({x:e.clientX, y:e.clientY});
+    if (drag.moved || firstCorner) {
+      const bounds = boundsBetween(drag.moved ? drag.corner : firstCorner, end);
+      const rect = $("pickerImage").getBoundingClientRect();
+      if (bounds.width * rect.width >= 4 && bounds.height * rect.height >= 4) {
+        region = bounds;
+        firstCorner = null;
+      } else {
+        $("pickerStatus").textContent = "範囲が小さいため、文字を囲むように選び直してください。";
+      }
+    } else {
+      firstCorner = end;
+      region = null;
+    }
+  }
+  // ピンチ後に残った指は、新しい選択の始点にしない。
+  pinch = null;
+  drag = null;
+  draft = null;
+  updateRegionUI();
+};
+view.onpointercancel = view.onlostpointercapture = e => {
+  if (!pointers.has(e.pointerId)) return;
+  resetGesture();
   updateRegionUI();
 };
 let generation = 0;
