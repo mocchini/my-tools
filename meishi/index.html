@@ -29,7 +29,8 @@
 <form id="cardForm">
 <fieldset><legend>名刺の写真</legend>
 <div class="photo-area">
-<label>表面を撮影・選択<input id="photoInput" type="file" accept="image/*"></label>
+<button id="openCamera" type="button" class="sub-btn">グリッド付きで撮影</button>
+<label>写真を選択<input id="photoInput" type="file" accept="image/*"></label>
 <img id="photoPreview" hidden alt="登録する名刺の表面">
 <button id="ocrBtn" class="sub-btn" type="button" disabled>写真から文字を読み取る</button>
 <p class="muted" id="ocrStatus" role="status"></p></div></fieldset>
@@ -54,6 +55,12 @@
 <div class="btn-row"><button class="primary-btn" id="saveBtn">保存</button><button class="sub-btn" id="cancelBtn" type="button">キャンセル</button><button id="deleteBtn" class="danger-btn" type="button" hidden>削除</button></div>
 </form></section>
 </main>
+<dialog id="camera" aria-labelledby="cameraTitle">
+<div class="picker-head"><h2 id="cameraTitle">名刺を撮影</h2><button id="closeCamera" type="button" class="sub-btn">閉じる</button></div>
+<div class="camera-frame" id="cameraFrame" hidden><video id="liveVideo" muted playsinline autoplay></video><div class="camera-grid" aria-hidden="true"></div></div>
+<p id="cameraStatus" class="muted" role="status"></p>
+<button id="takePhoto" type="button" class="primary-btn" disabled>撮影</button>
+</dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
 <div class="picker-head"><h2 id="pickerTitle"></h2><button id="closePicker" class="sub-btn" type="button">閉じる</button></div>
 <p id="regionHint" class="muted" role="status"></p>

@@ -31,6 +31,7 @@ function updateRegionUI() {
     width: (bounds.width || 0) * 100 + "%", height: (bounds.height || 0) * 100 + "%"
   });
   $("ocrBtn").disabled = photoBusy || !photo;
+  $("openCamera").disabled = photoBusy;
   $("readRegion").disabled = photoBusy || !region;
 }
 function clearRegion() {
@@ -261,9 +262,7 @@ async function resizePhoto(file, maxEdge, bounds = {x:0, y:0, width:1, height:1}
   } finally { if (typeof file !== "string") URL.revokeObjectURL(url); }
 }
 // TODO(確認事項) 写真は名刺の表面1枚のみ。
-$("photoInput").onchange = async e => {
-  const file = e.target.files[0];
-  if (!file) return;
+async function usePhoto(file) {
   const token = ++generation;
   photoBusy = $("saveBtn").disabled = true;
   clearRegion();
@@ -284,8 +283,76 @@ $("photoInput").onchange = async e => {
       $("saveBtn").disabled = false;
       photoBusy = false;
       updateRegionUI();
-      e.target.value = "";
     }
+  }
+}
+$("photoInput").onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (file) return usePhoto(file);
+};
+
+const camera = $("camera");
+const video = $("liveVideo");
+let cameraSession = 0;
+function stopCamera() {
+  cameraSession++;
+  if (video.srcObject) {
+    for (const track of video.srcObject.getTracks()) track.stop();
+    video.srcObject = null;
+  }
+  camera.close();
+}
+$("closeCamera").onclick = stopCamera;
+camera.oncancel = e => { e.preventDefault(); stopCamera(); };
+window.addEventListener("pagehide", stopCamera);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && camera.open && video.srcObject) stopCamera();
+});
+$("openCamera").onclick = async () => {
+  const session = ++cameraSession;
+  $("cameraFrame").hidden = true;
+  $("takePhoto").disabled = true;
+  $("cameraStatus").textContent = "カメラを起動中…";
+  camera.showModal();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio:false, video:{facingMode:{ideal:"environment"}, width:{ideal:2560}, height:{ideal:1920}}
+    });
+    if (session !== cameraSession || document.hidden) {
+      stream.getTracks().forEach(track => track.stop());
+      if (session === cameraSession) stopCamera();
+      return;
+    }
+    video.srcObject = stream;
+    $("cameraFrame").hidden = false;
+    await video.play();
+    if (session !== cameraSession) return;
+    $("cameraStatus").textContent = "名刺の辺をグリッドに合わせて撮影してください。";
+    $("takePhoto").disabled = false;
+  } catch {
+    if (session !== cameraSession) return;
+    stopCamera();
+    $("ocrStatus").textContent = "カメラを起動できませんでした。カメラの使用許可を確認するか、「写真を選択」を使ってください。";
+  }
+};
+$("takePhoto").onclick = async () => {
+  const session = cameraSession;
+  $("takePhoto").disabled = true;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.95));
+    if (session !== cameraSession) return;
+    if (!blob) throw new Error("画像を取得できませんでした");
+    stopCamera();
+    await usePhoto(blob);
+  } catch {
+    if (session !== cameraSession) return;
+    $("cameraStatus").textContent = "撮影できませんでした。もう一度撮影してください。";
+    $("takePhoto").disabled = false;
   }
 };
 function compactJapanese(text) {
