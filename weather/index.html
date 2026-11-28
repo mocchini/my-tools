@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天気 | my-tools</title>
+<style>
+  body{margin:0;background:#e9eef5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;}
+  .wrap{max-width:680px;margin:0 auto;padding:14px 12px 24px;box-sizing:border-box;}
+  #wx1b{border-radius:22px;box-shadow:0 10px 30px rgba(20,40,80,.18);}
+  .note{color:#5a6a82;font-size:12px;line-height:1.6;margin:12px 4px 0;}
+  .note a{color:#3566a8;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<!-- 天気テンプレート: 1日の天気と、6時間ごとの天気・気温を表示。表示内容は data で変更できる。 -->
+<div id="wx1b" style="min-height:330px;"></div>
+<style>
+#wx1b{position:relative;box-sizing:border-box;width:100%;padding:16px 16px 14px;overflow:hidden;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;}
+#wx1b::before{content:"";position:absolute;right:-70px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,var(--ac) 0%,transparent 66%);opacity:.5;filter:blur(8px);}
+#wx1b::after{content:"";position:absolute;left:-90px;bottom:-110px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28) 0%,transparent 65%);}
+#wx1b > *{position:relative;z-index:1;}
+#wx1b .top{display:flex;justify-content:space-between;align-items:center;}
+#wx1b .loc{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;letter-spacing:.02em;}
+#wx1b .upd{font-size:10.5px;opacity:.75;}
+#wx1b .hero{display:flex;align-items:center;justify-content:space-between;margin-top:4px;}
+#wx1b .temp{font-size:78px;font-weight:200;line-height:1;letter-spacing:-.05em;text-shadow:0 2px 18px rgba(0,0,0,.18);}
+#wx1b .temp sup{font-size:34px;font-weight:300;vertical-align:top;position:relative;top:7px;margin-left:2px;}
+#wx1b .wx-icon{display:block;position:relative;flex:none;}
+#wx1b .wx-icon img{position:absolute;inset:0;width:100%;height:100%;}
+#wx1b .curve{position:relative;}
+#wx1b .curve-fill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+#wx1b .hour-icon{position:absolute;top:2.5974%;width:9.0909%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none;}
+#wx1b .hour-icon .wx-icon{width:100%;height:100%;}
+#wx1b .ico{filter:drop-shadow(0 6px 14px rgba(0,0,0,.25));margin-right:4px;}
+#wx1b .cond{display:flex;align-items:baseline;gap:8px;margin-top:0;font-size:21px;font-weight:700;}
+#wx1b .cond small{font-size:12px;font-weight:400;opacity:.8;}
+#wx1b .chips{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;}
+#wx1b .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:600;}
+#wx1b .glass{margin-top:15px;padding:10px 6px 11px;border-radius:16px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.26);box-shadow:0 8px 24px rgba(0,0,0,.12) inset;}
+#wx1b .gt{font-size:11px;opacity:.85;margin:0 8px 8px;letter-spacing:.08em;}
+.wx-spin{animation:wxSpin 28s linear infinite}
+.wx-fall{animation:wxFall 1.2s linear infinite}
+.wx-flash{animation:wxFlash 2.6s infinite}
+.wx-drift{animation:wxDrift 6s ease-in-out infinite alternate}
+.wx-twinkle{animation:wxTwinkle 2.4s ease-in-out infinite}
+@keyframes wxSpin{to{transform:rotate(360deg)}}
+@keyframes wxFall{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}}
+@keyframes wxFlash{0%,58%,100%{opacity:1}62%{opacity:.15}66%{opacity:1}70%{opacity:.3}}
+@keyframes wxDrift{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+@keyframes wxTwinkle{0%,100%{opacity:.25}50%{opacity:1}}
+
+#wx1b .grow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px;}
+#wx1b .grow .gt{margin:0;}
+#wx1b .tabs{display:flex;gap:4px;background:rgba(255,255,255,.18);padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.25);flex:none;}
+#wx1b .tab{appearance:none;border:0;background:transparent;color:#fff;font-family:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer;opacity:.85;}
+#wx1b .tab.on{background:#fff;color:#23406e;opacity:1;}
+#wx1b .scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
+@media (prefers-reduced-motion:reduce){.wx-spin,.wx-fall,.wx-flash,.wx-drift,.wx-twinkle{animation:none}}
+</style>
+<script>
+(function(){
+var data = {
+  /* ---- 表示テキスト ---------------------------------------------
+   * 型: { [キー]: string } ・すべて必須
+   * 英語で使うときは、このファイルの文字列(text・location・updatedAt・date・time・conditions の label)をすべて英語にする
+   */
+  text: {
+    popLabel: '降水確率',          // string: 降水確率のラベル
+    highLabel: '最高',             // string: 最高気温のラベル
+    lowLabel: '最低',              // string: 最低気温のラベル
+    hourlyTitle: '時間ごとの天気', // string: 時間別エリアの見出し
+    unitTemp: '°',                 // string: 気温の単位
+    unitPop: '%'                   // string: 降水確率の単位
+  },
+
+  /* ---- 地域・更新時刻 -------------------------------------------
+   * 型: string
+   */
+  location: '東京都 千代田区',     // string: 地域名
+  updatedAt: '1/1 09:00 更新',   // string: 更新時刻の表示(そのまま出す)
+
+  /* ---- 今日の天気 -----------------------------------------------
+   * 型: { date: string, condition: ConditionKey, temp: number, high: number, low: number, pop: number }
+   *   condition: 'sunny' | 'moon' | 'partly' | 'cloudy' | 'rain' | 'thunder' | 'snow'
+   *   temp/high/low: 気温(℃) ・ pop: 降水確率(0〜100)
+   */
+  today: { date: '1/1(木)', condition: 'sunny', temp: 7, high: 10, low: 2, pop: 0 },
+
+  /* ---- 6時間ごとの天気(その日の0時から24時まで) -------------
+   * 型: { time: string, condition: ConditionKey, temp: number, pop: number, current?: boolean }[]
+   *   time: 時刻の表示ラベル。0時から24時まで6時間ごとの5件を順に並べる(6件目以降は表示しない)
+   *         日本語は '0時', '6時', '12時', '18時', '24時'、英語は '12 AM', '6 AM', '12 PM', '6 PM', '12 AM'
+   *   current: true にすると、現在の時間帯として強調表示する(省略可。1件だけ指定)
+   */
+  hourly: [
+    { time: '0時', condition: 'moon', temp: 3, pop: 0 },
+    { time: '1時', condition: 'moon', temp: 3, pop: 0 },
+    { time: '2時', condition: 'moon', temp: 2, pop: 0 },
+    { time: '3時', condition: 'moon', temp: 2, pop: 0 },
+    { time: '4時', condition: 'moon', temp: 2, pop: 0 },
+    { time: '5時', condition: 'moon', temp: 2, pop: 0 },
+    { time: '6時', condition: 'moon', temp: 2, pop: 0 },
+    { time: '7時', condition: 'sunny', temp: 3, pop: 0 },
+    { time: '8時', condition: 'sunny', temp: 4, pop: 0 },
+    { time: '9時', condition: 'sunny', temp: 6, pop: 0 },
+    { time: '10時', condition: 'sunny', temp: 7, pop: 0 },
+    { time: '11時', condition: 'sunny', temp: 8, pop: 0 },
+    { time: '12時', condition: 'sunny', temp: 9, pop: 0 },
+    { time: '13時', condition: 'sunny', temp: 10, pop: 0 },
+    { time: '14時', condition: 'sunny', temp: 10, pop: 0 },
+    { time: '15時', condition: 'sunny', temp: 9, pop: 0 },
+    { time: '16時', condition: 'sunny', temp: 8, pop: 0 },
+    { time: '17時', condition: 'moon', temp: 7, pop: 0 },
+    { time: '18時', condition: 'moon', temp: 6, pop: 0 },
+    { time: '19時', condition: 'moon', temp: 5, pop: 0 },
+    { time: '20時', condition: 'moon', temp: 5, pop: 0 },
+    { time: '21時', condition: 'moon', temp: 4, pop: 0 },
+    { time: '22時', condition: 'moon', temp: 4, pop: 0 },
+    { time: '23時', condition: 'moon', temp: 3, pop: 0 },
+    { time: '24時', condition: 'moon', temp: 3, pop: 0 }
+  ],
+  /* ---- 天気ごとの配色 -------------------------------------------
+   * 型: { [ConditionKey]: { label: string, bg: [string, string, string], accent: string } }
+   *   label: 天気の表示名 ・ bg: 背景グラデーションの3色(上→下) ・ accent: 強調色
+   */
+  conditions: {
+    sunny:   { label: '晴れ',           bg: ['#2b7de9', '#5db7ff', '#ffcf70'], accent: '#ffd166' },
+    moon:    { label: '晴れ(夜)',       bg: ['#0b1437', '#1b2a6b', '#4b3f8f'], accent: '#c9b8ff' },
+    partly:  { label: '晴れ時々くもり', bg: ['#3a7bd5', '#7fb5e8', '#cfd9e8'], accent: '#ffe08a' },
+    cloudy:  { label: 'くもり',         bg: ['#56667d', '#8191a7', '#b8c2cf'], accent: '#e3ecf7' },
+    rain:    { label: '雨',             bg: ['#1b2842', '#34507b', '#5d82ad'], accent: '#7fd0ff' },
+    thunder: { label: '雷雨',           bg: ['#18142f', '#382d63', '#68509b'], accent: '#ffd84d' },
+    snow:    { label: '雪',             bg: ['#5a7aa1', '#8aacd0', '#cfe0f0'], accent: '#ffffff' }
+  }
+};
+/* ---- 天気アイコン(埋め込みPNG) ----
+ * Canvasで描画し、画像をdata URIとして埋め込む。SVGのグラデーション参照は使わない。
+ * 部品ごとに画像を分け、光線・雲・雨などのCSSアニメーションを残す。 */
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var wxImages = {};
+function wxBitmap(key, draw){
+  if (!wxImages[key]) {
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 192;
+    var ctx = canvas.getContext('2d');
+    ctx.scale(3, 3);
+    draw(ctx);
+    wxImages[key] = canvas.toDataURL('image/png');
+  }
+  return wxImages[key];
+}
+function wxLayer(key, draw, cls, style){
+  return '<img alt="" draggable="false" src="' + wxBitmap(key, draw) + '"' + (cls ? ' class="' + cls + '"' : '') + (style ? ' style="' + style + '"' : '') + '>';
+}
+function wxGradient(ctx, x1, y1, x2, y2, from, to){
+  var gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+  gradient.addColorStop(0, from); gradient.addColorStop(1, to);
+  return gradient;
+}
+function wxCircle(ctx, x, y, radius){ ctx.moveTo(x + radius, y); ctx.arc(x, y, radius, 0, Math.PI * 2); }
+function wxSun(small){
+  var cx = small ? 23 : 32, r = small ? 9 : 12.5;
+  var rays = wxLayer(small ? 'small-rays' : 'rays', function(ctx){
+    ctx.strokeStyle = '#ffc13a'; ctx.lineWidth = small ? 3 : 3.5; ctx.lineCap = 'round';
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4, inner = small ? 13 : 19, outer = small ? 18 : 26;
+      ctx.beginPath(); ctx.moveTo(cx + inner * Math.cos(a), cx + inner * Math.sin(a));
+      ctx.lineTo(cx + outer * Math.cos(a), cx + outer * Math.sin(a)); ctx.stroke();
+    }
+  }, 'wx-spin', 'transform-origin:' + (cx / 64 * 100) + '% ' + (cx / 64 * 100) + '%');
+  return rays + wxLayer(small ? 'small-sun' : 'sun', function(ctx){
+    // 固定色を下地に敷き、中央に黄色からオレンジのグラデーションを重ねる。
+    ctx.beginPath(); wxCircle(ctx, cx, cx, r); ctx.fillStyle = '#ffd166'; ctx.fill();
+    ctx.fillStyle = wxGradient(ctx, cx-r, cx-r, cx+r, cx+r, '#ffe27a', '#ff9a1f'); ctx.fill();
+  });
+}
+function wxCloud(dark, variant){
+  return wxLayer('cloud-' + dark + '-' + variant, function(ctx){
+    if (variant === 'back') { ctx.translate(14, -8); ctx.scale(.8, .8); }
+    if (variant === 'front') ctx.translate(0, 3);
+    if (variant === 'partly') ctx.translate(5, 8);
+    if (variant === 'rain' || variant === 'snow') ctx.translate(0, -5);
+    if (variant === 'thunder') ctx.translate(0, -7);
+    ctx.fillStyle = wxGradient(ctx, 0, 19, 0, 47, dark ? '#c3cde0' : '#ffffff', dark ? '#7d8ba6' : '#c9d7ee');
+    ctx.beginPath(); wxCircle(ctx, 22, 38, 9); wxCircle(ctx, 33, 31, 12); wxCircle(ctx, 46, 38, 8);
+    ctx.rect(22, 38, 24, 9); ctx.fill();
+  }, variant === 'back' || variant === 'front' || variant === 'partly' ? 'wx-drift' : '', variant === 'back' ? 'animation-delay:-2s' : '');
+}
+function wxMoon(){
+  var moon = wxLayer('moon', function(ctx){
+    ctx.fillStyle = wxGradient(ctx, 11, 11, 53, 53, '#fff6c8', '#f0c35a');
+    ctx.beginPath(); wxCircle(ctx, 32, 32, 21); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); wxCircle(ctx, 43, 23, 19); ctx.fill();
+  });
+  [[50,16,1.7],[57,27,1.2]].forEach(function(star, i){
+    moon += wxLayer('star-' + i, function(ctx){
+      ctx.fillStyle = '#fff6c8'; ctx.beginPath(); wxCircle(ctx, star[0], star[1], star[2]); ctx.fill();
+    }, 'wx-twinkle', i ? 'animation-delay:.9s' : '');
+  });
+  return moon;
+}
+function wxDrops(snow){
+  return [24,33,42].map(function(x, i){
+    return wxLayer((snow ? 'snow-' : 'rain-') + i, function(ctx){
+      if (snow) {
+        ctx.beginPath(); wxCircle(ctx, x, 49, 2.4); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.strokeStyle = '#9fc1e6'; ctx.lineWidth = .8; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(x,46); ctx.lineTo(x-2,54);
+        ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+      }
+    }, 'wx-fall', 'animation-delay:' + (i * (snow ? .45 : .35)) + 's');
+  }).join('');
+}
+var WX_BODY = {
+  sunny: function(){ return wxSun(false); },
+  moon: wxMoon,
+  partly: function(){ return wxSun(true) + wxCloud(false, 'partly'); },
+  cloudy: function(){ return wxCloud(true, 'back') + wxCloud(false, 'front'); },
+  rain: function(){ return wxCloud(true, 'rain') + wxDrops(false); },
+  thunder: function(){ return wxCloud(true, 'thunder') + wxLayer('bolt', function(ctx){
+    ctx.fillStyle = wxGradient(ctx, 0, 38, 0, 62, '#fff08a', '#ffb400');
+    var points = [[35,38],[26,51],[32,51],[28,62],[41,46],[34,46],[39,38]];
+    ctx.beginPath(); ctx.moveTo(points[0][0], points[0][1]);
+    points.slice(1).forEach(function(p){ ctx.lineTo(p[0],p[1]); }); ctx.closePath(); ctx.fill();
+  }, 'wx-flash'); },
+  snow: function(){ return wxCloud(false, 'snow') + wxDrops(true); }
+};
+function wxIcon(kind, px){
+  return '<span class="wx-icon" aria-hidden="true"' + (px ? ' style="width:' + px + 'px;height:' + px + 'px"' : '') + '>' + (WX_BODY[kind] || WX_BODY.cloudy)() + '</span>';
+}
+var root = document.getElementById('wx1b');
+try {
+  function cd(k){ return data.conditions[k] || data.conditions.cloudy; }
+  var t = data.text, td = data.today, c = cd(td.condition);
+  root.style.background = 'linear-gradient(160deg,' + c.bg[0] + ' 0%,' + c.bg[1] + ' 55%,' + c.bg[2] + ' 100%)';
+  root.style.setProperty('--ac', c.accent);
+  var pin = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+  var drop = '<svg width="11" height="13" viewBox="0 0 24 28" fill="currentColor"><path d="M12 1C8 8 3 12.5 3 18a9 9 0 0 0 18 0c0-5.5-5-10-9-17z"/></svg>';
+  var CUR = 15; // 現在時刻(時)
+  function buildCurve(st){
+    var hs = data.hourly.filter(function(h, i){ return i % st === 0 || i === data.hourly.length - 1; });
+    var curPos = Math.floor(CUR / st);
+    var wide = (st === 1);
+    var px = 34, H = 140, top = 58, ph = 36;
+    var spacing = wide ? 40 : (st === 3 ? 32.75 : 65.5);
+    var W = wide ? Math.round(px * 2 + (hs.length - 1) * spacing) : 330;
+    var iconPx = st === 1 ? 22 : (st === 3 ? 28 : 32);
+    var tempFs = st === 1 ? 10.5 : (st === 3 ? 12 : 13);
+    var timeFs = st === 1 ? 9.5 : (st === 3 ? 11 : 11);
+    var popFs  = st === 1 ? 9.5 : (st === 3 ? 10.5 : 10.5);
+    var n = hs.length;
+    var tmin = Math.min.apply(null, hs.map(function(h){ return h.temp; })), tmax = Math.max.apply(null, hs.map(function(h){ return h.temp; }));
+    var span = (tmax - tmin) || 1;
+    var P = hs.map(function(h, i){ return [px + i * ((W - px * 2) / (n - 1 || 1)), top + (tmax - h.temp) * (ph / span)]; });
+    var dd = 'M' + P[0][0].toFixed(1) + ',' + P[0][1].toFixed(1);
+    for (var i = 1; i < n; i++) { var mx = (P[i-1][0] + P[i][0]) / 2; dd += ' C' + mx.toFixed(1) + ',' + P[i-1][1].toFixed(1) + ' ' + mx.toFixed(1) + ',' + P[i][1].toFixed(1) + ' ' + P[i][0].toFixed(1) + ',' + P[i][1].toFixed(1); }
+    var area = dd + ' L' + P[n-1][0].toFixed(1) + ',' + (H - 26) + ' L' + P[0][0].toFixed(1) + ',' + (H - 26) + ' Z';
+    var colW = n > 1 ? (W - px * 2) / (n - 1) : 80;
+    var areaCanvas = document.createElement('canvas');
+    areaCanvas.width = W * 3; areaCanvas.height = (H + 14) * 3;
+    var areaContext = areaCanvas.getContext('2d');
+    areaContext.scale(3, 3);
+    areaContext.fillStyle = wxGradient(areaContext, 0, 0, 0, H + 14, 'rgba(255,255,255,.38)', 'rgba(255,255,255,0)');
+    areaContext.fill(new Path2D(area));
+    var areaImage = '<img class="curve-fill" alt="" src="' + areaCanvas.toDataURL('image/png') + '">';
+    var hourlyIcons = '';
+    var curve = '<svg viewBox="0 0 ' + W + ' ' + (H + 14) + '" style="width:' + (wide ? (W + 'px') : '100%') + ';max-width:none;display:block;position:relative;">';
+    hs.forEach(function(h, i){
+      if (i === curPos) curve += '<rect x="' + (P[i][0] - colW * 0.36).toFixed(1) + '" y="0" width="' + (colW * 0.72).toFixed(1) + '" height="' + (H + 14) + '" rx="12" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.34)"/>';
+    });
+    curve += '<path d="' + dd + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".92"/>';
+    hs.forEach(function(h, i){
+      var x = P[i][0], y = P[i][1], isCur = (i === curPos);
+      var showIcon = wide ? (i % 3 === 0) : true;
+      if (showIcon) { var iw = wide ? (iconPx + 'px') : ((iconPx / W * 100) + '%'); hourlyIcons += '<span class="hour-icon" style="left:' + (x / W * 100) + '%;width:' + iw + ';aspect-ratio:1">' + wxIcon(h.condition) + '</span>'; }
+      curve += '<text x="' + x + '" y="' + (y - 9) + '" text-anchor="middle" font-size="' + tempFs + '" font-weight="700" fill="#fff" stroke="rgba(10,30,70,.3)" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">' + h.temp + esc(t.unitTemp) + '</text>';
+      curve += '<circle cx="' + x + '" cy="' + y + '" r="' + (isCur ? 4.8 : 3.6) + '" fill="' + (isCur ? c.accent : 'rgba(255,255,255,.2)') + '" stroke="#fff" stroke-width="2"/>';
+      curve += '<text x="' + x + '" y="' + (H - 10) + '" text-anchor="middle" font-size="' + timeFs + '"' + (isCur ? ' font-weight="700"' : '') + ' fill="#fff" stroke="rgba(10,30,70,.3)" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">' + esc(h.time) + '</text>';
+      var showPop = wide ? (i % 3 === 0) : true;
+      if (showPop) curve += '<text x="' + x + '" y="' + (H + 5) + '" text-anchor="middle" font-size="' + popFs + '" font-weight="600" fill="#fff" stroke="rgba(10,30,70,.4)" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">' + h.pop + esc(t.unitPop) + '</text>';
+    });
+    curve += '</svg>';
+    return '<div class="scroll" id="wxScroll"><div class="curve" style="width:' + (wide ? (W + 'px') : '100%') + '">' + areaImage + curve + hourlyIcons + '</div></div>';
+  }
+  var curStep = 3;
+  function render(st){
+    curStep = st;
+    var tabs = [1, 3, 6].map(function(v){ return '<button type="button" class="tab' + (v === st ? ' on' : '') + '" data-step="' + v + '">' + v + '時間</button>'; }).join('');
+    root.innerHTML = '<div class="top"><div class="loc">' + pin + esc(data.location) + '</div><div class="upd">' + esc(data.updatedAt) + '</div></div>'
+      + '<div class="hero"><div class="temp">' + td.temp + '<sup>' + esc(t.unitTemp) + '</sup></div><div class="ico">' + wxIcon(td.condition, 96) + '</div></div>'
+      + '<div class="cond">' + esc(c.label) + '<small>' + esc(td.date) + '</small></div>'
+      + '<div class="chips"><span class="chip">' + esc(t.highLabel) + ' ' + td.high + t.unitTemp + ' / ' + esc(t.lowLabel) + ' ' + td.low + t.unitTemp + '</span><span class="chip">' + drop + esc(t.popLabel) + ' ' + td.pop + t.unitPop + '</span></div>'
+      + '<div class="glass"><div class="grow"><div class="gt">' + esc(t.hourlyTitle) + '</div><div class="tabs">' + tabs + '</div></div>' + buildCurve(st) + '</div>';
+    var btns = root.querySelectorAll('.tab');
+    for (var i = 0; i < btns.length; i++) { btns[i].addEventListener('click', function(){ render(parseInt(this.getAttribute('data-step'), 10)); }); }
+    var sc = document.getElementById('wxScroll');
+    if (sc && st === 1) { sc.scrollLeft = Math.max(0, (CUR / 24) * sc.scrollWidth - 110); }
+  }
+  function codeToCond(code, isDay){
+    if (code === 0) return isDay ? 'sunny' : 'moon';
+    if (code === 1 || code === 2) return 'partly';
+    if (code === 3 || code === 45 || code === 48) return 'cloudy';
+    if (code >= 95) return 'thunder';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+    return 'rain';
+  }
+  function applyApi(j){
+    var wd = ['日','月','火','水','木','金','土'];
+    var dstr = j.daily.time[0]; var dp = dstr.split('-');
+    var dobj = new Date(+dp[0], +dp[1] - 1, +dp[2]);
+    data.location = TARGET.label;
+    data.today.date = (+dp[1]) + '/' + (+dp[2]) + '(' + wd[dobj.getDay()] + ')';
+    data.today.temp = Math.round(j.current.temperature_2m);
+    data.today.condition = codeToCond(j.current.weather_code, j.current.is_day === 1);
+    data.today.high = Math.round(j.daily.temperature_2m_max[0]);
+    data.today.low = Math.round(j.daily.temperature_2m_min[0]);
+    data.today.pop = (j.daily.precipitation_probability_max && j.daily.precipitation_probability_max[0] != null) ? j.daily.precipitation_probability_max[0] : 0;
+    var ct = String(j.current.time).split('T')[1] || '';
+    data.updatedAt = (+dp[1]) + '/' + (+dp[2]) + ' ' + ct.slice(0, 5) + ' 更新';
+    CUR = parseInt((ct.split(':')[0] || '0'), 10);
+    data.hourly = j.hourly.time.slice(0, 25).map(function(tm, i){
+      var hr = parseInt(String(tm).split('T')[1].split(':')[0], 10);
+      var dayHr = (hr >= 6 && hr < 18);
+      return { time: hr + '時', condition: codeToCond(j.hourly.weather_code[i], dayHr), temp: Math.round(j.hourly.temperature_2m[i]), pop: (j.hourly.precipitation_probability && j.hourly.precipitation_probability[i] != null) ? j.hourly.precipitation_probability[i] : 0 };
+    });
+  }
+  // ---- 地域指定 ----------------------------------------------------
+  // URLパラメータで指定する: ?place=千代田区 (地名をジオコーディングで座標化)
+  //                          ?lat=35.6812&lon=139.7671&name=東京都 千代田区 (座標で直接指定)
+  // 指定が無い場合は東京都 千代田区。
+  var TARGET = { lat: 35.6812, lon: 139.7671, label: '東京都 千代田区' };
+  function fetchForecast(){
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + TARGET.lat + '&longitude=' + TARGET.lon + '&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=1')
+      .then(function(r){ return r.json(); })
+      .then(function(j){ applyApi(j); render(curStep); })
+      .catch(function(){ /* 取得できない時は同梱のサンプルデータを表示 */ });
+  }
+  render(curStep);
+  try {
+    var qs = new URLSearchParams(window.location.search);
+    var qPlace = qs.get('place') || qs.get('q') || qs.get('city');
+    var qLat = parseFloat(qs.get('lat')), qLon = parseFloat(qs.get('lon'));
+    if (!isNaN(qLat) && !isNaN(qLon)) {
+      TARGET.lat = qLat; TARGET.lon = qLon;
+      if (qs.get('name')) TARGET.label = qs.get('name');
+      fetchForecast();
+    } else if (qPlace) {
+      TARGET.label = qPlace;
+      fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(qPlace) + '&count=1&language=ja&format=json')
+        .then(function(r){ return r.json(); })
+        .then(function(g){
+          if (g && g.results && g.results[0]) {
+            TARGET.lat = g.results[0].latitude; TARGET.lon = g.results[0].longitude;
+            if (g.results[0].admin1 && qPlace.indexOf(g.results[0].admin1) !== 0) TARGET.label = g.results[0].admin1 + ' ' + qPlace;
+            fetchForecast();
+          }
+        })
+        .catch(function(){ /* 見つからない時はサンプル表示のまま */ });
+    } else {
+      fetchForecast();
+    }
+  } catch (e) { /* URLSearchParams/fetch未対応環境ではサンプル表示のまま */ }
+} catch (err) {
+  root.innerHTML = '<pre style="white-space:pre-wrap;color:#fdd;font-size:11px;">ERROR: ' + String(err && err.stack || err).replace(/</g, '&lt;') + '</pre>';
+}
+})();
+</script>
+
+<p class="note">開くたびに最新の天気を取得します。地域はURLで指定できます（例: <code>?place=千代田区</code> / <code>?lat=35.6812&amp;lon=139.7671&amp;name=東京都 千代田区</code>）。指定が無い場合は東京都千代田区、取得できない場合はサンプル（東京都千代田区・2026年1月1日）を表示します。Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a></p>
+</div>
+</body>
+</html>
