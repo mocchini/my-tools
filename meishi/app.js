@@ -16,14 +16,13 @@ let pickerURL = null;
 let zoom = 1;
 const view = $("viewport");
 const pointers = new Map();
-let panMode = false;
 let drag = null;
 let pinch = null;
 let draft = null;
 function updateRegionUI() {
   for (const button of fieldButtons) button.disabled = photoBusy || !photo;
-  $("regionHint").textContent = panMode ? "ドラッグで画像を移動。2本指で拡大・縮小できます。" :
-    firstCorner ? "反対側の角を選んでください。" : "ドラッグまたは対角の2点で範囲を指定。2本指で拡大・縮小できます。";
+  $("regionHint").textContent = firstCorner ? "反対側の角を選んでください。" :
+    "1本指で文字を囲みます。2本指で画像を移動・拡大・縮小できます。";
   const box = $("regionBox");
   const bounds = draft || region || firstCorner;
   box.hidden = !bounds;
@@ -63,12 +62,13 @@ for (const button of fieldButtons) button.onclick = () => {
   pickerURL = sourceFile ? URL.createObjectURL(sourceFile) : null;
   $("pickerImage").src = pickerURL || photo;
   picker.showModal();
-  setMode(false);
+  document.documentElement.classList.add("picker-open");
   setZoom(1);
   $("viewport").scrollTo(0, 0);
   clearRegion();
 };
 function closePicker() {
+  document.documentElement.classList.remove("picker-open");
   picker.close();
   generation++;
   activeField = "";
@@ -89,16 +89,10 @@ function resetGesture() {
   pinch = null;
   draft = null;
 }
-function setMode(pan) {
-  resetGesture();
-  panMode = pan;
-  view.classList.toggle("panning", pan);
-  $("panMode").setAttribute("aria-pressed", String(pan));
-  $("selectMode").setAttribute("aria-pressed", String(!pan));
-  updateRegionUI();
-}
-$("panMode").onclick = () => setMode(true);
-$("selectMode").onclick = () => setMode(false);
+// 写真上のタッチ移動は選択・パンに使い、ダイアログ内外のスクロールに渡さない。
+view.addEventListener("touchmove", event => {
+  if (event.cancelable) event.preventDefault();
+}, {passive:false});
 
 function imagePoint(point) {
   const rect = $("pickerImage").getBoundingClientRect();
@@ -116,12 +110,13 @@ function fingerPair() {
 }
 view.onpointerdown = e => {
   if (!activeField || photoBusy || e.button !== 0 || !$("pickerImage").naturalWidth) return;
+  e.preventDefault();
   const point = {x:e.clientX, y:e.clientY};
   view.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, point);
   $("pickerStatus").textContent = "";
   if (pointers.size === 1) {
-    drag = {start:point, corner:imagePoint(point), left:view.scrollLeft, top:view.scrollTop, moved:false};
+    drag = {start:point, corner:imagePoint(point), moved:false};
   } else if (pointers.size === 2) {
     const pair = fingerPair();
     pinch = {zoom, distance:pair.distance, anchor:imagePoint(pair.center)};
@@ -139,9 +134,7 @@ view.onpointermove = e => {
     setZoom(pinch.zoom * pair.distance / pinch.distance, pinch.anchor, pair.center);
   } else if (drag) {
     const dx = point.x - drag.start.x, dy = point.y - drag.start.y;
-    if (panMode) {
-      view.scrollTo(drag.left - dx, drag.top - dy);
-    } else if (drag.moved || Math.hypot(dx, dy) >= 4) {
+    if (drag.moved || Math.hypot(dx, dy) >= 4) {
       drag.moved = true;
       draft = boundsBetween(drag.corner, imagePoint(point));
       updateRegionUI();
@@ -150,7 +143,7 @@ view.onpointermove = e => {
 };
 view.onpointerup = e => {
   if (!pointers.delete(e.pointerId)) return;
-  if (drag && !panMode) {
+  if (drag) {
     const end = imagePoint({x:e.clientX, y:e.clientY});
     if (drag.moved || firstCorner) {
       const bounds = boundsBetween(drag.moved ? drag.corner : firstCorner, end);
@@ -360,10 +353,6 @@ async function recognizePhoto(mode) {
   const status = mode ? $("pickerStatus") : $("ocrStatus");
   if (photoBusy || !photo || (mode && !region)) return;
   const target = mode && form.elements.namedItem(mode);
-  if (target && target.value.trim()) {
-    status.textContent = "入力済みの内容を保持しました。読み直すには、この欄を空にしてください。";
-    return;
-  }
   const token = ++generation;
   photoBusy = true;
   updateRegionUI();
@@ -387,12 +376,16 @@ async function recognizePhoto(mode) {
       if (["company", "dept", "title"].includes(mode)) result = compactJapanese(line);
       if (mode === "memo" || mode === "address") result = data.text.trim();
       if (mode === "tel" || mode === "email") result = parseCard(line)[mode] || line;
-      if (!result) status.textContent = "文字を検出できませんでした。少し余白を含めて選び直してください。";
-      else if (target.value.trim()) status.textContent = "手入力した内容を保持しました。";
-      else {
-        target.value = result;
-        closePicker();
+      if (!result) {
+        status.textContent = "文字を検出できませんでした。少し余白を含めて選び直してください。";
+        return;
       }
+      if (target.value && !confirm(target.labels[0].textContent + "を上書きしますか？\n\n現在の入力\n" + target.value + "\n\n今回の読み取り結果\n" + result)) {
+        status.textContent = "現在の入力を保持しました。";
+        return;
+      }
+      target.value = result;
+      closePicker();
       return;
     }
     for (const [k,v] of Object.entries(parseCard(data.text))) {
