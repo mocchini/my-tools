@@ -1,186 +1,233 @@
-"use strict";
+﻿"use strict";
 const KEY = "meishi-cards-v1";
-let cards = [];
-try { cards = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { cards = []; }
-
-const $ = (id) => document.getElementById(id);
-const listView = $("listView"), editView = $("editView");
+const fields = ["name", "company", "dept", "title", "tel", "email", "address", "memo", "raw"];
+const $ = id => document.getElementById(id);
+const form = $("cardForm");
 let editingId = null;
-let photoData = null;
-
-function save() { localStorage.setItem(KEY, JSON.stringify(cards)); }
-
+let photo = null;
+let generation = 0;
+let library;
+let cards = [];
+function readCards() {
+  const result = JSON.parse(localStorage.getItem(KEY) || "[]");
+  if (!Array.isArray(result)) throw new Error("保存形式エラー");
+  return result;
+}
+function refresh() {
+  try { cards = readCards(); }
+  catch { alert("保存データを読み込めませんでした。"); }
+  render();
+}
 function render() {
-  const q = $("searchBox").value.trim().toLowerCase();
+  const q = $("searchBox").value.trim().toLocaleLowerCase();
+  // TODO(確認事項) タグ・グループは設けず、氏名・会社名・部署を検索する。
+  const hits = cards.filter(c => ["name", "company", "dept"].some(k => (c[k] || "").toLocaleLowerCase().includes(q)));
+  $("count").textContent = q ? hits.length + " 件の検索結果" : cards.length + " 件の名刺";
+  $("exportAllBtn").disabled = !cards.length;
+  $("emptyMsg").hidden = !!hits.length;
+  $("emptyTitle").textContent = q ? "該当する名刺がありません" : "まだ名刺がありません";
+  $("emptyHint").textContent = q ? "別の氏名・会社名・部署で検索してください。" : "「名刺を追加」から、写真または手入力で登録できます。";
   const list = $("cardList");
-  list.innerHTML = "";
-  const hits = cards.filter(c =>
-    !q || (c.name + c.company + c.dept).toLowerCase().includes(q));
-  $("emptyMsg").hidden = hits.length > 0;
+  list.replaceChildren();
   for (const c of hits) {
-    const div = document.createElement("div");
-    div.className = "card";
-    const img = document.createElement("img");
-    img.src = c.photo || ""; img.alt = "";
-    const body = document.createElement("div");
-    const nm = document.createElement("div");
-    nm.className = "name"; nm.textContent = c.name || "（氏名なし）";
-    const cp = document.createElement("div");
-    cp.className = "company"; cp.textContent = [c.company, c.dept, c.title].filter(Boolean).join(" ");
-    body.append(nm, cp); div.append(img, body);
-    div.onclick = () => openEdit(c.id);
-    list.appendChild(div);
+    const row = document.createElement("button");
+    row.className = "card";
+    const thumb = document.createElement(c.photo ? "img" : "span");
+    thumb.className = "thumb";
+    if (c.photo) { thumb.src = c.photo; thumb.alt = ""; }
+    else { thumb.textContent = Array.from(c.name || c.company || "名")[0]; thumb.setAttribute("aria-hidden", "true"); }
+    const body = document.createElement("span");
+    const name = document.createElement("strong");
+    name.textContent = c.name || "（氏名なし）";
+    const detail = document.createElement("small");
+    detail.textContent = [c.company, c.dept, c.title].filter(Boolean).join(" / ");
+    body.append(name, detail);
+    row.append(thumb, body);
+    row.onclick = () => openEditor(c);
+    list.append(row);
   }
 }
-
-function show(view) {
-  listView.hidden = view !== "list";
-  editView.hidden = view !== "edit";
-  $("addBtn").style.display = view === "list" ? "" : "none";
+function showEditor(open) {
+  $("listView").hidden = open;
+  $("editView").hidden = !open;
+  window.scrollTo(0, 0);
+  (open ? $("editHeading") : $("addBtn")).focus({preventScroll:true});
 }
-
-function openEdit(id) {
-  editingId = id;
-  const c = cards.find(x => x.id === id);
-  const f = $("cardForm");
-  f.reset();
-  photoData = c.photo || null;
-  $("photoPreview").hidden = !photoData;
-  if (photoData) $("photoPreview").src = photoData;
-  $("ocrBtn").disabled = !photoData;
+function openEditor(c = {}) {
+  generation++;
+  form.reset();
+  editingId = c.id ?? null;
+  photo = c.photo || null;
+  for (const k of fields) form.elements.namedItem(k).value = c[k] || "";
+  $("photoPreview").hidden = !photo;
+  if (photo) $("photoPreview").src = photo;
+  else $("photoPreview").removeAttribute("src");
   $("ocrStatus").textContent = "";
-  for (const k of ["name","company","dept","title","tel","email","address","memo","raw"]) {
-    f.elements[k].value = c[k] || "";
-  }
-  $("deleteBtn").hidden = false;
-  show("edit");
+  $("ocrBtn").disabled = !photo;
+  $("saveBtn").disabled = false;
+  $("deleteBtn").hidden = editingId === null;
+  $("editHeading").textContent = editingId === null ? "名刺を追加" : "名刺を編集";
+  showEditor(true);
 }
-
-function openNew() {
-  editingId = null;
-  photoData = null;
-  $("cardForm").reset();
-  $("photoPreview").hidden = true;
-  $("ocrBtn").disabled = true;
-  $("ocrStatus").textContent = "";
-  $("deleteBtn").hidden = true;
-  show("edit");
+function closeEditor() {
+  generation++;
+  refresh();
+  showEditor(false);
 }
-
-// 画像を縮小して dataURL 化（保存容量の節約）
-function shrinkImage(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const max = 900;
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(img.width * scale);
-      cv.height = Math.round(img.height * scale);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(img.src);
-      resolve(cv.toDataURL("image/jpeg", 0.72));
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
-  });
+async function shrinkImage(file) {
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  try {
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv.toDataURL("image/jpeg", 0.72);
+  } finally { URL.revokeObjectURL(url); }
 }
-
-$("photoInput").addEventListener("change", async (e) => {
+// TODO(確認事項) 写真は名刺の表面1枚のみ。
+$("photoInput").onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
-  photoData = await shrinkImage(file);
-  $("photoPreview").src = photoData;
-  $("photoPreview").hidden = false;
-  $("ocrBtn").disabled = false;
-});
-
-// OCR結果から項目を推定する
+  const token = ++generation;
+  $("ocrBtn").disabled = $("saveBtn").disabled = true;
+  $("ocrStatus").textContent = "写真を準備中…";
+  try {
+    const image = await shrinkImage(file);
+    if (token !== generation) return;
+    photo = image;
+    $("photoPreview").src = image;
+    $("photoPreview").hidden = false;
+    $("ocrStatus").textContent = "";
+  } catch {
+    if (token === generation) $("ocrStatus").textContent = "この写真を開けませんでした。別の画像を選んでください。";
+  } finally {
+    if (token === generation) {
+      $("saveBtn").disabled = false;
+      $("ocrBtn").disabled = !photo;
+      e.target.value = "";
+    }
+  }
+};
 function parseCard(text) {
-  const out = { raw: text };
-  const email = text.match(/[\w.+-]+@[\w-]+\.[\w.]+/);
-  if (email) out.email = email[0];
-  const tel = text.match(/0\d{1,4}[- ]\d{1,4}[- ]\d{3,4}/) || text.match(/0\d{9,10}/);
-  if (tel) out.tel = tel[0];
-  const postal = text.match(/〒?\s?\d{3}-\d{4}/);
-  const lines = text.split(/\n/).map(s => s.trim()).filter(Boolean);
-  const addrLine = lines.find(l => /(都|道|府|県)/.test(l) && /(市|区|町|村)/.test(l));
-  if (addrLine) out.address = (postal ? "〒" + postal[0].replace(/〒|\s/g, "") + " " : "") + addrLine;
-  const company = lines.find(l => /(株式会社|有限会社|合同会社|一般社団法人|医療法人)/.test(l));
-  if (company) out.company = company;
-  const candidates = lines.filter(l =>
-    l !== company && l !== addrLine &&
-    !/@/.test(l) && !/^\d+$/.test(l) &&
-    !/(TEL|FAX|電話|携帯|URL|http)/i.test(l) && l.length <= 20);
-  if (candidates.length) out.name = candidates[candidates.length - 1];
+  const lines = text.normalize("NFKC").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const joined = lines.join("\n");
+  const email = /[\w.+-]+@[\w-]+\.[\w.]+/;
+  const tel = /0\d{1,4}[- ]\d{1,4}[- ]\d{3,4}/;
+  const digits = /0\d{9,10}/;
+  const postal = /(?:〒[ \t]*)?\d{3}-\d{4}/;
+  const company = /株式会社|有限会社|合同会社|一般社団法人|医療法人/;
+  const address = /(?:北海道|東京都|京都府|大阪府|[一-龠々]{2,3}県).*?[市区町村]/;
+  const addr = lines.find(l => address.test(l));
+  const zip = joined.match(postal)?.[0].replace(/[〒\s]/g, "");
+  const candidates = lines.filter(l => l.length <= 20 && ![company, address, postal, tel, digits, /@|https?:|www\.|[\w-]+\.[a-z]{2,}|TEL|FAX|電話|携帯|URL/i].some(rx => rx.test(l)));
+  return {raw:text, name:candidates.pop(), company:lines.find(l => company.test(l)), email:joined.match(email)?.[0],
+    tel:joined.match(tel)?.[0] || joined.match(digits)?.[0],
+    address:addr && (zip ? "〒" + zip + " " : "") + addr.replace(postal, "").trim()};
+}
+function loadOCR() {
+  if (!library) library = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    script.onload = () => resolve(window.Tesseract);
+    script.onerror = () => { library = null; script.remove(); reject(new Error("OCR取得エラー")); };
+    document.head.append(script);
+  });
+  return library;
+}
+$("ocrBtn").onclick = async () => {
+  const token = ++generation;
+  $("ocrBtn").disabled = true;
+  $("ocrStatus").textContent = "文字認識を準備中… 0%（初回は辞書を取得します）";
+  let worker;
+  try {
+    const ocr = await loadOCR();
+    if (token !== generation) return;
+    worker = await ocr.createWorker("jpn+eng", 1, {logger(m) {
+      if (token === generation && m.status === "recognizing text")
+        $("ocrStatus").textContent = "読み取り中… " + Math.round(m.progress * 100) + "%";
+    }});
+    if (token !== generation) return;
+    const {data} = await worker.recognize(photo);
+    if (token !== generation) return;
+    for (const [k,v] of Object.entries(parseCard(data.text))) {
+      const field = form.elements.namedItem(k);
+      if (k === "raw" || (v && !field.value.trim())) field.value = v;
+    }
+    $("ocrStatus").textContent = "読み取り完了（100%）。内容を確認してください。";
+  } catch {
+    if (token === generation) $("ocrStatus").textContent = "読み取れませんでした。通信状況と写真を確認してください。";
+  } finally {
+    if (token === generation) $("ocrBtn").disabled = !photo;
+    if (worker) await worker.terminate();
+  }
+};
+function persist(remove = false) {
+  try {
+    const next = readCards();
+    const index = next.findIndex(c => c.id === editingId);
+    if (editingId !== null && index < 0) { alert("この名刺はすでに削除されています。"); return; }
+    if (remove) next.splice(index, 1);
+    else {
+      const data = {id:editingId ?? crypto.randomUUID(), photo};
+      for (const k of fields) data[k] = form.elements.namedItem(k).value.trim();
+      // TODO(確認事項) 登録の新しい順のみ。編集しても位置は維持する。
+      if (index < 0) next.unshift(data);
+      else next[index] = data;
+    }
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    alert("変更を保存できませんでした。端末の空き容量とブラウザの保存設定を確認してください。");
+    return;
+  }
+  closeEditor();
+}
+form.onsubmit = e => { e.preventDefault(); persist(); };
+$("deleteBtn").onclick = () => { if (confirm("この名刺を削除しますか？")) persist(true); };
+$("cancelBtn").onclick = closeEditor;
+$("addBtn").onclick = () => openEditor();
+$("searchBox").oninput = render;
+window.addEventListener("storage", e => { if (!e.key || e.key === KEY) refresh(); });
+
+function vText(value = "") {
+  return value.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/[,;]/g, "\\$&");
+}
+function foldLine(line) {
+  let out = "", size = 0;
+  const encoder = new TextEncoder();
+  for (const ch of line) {
+    const bytes = encoder.encode(ch).length;
+    if (size + bytes > 75) { out += "\r\n "; size = 1; }
+    out += ch;
+    size += bytes;
+  }
   return out;
 }
-
-$("ocrBtn").addEventListener("click", async () => {
-  if (!photoData || typeof Tesseract === "undefined") return;
-  $("ocrBtn").disabled = true;
-  $("ocrStatus").textContent = "読み取り中…（初回は日本語データの取得で時間がかかります）";
-  try {
-    const res = await Tesseract.recognize(photoData, "jpn+eng", {
-      logger: (m) => {
-        if (m.status === "recognizing text") {
-          $("ocrStatus").textContent = "読み取り中… " + Math.round(m.progress * 100) + "%";
-        }
-      }
-    });
-    const parsed = parseCard(res.data.text);
-    const f = $("cardForm");
-    for (const k of ["name","company","tel","email","address","raw"]) {
-      if (parsed[k]) f.elements[k].value = parsed[k];
-    }
-    $("ocrStatus").textContent = "読み取り完了。間違いは手で直して保存してください。";
-  } catch (err) {
-    $("ocrStatus").textContent = "読み取りに失敗しました。通信環境を確認してください。";
-  }
-  $("ocrBtn").disabled = false;
-});
-
-$("cardForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const f = e.target;
-  const data = { photo: photoData };
-  for (const k of ["name","company","dept","title","tel","email","address","memo","raw"]) {
-    data[k] = f.elements[k].value.trim();
-  }
-  if (editingId) {
-    Object.assign(cards.find(x => x.id === editingId), data);
-  } else {
-    cards.unshift({ id: Date.now(), ...data });
-  }
-  try { save(); }
-  catch { alert("保存容量がいっぱいです。古い名刺を削除してください。"); return; }
-  render(); show("list");
-});
-
-$("cancelBtn").onclick = () => { render(); show("list"); };
-$("deleteBtn").onclick = () => {
-  if (!confirm("この名刺を削除しますか？")) return;
-  cards = cards.filter(x => x.id !== editingId);
-  save(); render(); show("list");
-};
-$("addBtn").onclick = openNew;
-$("searchBox").addEventListener("input", render);
-
 function toVCard(c) {
-  return ["BEGIN:VCARD", "VERSION:3.0",
-    "FN:" + (c.name || ""), "ORG:" + (c.company || ""),
-    "TITLE:" + (c.title || ""), "TEL:" + (c.tel || ""),
-    "EMAIL:" + (c.email || ""), "ADR:;;" + (c.address || "") + ";;;;",
-    "NOTE:" + (c.memo || ""), "END:VCARD"].join("\r\n");
+  const name = vText(c.name || c.company || "氏名なし");
+  return ["BEGIN:VCARD","VERSION:3.0","FN:" + name,"N:" + name + ";;;;",
+    "ORG:" + vText(c.company) + ";" + vText(c.dept), "TITLE:" + vText(c.title),
+    "TEL:" + vText(c.tel), "EMAIL:" + vText(c.email), "ADR:;;" + vText(c.address) + ";;;;",
+    "NOTE:" + vText(c.memo), "END:VCARD"].map(foldLine).join("\r\n") + "\r\n";
 }
+// TODO(確認事項) 検索中も全件を1つのvCardに書き出す。
 $("exportAllBtn").onclick = () => {
-  if (!cards.length) { alert("名刺がありません。"); return; }
-  const blob = new Blob([cards.map(toVCard).join("\r\n")], { type: "text/vcard" });
+  const blob = new Blob(cards.map(toVCard), {type:"text/vcard;charset=utf-8"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "meishi.vcf";
+  document.body.append(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
-
-render(); show("list");
+refresh();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {
+  $("offlineNotice").hidden = false;
+});
