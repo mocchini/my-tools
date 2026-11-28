@@ -28,8 +28,12 @@
 <h1 id="editHeading" tabindex="-1"></h1>
 <form id="cardForm">
 <fieldset><legend>名刺の写真</legend>
-<div class="photo-area"><img id="photoPreview" hidden alt="登録する名刺の表面">
+<div class="photo-area">
 <label>表面を撮影・選択<input id="photoInput" type="file" accept="image/*"></label>
+<label id="modeLabel" hidden>読み取り範囲
+<select id="ocrMode"><option value="">写真全体</option><option value="name">氏名を指定</option><option value="company">会社名を指定</option></select></label>
+<p class="muted" id="regionHint" role="status" hidden></p>
+<div id="photoStage"><img id="photoPreview" hidden alt="登録する名刺の表面"><span id="regionBox" hidden></span></div>
 <button id="ocrBtn" class="sub-btn" type="button" disabled>写真から文字を読み取る</button>
 <p class="muted" id="ocrStatus" role="status"></p></div></fieldset>
 <fieldset><legend>名刺情報</legend>

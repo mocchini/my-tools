@@ -6,6 +6,59 @@ const form = $("cardForm");
 let editingId = null;
 let photo = null;
 let sourceFile = null;
+let firstCorner = null;
+let region = null;
+let photoBusy = false;
+const regionLabels = { name: "氏名", company: "会社名" };
+function updateRegionUI() {
+  const mode = $("ocrMode").value;
+  const selecting = Boolean(mode && photo);
+  $("modeLabel").hidden = !photo;
+  $("ocrMode").disabled = photoBusy;
+  $("photoStage").classList.toggle("selecting", selecting && !photoBusy);
+  $("regionHint").hidden = !selecting;
+  $("regionHint").textContent = region ? "枠を確認してください。写真をタップすると選び直せます。" :
+    firstCorner ? "反対側の角をタップしてください。" : regionLabels[mode] + "を囲むように、対角の2点をタップしてください。";
+  const box = $("regionBox");
+  const bounds = region || firstCorner;
+  box.hidden = !selecting || !bounds;
+  if (bounds) Object.assign(box.style, {
+    left: bounds.x * 100 + "%", top: bounds.y * 100 + "%",
+    width: (bounds.width || 0) * 100 + "%", height: (bounds.height || 0) * 100 + "%"
+  });
+  $("ocrBtn").textContent = selecting ? regionLabels[mode] + "を読み取る" : "写真から文字を読み取る";
+  $("ocrBtn").disabled = photoBusy || !photo || (selecting && !region);
+}
+function clearRegion() {
+  firstCorner = null;
+  region = null;
+  updateRegionUI();
+}
+$("ocrMode").onchange = () => {
+  $("ocrStatus").textContent = "";
+  clearRegion();
+};
+$("photoStage").onclick = e => {
+  if (!$("ocrMode").value || photoBusy || !photo) return;
+  const rect = $("photoPreview").getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+  const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+  $("ocrStatus").textContent = "";
+  if (!firstCorner) {
+    region = null;
+    firstCorner = {x, y};
+  } else {
+    const width = Math.abs(x - firstCorner.x), height = Math.abs(y - firstCorner.y);
+    if (width * rect.width < 4 || height * rect.height < 4) {
+      $("ocrStatus").textContent = "範囲が小さいため、反対側の角をもう一度タップしてください。";
+      return;
+    }
+    region = {x: Math.min(x, firstCorner.x), y: Math.min(y, firstCorner.y), width, height};
+    firstCorner = null;
+  }
+  updateRegionUI();
+};
 let generation = 0;
 let library;
 let cards = [];
@@ -65,7 +118,8 @@ function openEditor(c = {}) {
   if (photo) $("photoPreview").src = photo;
   else $("photoPreview").removeAttribute("src");
   $("ocrStatus").textContent = "";
-  $("ocrBtn").disabled = !photo;
+  photoBusy = false;
+  clearRegion();
   $("saveBtn").disabled = false;
   $("deleteBtn").hidden = editingId === null;
   $("editHeading").textContent = editingId === null ? "名刺を追加" : "名刺を編集";
@@ -77,29 +131,31 @@ function closeEditor() {
   refresh();
   showEditor(false);
 }
-async function resizePhoto(file, maxEdge) {
+async function resizePhoto(file, maxEdge, bounds = {x:0, y:0, width:1, height:1}) {
   const img = new Image();
-  const url = URL.createObjectURL(file);
+  const url = typeof file === "string" ? file : URL.createObjectURL(file);
   try {
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
+    const width = img.naturalWidth * bounds.width, height = img.naturalHeight * bounds.height;
+    const scale = Math.min(1, maxEdge / Math.max(width, height));
     const cv = document.createElement("canvas");
-    cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    cv.width = Math.max(1, Math.round(width * scale));
+    cv.height = Math.max(1, Math.round(height * scale));
     const ctx = cv.getContext("2d");
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    ctx.drawImage(img, img.naturalWidth * bounds.x, img.naturalHeight * bounds.y, width, height, 0, 0, cv.width, cv.height);
     return cv;
-  } finally { URL.revokeObjectURL(url); }
+  } finally { if (typeof file !== "string") URL.revokeObjectURL(url); }
 }
 // TODO(確認事項) 写真は名刺の表面1枚のみ。
 $("photoInput").onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   const token = ++generation;
-  $("ocrBtn").disabled = $("saveBtn").disabled = true;
+  photoBusy = $("saveBtn").disabled = true;
+  clearRegion();
   $("ocrStatus").textContent = "写真を準備中…";
   try {
     const canvas = await resizePhoto(file, 900);
@@ -115,11 +171,15 @@ $("photoInput").onchange = async e => {
   } finally {
     if (token === generation) {
       $("saveBtn").disabled = false;
-      $("ocrBtn").disabled = !photo;
+      photoBusy = false;
+      updateRegionUI();
       e.target.value = "";
     }
   }
 };
+function compactJapanese(text) {
+  return text.replace(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー])\s+(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー])/gu, "$1");
+}
 function parseCard(text) {
   const lines = text.normalize("NFKC").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const joined = lines.join("\n");
@@ -130,8 +190,7 @@ function parseCard(text) {
   const company = /株式会社|有限会社|合同会社|一般社団法人|医療法人|\((?:株|有|同)\)/;
   const address = /(?:北海道|東京都|京都府|大阪府|[一-龠々]{2,3}県).*?[市区町村]/;
   // 日本語文字間のOCR由来の空白を詰める。英字の社名内の空白は残す。
-  const japanese = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー])\s+(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ー])/gu;
-  const normalized = lines.map(line => line.replace(japanese, "$1"));
+  const normalized = lines.map(compactJapanese);
   const addr = normalized.find(l => address.test(l));
   const zip = joined.match(postal)?.[0].replace(/[〒\s]/g, "");
   const role = /代表取締役(?:社長|会長)?|取締役(?:社長|会長)?|執行役員|代表社員|代表理事|代表|社長|会長|(?:本部|事業部|営業部|部|課|室|所|支店|係)長|主任|マネージャー/;
@@ -145,7 +204,7 @@ function parseCard(text) {
     const labeled = /^氏名\s*[:：]?\s*/.test(compact);
     let candidate = labeled ? compact.replace(/^氏名\s*[:：]?\s*/, "") : line;
     // 役職が氏名と同じ行にある場合は、役職を除いた部分だけを候補にする。
-    const clean = candidate.replace(japanese, "$1");
+    const clean = compactJapanese(candidate);
     const title = role.exec(clean);
     if (title) {
       const before = clean.slice(0, title.index).trim();
@@ -158,7 +217,7 @@ function parseCard(text) {
         candidate = candidate.slice(0, candidate.lastIndexOf(lastToken)).trim();
       }
     }
-    if (!candidate || orgUnit.test(candidate.replace(japanese, "$1")) || candidate.length > 20) continue;
+    if (!candidate || orgUnit.test(compactJapanese(candidate)) || candidate.length > 20) continue;
     const jp = nameShape.test(candidate);
     const latin = /^[A-Za-z][A-Za-z.'-]+(?:\s+[A-Za-z][A-Za-z.'-]+)+$/.test(candidate);
     if (!jp && !latin) continue;
@@ -180,8 +239,16 @@ function loadOCR() {
   return library;
 }
 $("ocrBtn").onclick = async () => {
+  const mode = $("ocrMode").value;
+  if (photoBusy || !photo || (mode && !region)) return;
+  const target = mode && form.elements.namedItem(mode);
+  if (target && target.value.trim()) {
+    $("ocrStatus").textContent = regionLabels[mode] + "は入力済みです。読み直すには、この欄を空にしてください。";
+    return;
+  }
   const token = ++generation;
-  $("ocrBtn").disabled = true;
+  photoBusy = true;
+  updateRegionUI();
   $("ocrStatus").textContent = "文字認識を準備中… 0%（初回は辞書を取得します）";
   let worker;
   try {
@@ -192,10 +259,21 @@ $("ocrBtn").onclick = async () => {
         $("ocrStatus").textContent = "読み取り中… " + Math.round(m.progress * 100) + "%";
     }});
     if (token !== generation) return;
-    const input = sourceFile ? await resizePhoto(sourceFile, 1800) : photo;
+    const input = sourceFile || mode ? await resizePhoto(sourceFile || photo, 1800, region || undefined) : photo;
     if (token !== generation) return;
     const {data} = await worker.recognize(input);
     if (token !== generation) return;
+    if (target) {
+      const line = data.text.trim().replace(/\s+/g, " ");
+      const result = mode === "company" ? compactJapanese(line) : line;
+      if (!result) $("ocrStatus").textContent = "文字を検出できませんでした。少し余白を含めて選び直してください。";
+      else if (target.value.trim()) $("ocrStatus").textContent = "手入力した内容を保持しました。";
+      else {
+        target.value = result;
+        $("ocrStatus").textContent = regionLabels[mode] + "に「" + result + "」を入力しました。";
+      }
+      return;
+    }
     for (const [k,v] of Object.entries(parseCard(data.text))) {
       const field = form.elements.namedItem(k);
       if (k === "raw" || (v && !field.value.trim())) field.value = v;
@@ -204,7 +282,10 @@ $("ocrBtn").onclick = async () => {
   } catch {
     if (token === generation) $("ocrStatus").textContent = "読み取れませんでした。通信状況と写真を確認してください。";
   } finally {
-    if (token === generation) $("ocrBtn").disabled = !photo;
+    if (token === generation) {
+      photoBusy = false;
+      updateRegionUI();
+    }
     if (worker) await worker.terminate();
   }
 };

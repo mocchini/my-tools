@@ -1,5 +1,5 @@
 ﻿const PREFIX = "meishi-pwa-" + self.registration.scope + "-";
-const CACHE = PREFIX + "v3";
+const CACHE = PREFIX + "v4";
 const FILES = ["./index.html","./styles.css","./app.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
 const urls = new Set(FILES.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener("install", event => event.waitUntil(
