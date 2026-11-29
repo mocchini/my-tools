@@ -1,5 +1,10 @@
-const CACHE = 'barcode-monster-v1';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'barcode-monster-v15';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './monster-art.js', './monster-moves.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
-self.addEventListener('fetch', e => { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))); });
+self.addEventListener('activate', e => {
+  const oldCaches = ['barcode-monster-v1', 'barcode-monster-v2', 'barcode-monster-v3', 'barcode-monster-v4', 'barcode-monster-v5', 'barcode-monster-v6', 'barcode-monster-v7', 'barcode-monster-v8', 'barcode-monster-v9', 'barcode-monster-v10', 'barcode-monster-v11', 'barcode-monster-v12', 'barcode-monster-v13', 'barcode-monster-v14'];
+  e.waitUntil(Promise.all([...oldCaches.map(key => caches.delete(key)), self.clients.claim()]));
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.open(CACHE).then(cache => cache.match(e.request)).then(r => r || fetch(e.request)));
+});

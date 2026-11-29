@@ -24,9 +24,9 @@ function mulberry32(seed) {
 }
 
 // ---------- マスタデータ ----------
-const TYPES = ['火', '水', '木', '光', '闇'];
-// 相性: キーが値に強い（ダメージ1.25倍）
-const STRONG_AGAINST = { '火': '木', '木': '水', '水': '火', '光': '闇', '闇': '光' };
+const TYPES = ['火', '水', '草', '光', '闇'];
+// 相性: キーが値に強い（ダメージ1.5倍）
+const STRONG_AGAINST = { '火': '草', '草': '水', '水': '火', '光': '闇', '闇': '光' };
 const NAME_HEAD = ['ザン', 'ゴロ', 'ピカ', 'モフ', 'ガル', 'ニャ', 'ブロ', 'テト', 'ルミ', 'カゲ'];
 const NAME_MID = ['ド', 'ラ', 'ミ', 'ポ', 'グ', 'シャ', 'ノ', 'キ', ''];
 const NAME_TAIL = ['ゴン', '丸', 'スケ', 'リン', 'ドン', '蔵', '姫', '太', 'モン'];
@@ -36,6 +36,21 @@ const RARITY_TABLE = [
   { key: 'super', label: 'スーパーレア', rate: 0.15, mult: 1.3 },
   { key: 'rare', label: 'レア', rate: 0.40, mult: 1.15 },
   { key: 'normal', label: 'ノーマル', rate: 1.00, mult: 1.0 },
+];
+const TRAITS = {
+  opening: {name:'先陣', power:1.2, description:'最初の技の威力が20%上がる'},
+  guard: {name:'見切り', accuracy:15, description:'最初に受ける技の命中率を15ポイント下げる'},
+  resolve: {name:'底力', power:1.25, description:'残りHPが最大HPの1/3以下なら技の威力が25%上がる'},
+  focus: {name:'集中', accuracy:15, description:'技を外した直後の自分の技の命中率が15ポイント上がる'}
+};
+const TRAIT_KEYS = Object.keys(TRAITS);
+const NATURE_BONUS_PERCENT = 10;
+const NATURES = [
+  {name:'普通'},
+  {name:'勇敢', raises:'atk', lowers:'hp'},
+  {name:'我慢強い', raises:'hp', lowers:'spd'},
+  {name:'慎重', raises:'def', lowers:'atk'},
+  {name:'せっかち', raises:'spd', lowers:'def'}
 ];
 
 // ---------- モンスター生成 ----------
@@ -64,6 +79,14 @@ function generateMonster(jan) {
     def: Math.round(base.def * rarity.mult),
     spd: base.spd,
   };
+  const traitRoll = mulberry32(hashSeed('trait-v1:' + code));
+  const natureRoll = mulberry32(hashSeed('nature-v1:' + code));
+  const trait = TRAIT_KEYS[Math.floor(traitRoll() * TRAIT_KEYS.length)];
+  const nature = NATURES[Math.floor(natureRoll() * NATURES.length)];
+  if (nature.raises) {
+    stats[nature.raises] = Math.round(stats[nature.raises] * (100 + NATURE_BONUS_PERCENT) / 100);
+    stats[nature.lowers] = Math.round(stats[nature.lowers] * (100 - NATURE_BONUS_PERCENT) / 100);
+  }
 
   const type = TYPES[digitSum % TYPES.length];
   const name =
@@ -81,37 +104,95 @@ function generateMonster(jan) {
     tail: rng() < 0.5,
   };
 
-  return { jan: code, name, type, rarity: rarity.key, rarityLabel: rarity.label, stats, look };
+  return { jan: code, name, type, rarity: rarity.key, rarityLabel: rarity.label, stats, look, trait, nature };
 }
 
 // ---------- バトル ----------
 function typeMultiplier(attackerType, defenderType) {
-  return STRONG_AGAINST[attackerType] === defenderType ? 1.25 : 1.0;
+  return STRONG_AGAINST[attackerType] === defenderType ? 1.5 : 1.0;
+}
+const CRITICAL_CHANCE = 1 / 16;
+const CRITICAL_POWER_MULTIPLIER = 1.5;
+function traitModifiers(att, def, firstTurn) {
+  let accuracy = 0;
+  let power = 1;
+  const active = [];
+  if (att.mon.trait === 'opening' && firstTurn) {
+    power = TRAITS.opening.power;
+    active.push(TRAITS.opening.name);
+  }
+  if (att.mon.trait === 'resolve' && att.hp * 3 <= att.mon.stats.hp) {
+    power = TRAITS.resolve.power;
+    active.push(TRAITS.resolve.name);
+  }
+  if (att.mon.trait === 'focus' && att.lastAttackMissed) {
+    accuracy += TRAITS.focus.accuracy;
+    active.push(TRAITS.focus.name);
+  }
+  if (def.mon.trait === 'guard' && firstTurn) {
+    accuracy -= TRAITS.guard.accuracy;
+    active.push(TRAITS.guard.name);
+  }
+  return {accuracy, power, feedback:active.length ? ' 特性「' + active.join('・') + '」発動！' : ''};
 }
 // 1戦分のシミュレーション。ログ（文字列配列）と勝者を返す。
 function simulateBattle(a, b, randomFn) {
   const rand = randomFn || Math.random;
-  const A = { mon: a, hp: a.stats.hp };
-  const B = { mon: b, hp: b.stats.hp };
+  const A = { mon: a, hp: a.stats.hp, lastAttackMissed: false };
+  const B = { mon: b, hp: b.stats.hp, lastAttackMissed: false };
   const first = A.mon.stats.spd >= B.mon.stats.spd ? A : B;
   const second = first === A ? B : A;
-  const log = [`${a.name}（${a.type}） vs ${b.name}（${b.type}）`];
+  const log = [];
+  const hpByLine = [];
+  const displayByLine = [];
+  function addLine(message, names = [], attack = null) {
+    log.push(message);
+    hpByLine.push([A.hp, B.hp]);
+    displayByLine.push({names,attack});
+  }
+  const matchup = `${a.name}（${a.type}） vs `;
+  addLine(matchup + `${b.name}（${b.type}）`, [[0,0],[matchup.length,1]]);
   let turn = 0;
   while (A.hp > 0 && B.hp > 0 && turn < 200) {
     for (const [att, def] of [[first, second], [second, first]]) {
       if (def.hp <= 0) break;
-      const mult = typeMultiplier(att.mon.type, def.mon.type);
+      const moves = att.mon.moves;
+      const move = moves?.length ? moves[turn % moves.length] : null;
+      const action = `${att.mon.name} の${move?.name ?? '攻撃'}！`;
+      const actor = att === A ? 0 : 1;
+      const target = 1 - actor;
+      const type = move?.type ?? att.mon.type;
+      const names = [[0,actor],[action.length + 1,target]];
+      const trait = move ? traitModifiers(att, def, turn === 0) : null;
+      const hitChance = move ? move.accuracy - def.mon.stats.spd * 0.6 + trait.accuracy : 100;
+      att.lastAttackMissed = Boolean(move) && rand() * 100 >= hitChance;
+      if (att.lastAttackMissed) {
+        addLine(`${action} ${def.mon.name} はかわした！${trait.feedback}`, names, {actor,target,type,hit:false});
+        continue;
+      }
+      const mult = typeMultiplier(type, def.mon.type);
+      const critical = Boolean(move) && rand() < CRITICAL_CHANCE;
+      const powerMultiplier = critical ? CRITICAL_POWER_MULTIPLIER : 1;
       const variance = 0.85 + rand() * 0.3;
-      const dmg = Math.max(1, Math.round((att.mon.stats.atk * mult - def.mon.stats.def / 2) * variance));
+      const damage = move
+        ? att.mon.stats.atk * (move.power / 100) * powerMultiplier * trait.power * mult * (30 / (30 + def.mon.stats.def))
+        : att.mon.stats.atk * mult - def.mon.stats.def / 2;
+      const dmg = Math.max(1, Math.round(damage * variance));
       def.hp = Math.max(0, def.hp - dmg);
-      log.push(`${att.mon.name} の攻撃！ ${def.mon.name} に ${dmg} ダメージ（残りHP ${def.hp}）${mult > 1 ? ' 効果は抜群！' : ''}`);
+      const feedback = (critical ? ' 急所に当たった！' : '') + (mult > 1 ? ' 効果は抜群！' : '') + (trait?.feedback ?? '');
+      addLine(`${action} ${def.mon.name} に ${dmg} ダメージ（残りHP ${def.hp}）${feedback}`, names, {actor,target,type,hit:true});
       if (def.hp <= 0) break;
     }
     turn++;
   }
-  const winner = A.hp > 0 ? a : b;
-  log.push(`${winner.name} の勝ち！`);
-  return { winner, log };
+  let winner = A.hp > 0 ? a : b;
+  if (A.hp > 0 && B.hp > 0) {
+    const difference = A.hp * b.stats.hp - B.hp * a.stats.hp;
+    winner = difference === 0 ? first.mon : difference > 0 ? a : b;
+    addLine('ターン上限に到達。残りHPの割合で判定（同率なら先攻が勝利）。');
+  }
+  addLine(`${winner.name} の勝ち！`, [[0,winner === a ? 0 : 1]]);
+  return { winner, log, hpByLine, displayByLine };
 }
 
 // ---------- QR対戦用 ----------

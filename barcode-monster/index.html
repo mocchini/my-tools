@@ -38,18 +38,58 @@ nav { position:fixed; bottom:0; left:0; right:0; background:white; border-top:1p
 nav button { display:grid; justify-items:center; gap:2px; flex:1; padding:9px 2px; color:var(--muted); background:white; border:0; font-size:.8rem }
 nav button[aria-current=page] { color:var(--accent); background:#eff5ff; font-weight:bold }
 .portrait,.entry,.duel { text-align:center }
-.portrait svg { width:185px; max-width:100% }
+.portrait svg { display:block; width:235px; max-width:100%; margin:0 auto }
 .entry svg,.duel svg { width:100%; max-height:94px }
-.stats { grid-template-columns:repeat(4,1fr); margin:16px 0 }
-.stats div { text-align:center; background:var(--bg); border-radius:8px; padding:6px 0 }
+.duel svg { display:block; margin:auto }
+.duel-fighter { display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere }
+.combat-ally { color:#1747a6 }
+.combat-rival { color:#a32a38 }
+.battle-portrait { position:relative; --lunge:12px; --away:-10px }
+.duel-fighter:nth-child(2) .battle-portrait { --lunge:-12px; --away:10px }
+.battle-portrait[data-motion=attack] > .monster-art { animation:battle-lunge .24s ease-out }
+.battle-portrait[data-motion=hit] > .monster-art { animation:battle-recoil .26s .08s ease-out }
+.battle-portrait[data-motion=dodge] > .monster-art { animation:battle-dodge .26s .07s ease-out }
+.battle-effect { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none }
+.battle-effect .effect-symbol { width:clamp(42px,52%,78px); height:auto; max-height:78px; overflow:visible; filter:drop-shadow(0 1px 2px var(--effect-color)); animation:battle-impact .32s .07s ease-out both }
+.battle-effect[data-missed] .effect-symbol { width:43px; animation-delay:0s }
+@keyframes battle-lunge { 0%,100% { transform:none } 35% { transform:translateX(var(--lunge)) scale(1.08) } }
+@keyframes battle-recoil { 0%,100% { transform:none } 38% { transform:translateX(var(--away)) rotate(4deg); opacity:.58 } }
+@keyframes battle-dodge { 0%,100% { transform:none } 42% { transform:translate(var(--away),-8px); opacity:.68 } }
+@keyframes battle-impact { 0%,100% { opacity:0; transform:scale(.45) } 35% { opacity:1; transform:scale(1.08) } 75% { opacity:.88; transform:scale(.97) } }
+@media (prefers-reduced-motion:reduce) {
+  .battle-portrait[data-motion] > .monster-art,.battle-effect .effect-symbol { animation:none }
+}
+.battle-health { margin-top:auto; padding-top:10px }
+.hp-track { height:10px; overflow:hidden; border-radius:8px; background:#e5ebf5 }
+.hp-fill { height:100%; width:100%; background:#238258; border-radius:inherit; transition:width .2s ease-out,background-color .2s ease-out }
+.hp-track.critical .hp-fill { background:#b53839 }
+.hp-value { display:block; margin-top:4px; font-size:.84rem; font-weight:700; font-variant-numeric:tabular-nums }
+@media (prefers-reduced-motion:reduce) { .hp-fill { transition:none } }
+.monster-art .coat { fill:var(--coat) }
+.monster-art .shade { fill:var(--shade) }
+.monster-art .mark { fill:var(--mark) }
+.monster-art .ink { fill:none }
+.monster-art .eye { fill:#fff9e8; stroke:#fff9e8 }
+.entry .muted { display:block }
+.stats { grid-template-columns:1fr; margin:0 0 16px; gap:6px }
+.stats div { display:grid; grid-template-columns:4.5rem 1fr; align-items:center; gap:8px }
+.stats dd { display:grid; grid-template-columns:minmax(0,1fr) 2.5rem; align-items:center; gap:8px; text-align:right }
+.stat-track { height:9px; border-radius:8px; background:#e5ebf5; overflow:hidden }
+.stat-track span { display:block; height:100%; width:var(--stat-width); background:var(--accent); border-radius:8px }
+.monster-profile { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:8px 10px; margin:12px 0 16px }
+.monster-profile small { display:block; font-weight:400 }
+.learned-moves { margin:0 0 16px; padding:0; list-style:none }
+.learned-moves li { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:4px 10px; align-items:baseline; padding:5px 0 }
+.learned-moves small { grid-column:2 }
 dt { font-size:.8rem } dd { margin:0; font-weight:bold }
 .camera { background:#182339; aspect-ratio:16/10; position:relative; overflow:hidden; border-radius:10px; margin-bottom:12px }
 .camera video { width:100%; height:100%; object-fit:cover }
 .camera::after { content:""; position:absolute; inset:25% 12%; border:2px solid #e5f0ff; border-radius:9px }
 .message { color:#993d30; margin-top:8px }
 .message:empty { display:none }
-#log { max-height:36vh; overflow:auto; font-size:.91rem }
-#log p { border-bottom:1px solid #e2e7ef; padding:.4rem 0 }
+#log { height:clamp(8rem,30vh,17rem); overflow:auto; overflow-anchor:none; font-size:.91rem }
+#log-lines { display:flex; flex-direction:column; justify-content:flex-end; min-height:100% }
+#log p { flex:none; border-top:1px solid #e2e7ef; padding:.4rem 0; margin:0 }
 #qr { text-align:center } #qr svg { width:min(100%,260px); height:auto }
 </style>
 </head>
@@ -58,6 +98,8 @@ dt { font-size:.8rem } dd { margin:0; font-weight:bold }
 <main id="screen" tabindex="-1"></main>
 <nav aria-label="メインメニュー"><div class="nav-inner" id="menu"></div></nav>
 <script src="./app.js"></script>
+<script src="./monster-art.js"></script>
+<script src="./monster-moves.js"></script>
 <script>
 'use strict';
 const screenEl = document.querySelector('#screen');
@@ -70,33 +112,7 @@ const icons = {
 function icon(key) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
 }
-function monsterArt(mon) {
-  const {body,hue,eyes,horn,wings,tail} = mon.look;
-  const color = 'hsl('+hue+',65%,60%)';
-  const dark = 'hsl('+hue+',48%,34%)';
-  const shape = [
-    '<circle cx="60" cy="62" r="32"/>',
-    '<rect x="26" y="33" width="68" height="58" rx="13"/>',
-    '<ellipse cx="60" cy="59" rx="28" ry="35"/>'
-  ][body];
-  const eyeRow = Array.from({length:eyes},(_,i)=>{
-    const x=60+(i-(eyes-1)/2)*15;
-    return '<ellipse cx="'+x+'" cy="56" rx="7" ry="9" fill="white"/><circle cx="'+(x+1)+'" cy="57" r="4" fill="#233049"/><circle cx="'+(x+2)+'" cy="55" r="1.3" fill="white" stroke="none"/>';
-  }).join('');
-  const rank = ['normal','rare','super','ultra','legend'].indexOf(mon.rarity);
-  return `<svg viewBox="0 0 120 106" aria-hidden="true"><ellipse cx="60" cy="96" rx="39" ry="4" fill="#233049" opacity=".12"/>
-  <g stroke="#293450" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-  ${tail?'<path d="M79 78Q98 81 106 49Q118 82 85 86Z" fill="'+dark+'"/>':''}
-  ${wings?'<path d="M37 55Q21 33 5 35l7 17-6-2 7 13 19 7m51-15q16-22 32-20l-7 17 6-2-7 13-19 7" fill="'+color+'"/>':''}
-  <g fill="${dark}"><ellipse cx="41" cy="89" rx="12" ry="6"/><ellipse cx="79" cy="89" rx="12" ry="6"/></g>
-  <g fill="${color}">${shape}</g>
-  ${horn?'<path d="m42 36 6-19 8 15m8 0 9-15 5 19" fill="#ffdf91"/>':''}
-  ${eyeRow}<path d="M53 72q7 6 14 0" fill="none"/>
-  ${rank>=1?'<path d="m60 35 3 4-3 4-3-4z" fill="#ffe193" stroke="none"/>':''}
-  ${rank>=2?'<path d="m15 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffdc7a"/>':''}
-  ${rank>=3?'<path d="m101 20 2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffdc7a"/>':''}
-  ${rank===4?'<ellipse cx="60" cy="14" rx="20" ry="5" stroke="#c78e1d" stroke-width="4" fill="none"/>':''}</g></svg>`;
-}
+const summonMonster = jan => withLearnedMoves(generateMonster(jan));
 const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['battle','バトル']];
 const menu=document.querySelector('#menu');
 menu.innerHTML=links.map(([key,label])=>`<button data-page="${key}">${icon(key)}${label}</button>`).join('');
@@ -115,7 +131,7 @@ function page(key,html) {
 }
 function home() {
   const total=loadCollection().length;
-  page('home',`<section class="card hero"><div class="hero-art">${['4901777018686','42000028','49000017'].map(j=>monsterArt(generateMonster(j))).join('')}</div>
+  page('home',`<section class="card hero"><div class="hero-art">${['4901777018686','42000028','49000017'].map(j=>monsterArt(summonMonster(j))).join('')}</div>
   <div class="hero-copy"><h2>モンスターを召喚</h2><p>商品のバーコードから、きみの仲間が生まれる。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div></section>
   <div class="tiles"><button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">登録済み ${total}体</span></button>
   <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button></div>`);
@@ -124,19 +140,43 @@ function book() {
   const col=loadCollection();
   page('book',`<h2>モンスター図鑑</h2><p class="muted">登録済み ${col.length}体</p>`+
     (col.length?'<div class="entries">'+col.map(row=>{
-      const m=generateMonster(row.jan);
-      return `<button class="entry" data-detail="${m.jan}">${monsterArt(m)}<strong>${m.name}</strong><span class="muted">${m.type}属性 · ${row.wins}勝 ${row.losses}敗</span></button>`;
+      const m=summonMonster(row.jan);
+      return `<button class="entry" data-detail="${m.jan}">${monsterArt(m)}<strong>${m.name}</strong><span class="muted">${speciesFor(m).category} · ${paletteFor(m).label}</span><span class="muted">${m.type}属性 · ${row.wins}勝 ${row.losses}敗</span></button>`;
     }).join('')+'</div>':emptyCollection()));
 }
 function emptyCollection() {
   return '<div class="card"><p>最初の仲間を召喚しましょう。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div>';
 }
+// These maxima include the legend multiplier. The bar scale also allows the nature bonus.
+const statScales = [
+  ['hp','HP',216], ['atk','攻撃',54], ['def','防御',36], ['spd','すばやさ',30]
+];
+function statChart(monster) {
+  return `<dl class="stats">${statScales.map(([key,label,max])=>{
+    const value=monster.stats[key];
+    const scale=Math.round(max * (100 + NATURE_BONUS_PERCENT) / 100);
+    const width=value / scale * 100;
+    return `<div><dt>${label}</dt><dd><span class="stat-track" aria-hidden="true"><span style="--stat-width:${width}%"></span></span>${value}</dd></div>`;
+  }).join('')}</dl>`;
+}
 function detail(jan,summoned=false) {
   currentJan=jan;
-  const m=generateMonster(jan),row=loadCollection().find(r=>r.jan===jan);
+  const m=summonMonster(jan),row=loadCollection().find(r=>r.jan===jan);
+  const species=speciesFor(m);
+  const trait=TRAITS[m.trait];
+  const statLabel=key=>statScales.find(([id])=>id===key)[1];
+  const natureEffect=m.nature.raises
+    ? `${statLabel(m.nature.raises)} ＋${NATURE_BONUS_PERCENT}% ／ ${statLabel(m.nature.lowers)} −${NATURE_BONUS_PERCENT}%`
+    : '能力値補正なし';
   page(summoned?'scan':'book',`<h2>${summoned?'召喚結果':'モンスター詳細'}</h2><section class="card"><div class="portrait">${monsterArt(m)}</div>
+  <p class="muted">${species.category} · ${paletteFor(m).label}</p>
   <p class="muted">${m.type}属性 · ${m.rarityLabel}</p><h2>${m.name}</h2><p class="muted">JAN ${m.jan} ／ ${row.wins}勝 ${row.losses}敗</p>
-  <dl class="stats">${Object.entries({hp:'HP',atk:'攻撃',def:'防御',spd:'すばやさ'}).map(([k,v])=>`<div><dt>${v}</dt><dd>${m.stats[k]}</dd></div>`).join('')}</dl>
+  <dl class="monster-profile">
+    <dt>性格</dt><dd>${m.nature.name}<small class="muted">${natureEffect}</small></dd>
+    <dt>特性</dt><dd>${trait.name}<small class="muted">${trait.description}</small></dd>
+  </dl>
+  <h3>能力値</h3>${statChart(m)}
+  <h3>覚えている技</h3><ul class="learned-moves">${m.moves.map(move=>`<li><span class="muted">${move.kind==='species'?'種族技':'属性技'}</span><strong>${move.name}</strong><small class="muted">${move.type==='無'?'無属性':move.type+'属性'} · 命中率 ${move.accuracy}% · 威力 ${move.power}</small></li>`).join('')}</ul>
   <div class="actions"><button class="primary-btn" data-page="battle">戦わせる</button><button class="sub-btn" id="share">QR対戦コードを表示</button></div></section>`);
   $('share').onclick=()=>share(m);
 }
@@ -164,7 +204,7 @@ async function share(m) {
 function optionsFor(monsters,selected) {
   return monsters.map(m=>`<option value="${m.jan}" ${m.jan===selected?'selected':''}>${m.name}（${m.type}・${m.jan}）</option>`).join('');
 }
-function allies() { return loadCollection().map(row=>generateMonster(row.jan)); }
+function allies() { return loadCollection().map(row=>summonMonster(row.jan)); }
 function scan() {
   const team=allies();
   page('scan',`<h2>バーコードを読み取る</h2><section class="card"><div class="camera"><video id="video" playsinline muted></video></div>
@@ -182,9 +222,9 @@ function acceptCode(raw,format) {
   const opponent=decodeFromQR(code);
   if(opponent) {
     if(!$('qrAlly')) { $('scanError').textContent='QR対戦の前に、商品のJANを読み取って仲間を1体召喚してください。'; return; }
-    fight(generateMonster($('qrAlly').value),opponent,'QR対戦');
+    fight(summonMonster($('qrAlly').value),withLearnedMoves(opponent),'QR対戦');
   } else if(format!=='qr_code' && /^(?:\d{8}|\d{13})$/.test(code)) {
-    const m=generateMonster(code);
+    const m=summonMonster(code);
     try {registerMonster(m);}
     catch { $('scanError').textContent='図鑑を保存できません。ブラウザの保存設定と空き容量を確認してください。'; return; }
     detail(m.jan,true);
@@ -257,7 +297,7 @@ async function startCamera() {
 function wildMonster() {
   const digits=Array.from({length:7},()=>Math.floor(Math.random()*10));
   const sum=digits.reduce((s,d,i)=>s+d*(i%2?1:3),0);
-  return generateMonster(digits.join('')+(10-sum%10)%10);
+  return summonMonster(digits.join('')+(10-sum%10)%10);
 }
 function battle() {
   const team=allies();
@@ -270,22 +310,91 @@ function battle() {
   $('setup').onsubmit=e=>{
     e.preventDefault();
     const other=$('opponent').value;
-    fight(generateMonster($('ally').value),other?generateMonster(other):wildMonster(),other?'仲間同士の対戦':'野生バトル');
+    fight(summonMonster($('ally').value),other?summonMonster(other):wildMonster(),other?'仲間同士の対戦':'野生バトル');
   };
 }
+const attackEffects = {
+  火: ['#df4b25','<path d="M32 3q13 13 11 23l8-6q9 15 3 26-6 13-22 13T9 45q-4-13 9-26 0 10 6 12Q21 17 32 3Z"/><path fill="#ffe68c" d="M32 33q11 9 9 16-2 7-9 7t-10-7q-1-7 10-16Z"/>'],
+  水: ['#168cd3','<path d="M4 41q9-17 20-17 8 0 14 7 5-13 20-16-5 7-2 14 3 9 5 12-10 18-29 18T4 41Z"/><path d="M23 5q5 7 5 10a5 5 0 0 1-10 0q0-3 5-10Z"/><path fill="#aff1ff" d="M9 42q10-12 18-7t14 1q4-5 8-6-1 9 7 14-10 9-24 9T9 42Z"/>'],
+  草: ['#39852e','<path d="M32 56Q7 50 7 23q19 1 25 16Q29 13 55 7q5 30-15 42l-5 8Z"/><path fill="none" d="M32 56q3-17 15-35M32 53 16 34"/>'],
+  光: ['#c28100','<path d="m32 2 7 19 19-6-10 17 13 13-20-1-9 18-8-18-20 1 12-13L6 15l19 6Z"/><path fill="#fff2ae" d="m32 18 4 9 10 5-10 4-4 10-4-10-10-4 10-5Z"/>'],
+  闇: ['#7739a9','<path d="M55 38A24 24 0 1 1 29 7a20 20 0 0 0 26 31Z"/><path d="m45 7 3 7 7 3-7 3-3 7-3-7-7-3 7-3ZM56 27l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/>'],
+  無: ['#657080','<path d="m32 4 7 15 13-6-5 14 13 6-14 7 6 13-14-5-6 12-6-12-14 5 6-13-14-7 13-6-5-14 13 6Z"/><circle fill="#eaf1fa" cx="32" cy="32" r="8"/>']
+};
+
+function battleLogLine(message,names,monsters) {
+  const line=document.createElement('p');
+  let cursor=0;
+  for(const [start,side] of names) {
+    const label=document.createElement('strong');
+    label.className=side ? 'combat-rival' : 'combat-ally';
+    const end=start + monsters[side].name.length;
+    label.textContent=message.slice(start,end);
+    line.append(message.slice(cursor,start),label);
+    cursor=end;
+  }
+  line.append(message.slice(cursor));
+  return line;
+}
+
+function showAttack(portraits,attack) {
+  for(const portrait of portraits) {
+    delete portrait.dataset.motion;
+    portrait.querySelector('.battle-effect')?.remove();
+  }
+  if(!attack) return;
+  const {actor,target,type,hit}=attack;
+  portraits[actor].dataset.motion='attack';
+  portraits[target].dataset.motion=hit ? 'hit' : 'dodge';
+  const [color,shape]=attackEffects[type] ?? attackEffects.無;
+  const burst=document.createElement('div');
+  burst.className='battle-effect';
+  burst.setAttribute('aria-hidden','true');
+  burst.style.setProperty('--effect-color',color);
+  if(!hit) burst.dataset.missed='';
+  burst.innerHTML=`<svg class="effect-symbol" viewBox="0 0 64 64" fill="${color}" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${shape}</svg>`;
+  portraits[hit ? target : actor].append(burst);
+}
+
 function fight(a,b,mode) {
   currentJan=a.jan;
-  const {winner,log}=simulateBattle(a,b);
-  page('battle',`<h2>${mode}</h2><div class="card duel">${[a,b].map((m,i)=>`<div><span class="muted">${i?'対戦相手':'あなたの仲間'}</span>${monsterArt(m)}<strong>${m.name}</strong><div class="muted">${m.type}属性 · HP ${m.stats.hp}</div></div>`).join('')}</div>
-  <section class="card"><h3>バトルログ</h3><div id="log" tabindex="0"></div><div id="outcome" role="status"></div></section><button class="sub-btn" id="skip">結果まで進める</button>`);
-  const feed=$('log'); let next=0;
+  const monsters=[a,b];
+  const {winner,log,hpByLine,displayByLine}=simulateBattle(a,b);
+  page('battle',`<h2>${mode}</h2><div class="card duel">${monsters.map((m,i)=>`<div class="duel-fighter"><span class="${i?'combat-rival':'combat-ally'}">${i?'対戦相手':'あなたの仲間'}</span><div class="battle-portrait">${monsterArt(m)}</div><strong class="${i?'combat-rival':'combat-ally'}">${m.name}</strong><div class="muted">${m.type}属性</div>
+  <div class="battle-health"><div class="hp-track" role="meter" aria-label="${i?'対戦相手':'あなたの仲間'}のHP" aria-valuemin="0" aria-valuemax="${m.stats.hp}" aria-valuenow="${m.stats.hp}"><div class="hp-fill"></div></div><span class="hp-value">HP ${m.stats.hp} / ${m.stats.hp}</span></div></div>`).join('')}</div>
+  <section class="card"><h3 id="log-title">バトルログ</h3><div id="log" role="region" aria-labelledby="log-title" tabindex="0"><div id="log-lines"></div></div><div id="outcome" role="status"></div></section><button class="sub-btn" id="skip">結果まで進める</button>`);
+  const feed=$('log'), lines=$('log-lines');
+  const health=Array.from(screenEl.querySelectorAll('.battle-health'));
+  const portraits=screenEl.querySelectorAll('.battle-portrait');
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let next=0, scrollAnimation;
   function advance(skip=false) {
     clearTimeout(battleTimer);
+    scrollAnimation?.cancel();
+    const previous=!skip && lines.lastElementChild;
+    const previousY=previous ? previous.getBoundingClientRect().top : 0;
     do {
-      const line=document.createElement('p');
-      line.textContent=log[next++]; feed.append(line);
+      lines.append(battleLogLine(log[next],displayByLine[next].names,monsters));
+      next++;
     } while(skip && next<log.length);
+    showAttack(portraits,skip ? null : displayByLine[next-1].attack);
+    hpByLine[next-1].forEach((hp,i)=>{
+      const max=i ? b.stats.hp : a.stats.hp;
+      const bar=health[i].querySelector('.hp-track');
+      const ratio=hp/max;
+      bar.setAttribute('aria-valuenow',hp);
+      bar.classList.toggle('critical',ratio<=0.25);
+      bar.firstElementChild.style.width=`${ratio*100}%`;
+      health[i].querySelector('.hp-value').textContent=`HP ${hp} / ${max}`;
+    });
     feed.scrollTop=feed.scrollHeight;
+    if(previous && !reducedMotion.matches) {
+      const rise=previousY - previous.getBoundingClientRect().top;
+      if(rise>0) scrollAnimation=lines.animate(
+        [{transform:`translateY(${rise}px)`},{transform:'translateY(0)'}],
+        {duration:220,easing:'ease-out'}
+      );
+    }
     if(next<log.length) {battleTimer=setTimeout(advance,420);return;}
     $('skip').remove();
     const won=winner===a;
