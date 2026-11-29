@@ -1,4 +1,4 @@
-const CACHE = "transit-pwa-v8";
+const CACHE = "transit-pwa-v9";
 const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./station-data.js", "./station-suggestions.js", "./manifest.webmanifest",
                "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const assets = new Set(FILES.map(path => new URL(path, self.registration.scope).href));
