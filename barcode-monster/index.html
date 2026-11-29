@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F2A44">
+<title>バーコードモンスター</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+<style>
+body { line-height:1.55 }
+header { justify-content:center }
+header h1 { width:min(100%,608px); display:flex; align-items:center; gap:.7rem }
+.brand { width:27px; height:20px; background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 8px,transparent 8px 10px) }
+main { padding-top:20px }
+h2,h3,p { margin:0 0 .65rem }
+h2 { font-size:1.45rem } h3 { font-size:1.05rem }
+button { cursor:pointer; font:inherit } button:disabled { cursor:default }
+:focus-visible { outline:3px solid #568bff; outline-offset:3px }
+.card { padding:18px; margin-bottom:14px }
+.hero,.portrait { overflow:hidden; position:relative; background-color:#e6efff; background-image:radial-gradient(#a9c1e5 1px,transparent 1px); background-size:12px 12px; border:1px solid #cfdef4 }
+.hero { padding:0 }
+.hero-art { display:flex; justify-content:center; align-items:flex-end; padding:12px 4% 0; height:clamp(132px,28vw,182px) }
+.hero-art svg { width:29%; height:78% }
+.hero-art svg:nth-child(2) { width:39%; height:100% }
+.hero-copy { background:white; padding:18px }
+.primary-btn { width:100%; min-height:46px }
+.actions,.tiles,.entries,.stats,.duel { display:grid; gap:10px }
+.tiles,.entries,.duel { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.tile,.entry { text-align:left; color:var(--navy); border:1px solid var(--border); background:white; border-radius:12px; padding:14px }
+.tile strong,.entry strong { display:block }
+.symbol { display:inline-grid; place-items:center; width:36px; height:36px; color:var(--accent); background:#eaf1ff; border-radius:10px; margin-bottom:8px }
+.symbol svg,nav svg { width:22px; height:22px }
+nav { position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid var(--border); z-index:5; padding-bottom:env(safe-area-inset-bottom) }
+.nav-inner { display:flex; max-width:640px; margin:auto }
+nav button { display:grid; justify-items:center; gap:2px; flex:1; padding:9px 2px; color:var(--muted); background:white; border:0; font-size:.8rem }
+nav button[aria-current=page] { color:var(--accent); background:#eff5ff; font-weight:bold }
+.portrait,.entry,.duel { text-align:center }
+.portrait svg { width:185px; max-width:100% }
+.entry svg,.duel svg { width:100%; max-height:94px }
+.stats { grid-template-columns:repeat(4,1fr); margin:16px 0 }
+.stats div { text-align:center; background:var(--bg); border-radius:8px; padding:6px 0 }
+dt { font-size:.8rem } dd { margin:0; font-weight:bold }
+.camera { background:#182339; aspect-ratio:16/10; position:relative; overflow:hidden; border-radius:10px; margin-bottom:12px }
+.camera video { width:100%; height:100%; object-fit:cover }
+.camera::after { content:""; position:absolute; inset:25% 12%; border:2px solid #e5f0ff; border-radius:9px }
+.message { color:#993d30; margin-top:8px }
+.message:empty { display:none }
+#log { max-height:36vh; overflow:auto; font-size:.91rem }
+#log p { border-bottom:1px solid #e2e7ef; padding:.4rem 0 }
+#qr { text-align:center } #qr svg { width:min(100%,260px); height:auto }
+</style>
+</head>
+<body>
+<header><h1><span class="brand" aria-hidden="true"></span>バーコードモンスター</h1></header>
+<main id="screen" tabindex="-1"></main>
+<nav aria-label="メインメニュー"><div class="nav-inner" id="menu"></div></nav>
+<script src="./app.js"></script>
+<script>
+'use strict';
+const screenEl = document.querySelector('#screen');
+const icons = {
+  home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>',
+  scan:'<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 8v8m4-8v8m3-8v8m3-8v8"/>',
+  book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/>',
+  battle:'<path d="m3 3 5 1 11 13-2 2L4 8zM15 20l5-5m-2 3 3 3M3 21l3-3m-2-3 5 5m5-12 3-4 4-1-1 5-4 4M6 17l4-5"/>'
+};
+function icon(key) {
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
+}
+function monsterArt(mon) {
+  const {body,hue,eyes,horn,wings,tail} = mon.look;
+  const color = 'hsl('+hue+',65%,60%)';
+  const dark = 'hsl('+hue+',48%,34%)';
+  const shape = [
+    '<circle cx="60" cy="62" r="32"/>',
+    '<rect x="26" y="33" width="68" height="58" rx="13"/>',
+    '<ellipse cx="60" cy="59" rx="28" ry="35"/>'
+  ][body];
+  const eyeRow = Array.from({length:eyes},(_,i)=>{
+    const x=60+(i-(eyes-1)/2)*15;
+    return '<ellipse cx="'+x+'" cy="56" rx="7" ry="9" fill="white"/><circle cx="'+(x+1)+'" cy="57" r="4" fill="#233049"/><circle cx="'+(x+2)+'" cy="55" r="1.3" fill="white" stroke="none"/>';
+  }).join('');
+  const rank = ['normal','rare','super','ultra','legend'].indexOf(mon.rarity);
+  return `<svg viewBox="0 0 120 106" aria-hidden="true"><ellipse cx="60" cy="96" rx="39" ry="4" fill="#233049" opacity=".12"/>
+  <g stroke="#293450" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  ${tail?'<path d="M79 78Q98 81 106 49Q118 82 85 86Z" fill="'+dark+'"/>':''}
+  ${wings?'<path d="M37 55Q21 33 5 35l7 17-6-2 7 13 19 7m51-15q16-22 32-20l-7 17 6-2-7 13-19 7" fill="'+color+'"/>':''}
+  <g fill="${dark}"><ellipse cx="41" cy="89" rx="12" ry="6"/><ellipse cx="79" cy="89" rx="12" ry="6"/></g>
+  <g fill="${color}">${shape}</g>
+  ${horn?'<path d="m42 36 6-19 8 15m8 0 9-15 5 19" fill="#ffdf91"/>':''}
+  ${eyeRow}<path d="M53 72q7 6 14 0" fill="none"/>
+  ${rank>=1?'<path d="m60 35 3 4-3 4-3-4z" fill="#ffe193" stroke="none"/>':''}
+  ${rank>=2?'<path d="m15 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffdc7a"/>':''}
+  ${rank>=3?'<path d="m101 20 2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffdc7a"/>':''}
+  ${rank===4?'<ellipse cx="60" cy="14" rx="20" ry="5" stroke="#c78e1d" stroke-width="4" fill="none"/>':''}</g></svg>`;
+}
+const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['battle','バトル']];
+const menu=document.querySelector('#menu');
+menu.innerHTML=links.map(([key,label])=>`<button data-page="${key}">${icon(key)}${label}</button>`).join('');
+let currentJan='', stopCamera=()=>{}, battleTimer;
+const $=id=>document.getElementById(id);
+function page(key,html) {
+  stopCamera();
+  clearTimeout(battleTimer);
+  screenEl.innerHTML=html;
+  for (const button of menu.children) {
+    if(button.dataset.page===key) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  screenEl.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function home() {
+  const total=loadCollection().length;
+  page('home',`<section class="card hero"><div class="hero-art">${['4901777018686','42000028','49000017'].map(j=>monsterArt(generateMonster(j))).join('')}</div>
+  <div class="hero-copy"><h2>モンスターを召喚</h2><p>商品のバーコードから、きみの仲間が生まれる。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div></section>
+  <div class="tiles"><button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">登録済み ${total}体</span></button>
+  <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button></div>`);
+}
+function book() {
+  const col=loadCollection();
+  page('book',`<h2>モンスター図鑑</h2><p class="muted">登録済み ${col.length}体</p>`+
+    (col.length?'<div class="entries">'+col.map(row=>{
+      const m=generateMonster(row.jan);
+      return `<button class="entry" data-detail="${m.jan}">${monsterArt(m)}<strong>${m.name}</strong><span class="muted">${m.type}属性 · ${row.wins}勝 ${row.losses}敗</span></button>`;
+    }).join('')+'</div>':emptyCollection()));
+}
+function emptyCollection() {
+  return '<div class="card"><p>最初の仲間を召喚しましょう。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div>';
+}
+function detail(jan,summoned=false) {
+  currentJan=jan;
+  const m=generateMonster(jan),row=loadCollection().find(r=>r.jan===jan);
+  page(summoned?'scan':'book',`<h2>${summoned?'召喚結果':'モンスター詳細'}</h2><section class="card"><div class="portrait">${monsterArt(m)}</div>
+  <p class="muted">${m.type}属性 · ${m.rarityLabel}</p><h2>${m.name}</h2><p class="muted">JAN ${m.jan} ／ ${row.wins}勝 ${row.losses}敗</p>
+  <dl class="stats">${Object.entries({hp:'HP',atk:'攻撃',def:'防御',spd:'すばやさ'}).map(([k,v])=>`<div><dt>${v}</dt><dd>${m.stats[k]}</dd></div>`).join('')}</dl>
+  <div class="actions"><button class="primary-btn" data-page="battle">戦わせる</button><button class="sub-btn" id="share">QR対戦コードを表示</button></div></section>`);
+  $('share').onclick=()=>share(m);
+}
+const libraries=new Map();
+function library(url) {
+  if(!libraries.has(url)) libraries.set(url,new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=url;
+    script.onload=resolve;
+    script.onerror=()=>{libraries.delete(url);script.remove();reject(new Error('CDN'));};
+    document.head.append(script);
+  }));
+  return libraries.get(url);
+}
+async function share(m) {
+  page('battle',`<h2>QR対戦コード</h2><div class="card"><h3>${m.name}</h3><p>相手の端末でこのQRコードを読み取ってください。</p>
+  <div id="qr" role="img" aria-label="対戦用QRコード">読み込み中…</div><p class="muted">${encodeForQR(m)}</p><button class="sub-btn" data-page="scan">相手のコードを読み取る</button></div>`);
+  const target=$('qr');
+  try {
+    await library('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+    const qr=qrcode(0,'M');
+    qr.addData(encodeForQR(m)); qr.make(); target.innerHTML=qr.createSvgTag(6,24);
+  } catch {target.textContent='QRを表示できません。通信環境を確認するか、下の対戦コードを相手に入力してもらってください。';}
+}
+function optionsFor(monsters,selected) {
+  return monsters.map(m=>`<option value="${m.jan}" ${m.jan===selected?'selected':''}>${m.name}（${m.type}・${m.jan}）</option>`).join('');
+}
+function allies() { return loadCollection().map(row=>generateMonster(row.jan)); }
+function scan() {
+  const team=allies();
+  page('scan',`<h2>バーコードを読み取る</h2><section class="card"><div class="camera"><video id="video" playsinline muted></video></div>
+  <p class="muted">商品のバーコードか、相手の対戦QRを枠に合わせてください。</p>
+  <button class="primary-btn" id="cameraButton">カメラを起動</button><div role="status" id="cameraStatus"></div></section>
+  <form class="card" id="manual"><h3>コードを手入力</h3><label>JAN（8桁・13桁）または対戦コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
+  <button class="sub-btn">入力したコードを使う</button></form>
+  ${team.length?`<div class="card"><label>QR対戦に出す仲間<select id="qrAlly">${optionsFor(team,currentJan)}</select></label></div>`:''}
+  <p class="message" id="scanError" role="alert"></p>`);
+  $('manual').onsubmit=e=>{e.preventDefault();acceptCode($('code').value);};
+  $('cameraButton').onclick=startCamera;
+}
+function acceptCode(raw,format) {
+  const code=raw.normalize('NFKC').trim();
+  const opponent=decodeFromQR(code);
+  if(opponent) {
+    if(!$('qrAlly')) { $('scanError').textContent='QR対戦の前に、商品のJANを読み取って仲間を1体召喚してください。'; return; }
+    fight(generateMonster($('qrAlly').value),opponent,'QR対戦');
+  } else if(format!=='qr_code' && /^(?:\d{8}|\d{13})$/.test(code)) {
+    const m=generateMonster(code);
+    try {registerMonster(m);}
+    catch { $('scanError').textContent='図鑑を保存できません。ブラウザの保存設定と空き容量を確認してください。'; return; }
+    detail(m.jan,true);
+  } else $('scanError').textContent='8桁・13桁のJANか、BBMON: で始まる対戦コードを指定してください。';
+}
+async function startCamera() {
+  const video=$('video'),button=$('cameraButton'),status=$('cameraStatus');
+  let stream,timer,cancelled=false;
+  function stop() {
+    cancelled=true; clearTimeout(timer);
+    stream?.getTracks().forEach(track=>track.stop());
+    video.srcObject=null;
+    button.disabled=false; button.textContent='カメラを起動';button.onclick=startCamera;
+    status.textContent='';
+  }
+  stopCamera=stop;
+  button.disabled=true;
+  try {
+    if(!navigator.mediaDevices?.getUserMedia) throw Error('HTTPSまたはlocalhostで開くとカメラを利用できます。');
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+    if(cancelled) {stop();return;}
+    video.srcObject=stream; await video.play();
+    const formats=['ean_13','ean_8','qr_code'];
+    let detector,reader;
+    try {
+      const supported=await BarcodeDetector.getSupportedFormats();
+      if(formats.every(f=>supported.includes(f))) detector=new BarcodeDetector({formats});
+    } catch { /* 未対応なら同じ映像をZXingで処理する。 */ }
+    const canvas=document.createElement('canvas');
+    const context=canvas.getContext('2d',{willReadFrequently:true});
+    async function fallback() {
+      await library('https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js');
+      reader=new ZXingBrowser.BrowserMultiFormatReader();
+      detector=null;
+    }
+    if(!detector && !cancelled) await fallback();
+    if(cancelled) return;
+    button.disabled=false; button.textContent='カメラを停止';button.onclick=stop;
+    async function frame() {
+      if(cancelled) return;
+      let found;
+      if(detector) {
+        try { [found]=await detector.detect(video); }
+        catch {
+          if(cancelled) return;
+          try { await fallback(); }
+          catch {stop();status.textContent='読み取り機能を取得できません。手入力をご利用ください。';return;}
+        }
+      } else if(video.videoWidth) {
+        canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+        context.drawImage(video,0,0);
+        try {
+          const result=reader.decodeFromCanvas(canvas);
+          // ZXing BarcodeFormat の EAN_8、EAN_13、QR_CODE。
+          const format={6:'ean_8',7:'ean_13',11:'qr_code'}[result.getBarcodeFormat()];
+          if(format) found={rawValue:result.getText(),format};
+        } catch { /* コードを認識できるまで次のフレームで再試行する。 */ }
+      }
+      if(found && !cancelled) acceptCode(found.rawValue,found.format);
+      if(!cancelled) timer=setTimeout(frame,240);
+    }
+    frame();
+  } catch(error) {
+    if(cancelled) return;
+    stop();
+    status.textContent=error.name==='NotAllowedError'?'カメラの使用を許可するか、手入力をご利用ください。':
+      !navigator.mediaDevices?.getUserMedia?error.message:'カメラを起動できません。通信環境とカメラを確認するか、手入力をご利用ください。';
+  }
+}
+function wildMonster() {
+  const digits=Array.from({length:7},()=>Math.floor(Math.random()*10));
+  const sum=digits.reduce((s,d,i)=>s+d*(i%2?1:3),0);
+  return generateMonster(digits.join('')+(10-sum%10)%10);
+}
+function battle() {
+  const team=allies();
+  if(!team.length) {page('battle','<h2>バトル</h2>'+emptyCollection());return;}
+  page('battle',`<h2>バトル</h2><form class="card" id="setup"><label>戦う仲間<select id="ally">${optionsFor(team,currentJan)}</select></label>
+  <label>対戦相手<select id="opponent"></select></label><button class="primary-btn">バトル開始</button></form>
+  <button class="sub-btn" data-page="scan">相手の対戦QRを読み取る</button>`);
+  const update=()=>{ $('opponent').innerHTML='<option value="">野生モンスター</option>'+optionsFor(team.filter(m=>m.jan!==$('ally').value)); };
+  $('ally').onchange=update; update();
+  $('setup').onsubmit=e=>{
+    e.preventDefault();
+    const other=$('opponent').value;
+    fight(generateMonster($('ally').value),other?generateMonster(other):wildMonster(),other?'仲間同士の対戦':'野生バトル');
+  };
+}
+function fight(a,b,mode) {
+  currentJan=a.jan;
+  const {winner,log}=simulateBattle(a,b);
+  page('battle',`<h2>${mode}</h2><div class="card duel">${[a,b].map((m,i)=>`<div><span class="muted">${i?'対戦相手':'あなたの仲間'}</span>${monsterArt(m)}<strong>${m.name}</strong><div class="muted">${m.type}属性 · HP ${m.stats.hp}</div></div>`).join('')}</div>
+  <section class="card"><h3>バトルログ</h3><div id="log" tabindex="0"></div><div id="outcome" role="status"></div></section><button class="sub-btn" id="skip">結果まで進める</button>`);
+  const feed=$('log'); let next=0;
+  function advance(skip=false) {
+    clearTimeout(battleTimer);
+    do {
+      const line=document.createElement('p');
+      line.textContent=log[next++]; feed.append(line);
+    } while(skip && next<log.length);
+    feed.scrollTop=feed.scrollHeight;
+    if(next<log.length) {battleTimer=setTimeout(advance,420);return;}
+    $('skip').remove();
+    const won=winner===a;
+    let msg=won?'あなたの勝ち！':'あなたの負け';
+    try {
+      recordResult(a.jan,won);
+      if(mode==='仲間同士の対戦') recordResult(b.jan,!won);
+      msg+='　図鑑に記録しました。';
+    } catch {msg+='　戦績を保存できませんでした。';}
+    $('outcome').textContent=msg;
+    feed.after(document.createElement('hr'));
+  }
+  $('skip').onclick=()=>advance(true);
+  advance();
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button');
+  if(btn?.dataset.detail) detail(btn.dataset.detail);
+  if(btn?.dataset.page) ({home,scan,book,battle})[btn.dataset.page]();
+});
+window.addEventListener('pagehide',()=>stopCamera());
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stopCamera();});
+home();
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
