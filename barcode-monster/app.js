@@ -24,14 +24,15 @@ function mulberry32(seed) {
 }
 
 // ---------- マスタデータ ----------
-const TYPES = ['火', '水', '草', '光', '闇'];
+const ELEMENTAL_TYPES = ['火', '水', '草', '光', '闇'];
+const TYPES = [...ELEMENTAL_TYPES, '無'];
 // 相性: キーが値に強い（ダメージ1.5倍）
 const STRONG_AGAINST = { '火': '草', '草': '水', '水': '火', '光': '闇', '闇': '光' };
 const NAME_HEAD = ['ザン', 'ゴロ', 'ピカ', 'モフ', 'ガル', 'ニャ', 'ブロ', 'テト', 'ルミ', 'カゲ'];
 const NAME_MID = ['ド', 'ラ', 'ミ', 'ポ', 'グ', 'シャ', 'ノ', 'キ', ''];
 const NAME_TAIL = ['ゴン', '丸', 'スケ', 'リン', 'ドン', '蔵', '姫', '太', 'モン'];
 const RARITY_TABLE = [
-  { key: 'legend', label: 'レジェンド', rate: 0.01, mult: 1.8 },
+  { key: 'legend', label: 'レジェンド', rate: 0.01, mult: 2 },
   { key: 'ultra', label: 'ウルトラレア', rate: 0.05, mult: 1.5 },
   { key: 'super', label: 'スーパーレア', rate: 0.15, mult: 1.3 },
   { key: 'rare', label: 'レア', rate: 0.40, mult: 1.15 },
@@ -88,7 +89,8 @@ function generateMonster(jan) {
     stats[nature.lowers] = Math.round(stats[nature.lowers] * (100 - NATURE_BONUS_PERCENT) / 100);
   }
 
-  const type = TYPES[digitSum % TYPES.length];
+  const neutralRoll = mulberry32(hashSeed('neutral-type-v1:' + code));
+  const type = neutralRoll() < 1 / TYPES.length ? '無' : ELEMENTAL_TYPES[digitSum % ELEMENTAL_TYPES.length];
   const name =
     NAME_HEAD[Math.floor(rng() * NAME_HEAD.length)] +
     NAME_MID[Math.floor(rng() * NAME_MID.length)] +
@@ -113,15 +115,24 @@ function typeMultiplier(attackerType, defenderType) {
 }
 const CRITICAL_CHANCE = 1 / 16;
 const CRITICAL_POWER_MULTIPLIER = 1.5;
-function traitModifiers(att, def, firstTurn) {
+const BATTLE_STAT_LABELS = {atk:'攻撃',def:'防御',spd:'すばやさ'};
+const STAT_STAGE_LIMIT = 3;
+const STAT_STAGE_PERCENT = 20;
+function statStage(effects) {
+  return effects.reduce((stage,effect)=>stage + effect.change,0);
+}
+function battleStat(fighter,stat) {
+  return fighter.mon.stats[stat] * (100 + STAT_STAGE_PERCENT * statStage(fighter.statEffects[stat])) / 100;
+}
+function traitModifiers(att, def, firstTurn, damaging) {
   let accuracy = 0;
   let power = 1;
   const active = [];
-  if (att.mon.trait === 'opening' && firstTurn) {
+  if (damaging && att.mon.trait === 'opening' && firstTurn) {
     power = TRAITS.opening.power;
     active.push(TRAITS.opening.name);
   }
-  if (att.mon.trait === 'resolve' && att.hp * 3 <= att.mon.stats.hp) {
+  if (damaging && att.mon.trait === 'resolve' && att.hp * 3 <= att.mon.stats.hp) {
     power = TRAITS.resolve.power;
     active.push(TRAITS.resolve.name);
   }
@@ -138,36 +149,72 @@ function traitModifiers(att, def, firstTurn) {
 // 1戦分のシミュレーション。ログ（文字列配列）と勝者を返す。
 function simulateBattle(a, b, randomFn) {
   const rand = randomFn || Math.random;
-  const A = { mon: a, hp: a.stats.hp, lastAttackMissed: false };
-  const B = { mon: b, hp: b.stats.hp, lastAttackMissed: false };
-  const first = A.mon.stats.spd >= B.mon.stats.spd ? A : B;
-  const second = first === A ? B : A;
+  const A = { mon: a, hp: a.stats.hp, lastAttackMissed: false, statEffects:{atk:[],def:[],spd:[]} };
+  const B = { mon: b, hp: b.stats.hp, lastAttackMissed: false, statEffects:{atk:[],def:[],spd:[]} };
+  const initialFirst = a.stats.spd >= b.stats.spd ? a : b;
   const log = [];
   const hpByLine = [];
   const displayByLine = [];
   function addLine(message, names = [], attack = null) {
     log.push(message);
     hpByLine.push([A.hp, B.hp]);
-    displayByLine.push({names,attack});
+    const stages = [A,B].map(fighter=>Object.fromEntries(
+      Object.entries(fighter.statEffects).map(([stat,effects])=>[stat,statStage(effects)])
+    ));
+    displayByLine.push({names,attack,stages});
+  }
+  function expireSupportEffects(turn) {
+    for (const [side,fighter] of [A,B].entries()) {
+      for (const [stat,effects] of Object.entries(fighter.statEffects)) {
+        const remaining = effects.filter(effect=>effect.lastTurn > turn);
+        if (remaining.length === effects.length) continue;
+        fighter.statEffects[stat] = remaining;
+        const stage = statStage(remaining);
+        if (stage === statStage(effects)) continue;
+        const label = BATTLE_STAT_LABELS[stat];
+        const result = stage === 0 ? '元に戻った！' : `${stage > 0 ? '+' : ''}${stage}段階になった！`;
+        addLine(`${fighter.mon.name} の補助効果が切れ、${label}が${result}`, [[0,side]]);
+      }
+    }
   }
   const matchup = `${a.name}（${a.type}） vs `;
   addLine(matchup + `${b.name}（${b.type}）`, [[0,0],[matchup.length,1]]);
   let turn = 0;
   while (A.hp > 0 && B.hp > 0 && turn < 200) {
-    for (const [att, def] of [[first, second], [second, first]]) {
+    const order = battleStat(A,'spd') >= battleStat(B,'spd') ? [[A,B],[B,A]] : [[B,A],[A,B]];
+    for (const [att, def] of order) {
       if (def.hp <= 0) break;
       const moves = att.mon.moves;
       const move = moves?.length ? moves[turn % moves.length] : null;
+      const support = move?.kind === 'support';
+      const buff = support && move.change > 0;
+      const receiver = buff ? att : def;
       const action = `${att.mon.name} の${move?.name ?? '攻撃'}！`;
       const actor = att === A ? 0 : 1;
-      const target = 1 - actor;
+      const target = buff ? actor : 1 - actor;
       const type = move?.type ?? att.mon.type;
       const names = [[0,actor],[action.length + 1,target]];
-      const trait = move ? traitModifiers(att, def, turn === 0) : null;
-      const hitChance = move ? move.accuracy - def.mon.stats.spd * 0.6 + trait.accuracy : 100;
-      att.lastAttackMissed = Boolean(move) && rand() * 100 >= hitChance;
+      const trait = move && !buff ? traitModifiers(att, def, turn === 0, !support) : null;
+      const hitChance = trait ? move.accuracy - battleStat(def,'spd') * 0.6 + trait.accuracy : 100;
+      att.lastAttackMissed = Boolean(trait) && rand() * 100 >= hitChance;
       if (att.lastAttackMissed) {
-        addLine(`${action} ${def.mon.name} はかわした！${trait.feedback}`, names, {actor,target,type,hit:false});
+        addLine(`${action} ${def.mon.name} はかわした！${trait.feedback}`, names, {actor,target,type,hit:false,support});
+        continue;
+      }
+      if (support) {
+        const effects = receiver.statEffects[move.stat];
+        const label = BATTLE_STAT_LABELS[move.stat];
+        const stacks = effects.filter(effect=>effect.change === move.change).length;
+        let change;
+        if (stacks >= STAT_STAGE_LIMIT) {
+          change = buff ? 'はこれ以上上がらない！' : 'はこれ以上下がらない！';
+        } else {
+          const duration = 2 + Math.floor(rand() * 4);
+          effects.push({change:move.change,lastTurn:turn + duration});
+          change = `が1段階${buff ? '上がった' : '下がった'}！（次の${duration}ターンまで）`;
+        }
+        addLine(`${action} ${receiver.mon.name} の${label}${change}${trait?.feedback ?? ''}`,
+          names, {actor,target,type,hit:true,support:true});
         continue;
       }
       const mult = typeMultiplier(type, def.mon.type);
@@ -175,20 +222,21 @@ function simulateBattle(a, b, randomFn) {
       const powerMultiplier = critical ? CRITICAL_POWER_MULTIPLIER : 1;
       const variance = 0.85 + rand() * 0.3;
       const damage = move
-        ? att.mon.stats.atk * (move.power / 100) * powerMultiplier * trait.power * mult * (30 / (30 + def.mon.stats.def))
-        : att.mon.stats.atk * mult - def.mon.stats.def / 2;
+        ? battleStat(att,'atk') * (move.power / 100) * powerMultiplier * trait.power * mult * (30 / (30 + battleStat(def,'def')))
+        : battleStat(att,'atk') * mult - battleStat(def,'def') / 2;
       const dmg = Math.max(1, Math.round(damage * variance));
       def.hp = Math.max(0, def.hp - dmg);
       const feedback = (critical ? ' 急所に当たった！' : '') + (mult > 1 ? ' 効果は抜群！' : '') + (trait?.feedback ?? '');
       addLine(`${action} ${def.mon.name} に ${dmg} ダメージ（残りHP ${def.hp}）${feedback}`, names, {actor,target,type,hit:true});
       if (def.hp <= 0) break;
     }
+    if (A.hp > 0 && B.hp > 0) expireSupportEffects(turn);
     turn++;
   }
   let winner = A.hp > 0 ? a : b;
   if (A.hp > 0 && B.hp > 0) {
     const difference = A.hp * b.stats.hp - B.hp * a.stats.hp;
-    winner = difference === 0 ? first.mon : difference > 0 ? a : b;
+    winner = difference === 0 ? initialFirst : difference > 0 ? a : b;
     addLine('ターン上限に到達。残りHPの割合で判定（同率なら先攻が勝利）。');
   }
   addLine(`${winner.name} の勝ち！`, [[0,winner === a ? 0 : 1]]);
@@ -213,16 +261,21 @@ function registerMonster(monster) {
   const col = loadCollection();
   const found = col.find(c => c.jan === monster.jan);
   if (!found) {
-    col.push({ jan: monster.jan, wins: 0, losses: 0, firstSeen: new Date().toISOString() });
+    col.push({ jan: monster.jan, wins: 0, losses: 0, bestStreak: 0, firstSeen: new Date().toISOString() });
     localStorage.setItem(COLLECTION_KEY, JSON.stringify(col));
   }
   return col;
 }
-function recordResult(jan, won) {
+function recordResult(jan, won, streak = 0) {
   const col = loadCollection();
   const found = col.find(c => c.jan === jan);
   if (found) {
-    if (won) found.wins++; else found.losses++;
+    if (won) {
+      found.wins++;
+      if (streak > (found.bestStreak ?? 0)) found.bestStreak = streak;
+    } else {
+      found.losses++;
+    }
     localStorage.setItem(COLLECTION_KEY, JSON.stringify(col));
   }
   return col;
