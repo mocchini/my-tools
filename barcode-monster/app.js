@@ -31,6 +31,12 @@ const STRONG_AGAINST = { '火': '草', '草': '水', '水': '火', '光': '闇',
 const NAME_HEAD = ['ザン', 'ゴロ', 'ピカ', 'モフ', 'ガル', 'ニャ', 'ブロ', 'テト', 'ルミ', 'カゲ'];
 const NAME_MID = ['ド', 'ラ', 'ミ', 'ポ', 'グ', 'シャ', 'ノ', 'キ', ''];
 const NAME_TAIL = ['ゴン', '丸', 'スケ', 'リン', 'ドン', '蔵', '姫', '太', 'モン'];
+const BASE_STAT_RANGES = {
+  hp: [50, 100],
+  atk: [10, 30],
+  def: [10, 30],
+  spd: [10, 30]
+};
 const RARITY_TABLE = [
   { key: 'legend', label: 'レジェンド', rate: 0.01, mult: 2 },
   { key: 'ultra', label: 'ウルトラレア', rate: 0.05, mult: 1.5 },
@@ -39,7 +45,7 @@ const RARITY_TABLE = [
   { key: 'normal', label: 'ノーマル', rate: 1.00, mult: 1.0 },
 ];
 const TRAITS = {
-  opening: {name:'先陣', power:1.2, description:'最初の技の威力が20%上がる'},
+  opening: {name:'先陣', power:1.2, description:'最初の攻撃技の威力が20%上がる'},
   guard: {name:'見切り', accuracy:15, description:'最初に受ける技の命中率を15ポイント下げる'},
   resolve: {name:'底力', power:1.25, description:'残りHPが最大HPの1/3以下なら技の威力が25%上がる'},
   focus: {name:'集中', accuracy:15, description:'技を外した直後の自分の技の命中率が15ポイント上がる'}
@@ -68,12 +74,9 @@ function generateMonster(jan) {
   const roll = rng();
   const rarity = RARITY_TABLE.find(r => roll < r.rate) || RARITY_TABLE[RARITY_TABLE.length - 1];
 
-  const base = {
-    hp: 30 + Math.floor(rng() * 91),          // 30-120
-    atk: 5 + Math.floor(rng() * 26),          // 5-30
-    def: Math.floor(rng() * 21),              // 0-20
-    spd: 1 + Math.floor(rng() * 30),          // 1-30
-  };
+  const base = Object.fromEntries(Object.entries(BASE_STAT_RANGES).map(([stat,[min,max]])=>
+    [stat, min + Math.floor(rng() * (max - min + 1))]
+  ));
   const stats = {
     hp: Math.round(base.hp * rarity.mult),
     atk: Math.round(base.atk * rarity.mult),
@@ -124,11 +127,11 @@ function statStage(effects) {
 function battleStat(fighter,stat) {
   return fighter.mon.stats[stat] * (100 + STAT_STAGE_PERCENT * statStage(fighter.statEffects[stat])) / 100;
 }
-function traitModifiers(att, def, firstTurn, damaging) {
+function traitModifiers(att, def, damaging) {
   let accuracy = 0;
   let power = 1;
   const active = [];
-  if (damaging && att.mon.trait === 'opening' && firstTurn) {
+  if (damaging && att.mon.trait === 'opening' && !att.hasAttacked) {
     power = TRAITS.opening.power;
     active.push(TRAITS.opening.name);
   }
@@ -140,7 +143,7 @@ function traitModifiers(att, def, firstTurn, damaging) {
     accuracy += TRAITS.focus.accuracy;
     active.push(TRAITS.focus.name);
   }
-  if (def.mon.trait === 'guard' && firstTurn) {
+  if (def.mon.trait === 'guard' && !def.hasBeenTargeted) {
     accuracy -= TRAITS.guard.accuracy;
     active.push(TRAITS.guard.name);
   }
@@ -149,8 +152,10 @@ function traitModifiers(att, def, firstTurn, damaging) {
 // 1戦分のシミュレーション。ログ（文字列配列）と勝者を返す。
 function simulateBattle(a, b, randomFn) {
   const rand = randomFn || Math.random;
-  const A = { mon: a, hp: a.stats.hp, lastAttackMissed: false, statEffects:{atk:[],def:[],spd:[]} };
-  const B = { mon: b, hp: b.stats.hp, lastAttackMissed: false, statEffects:{atk:[],def:[],spd:[]} };
+  const [A,B] = [a,b].map(mon=>({
+    mon, hp:mon.stats.hp, lastAttackMissed:false, hasAttacked:false, hasBeenTargeted:false,
+    statEffects:{atk:[],def:[],spd:[]}
+  }));
   const initialFirst = a.stats.spd >= b.stats.spd ? a : b;
   const log = [];
   const hpByLine = [];
@@ -185,7 +190,7 @@ function simulateBattle(a, b, randomFn) {
     for (const [att, def] of order) {
       if (def.hp <= 0) break;
       const moves = att.mon.moves;
-      const move = moves?.length ? moves[turn % moves.length] : null;
+      const move = moves?.length > 1 ? moves[Math.floor(rand()*moves.length)] : moves?.[0];
       const support = move?.kind === 'support';
       const buff = support && move.change > 0;
       const receiver = buff ? att : def;
@@ -193,12 +198,17 @@ function simulateBattle(a, b, randomFn) {
       const actor = att === A ? 0 : 1;
       const target = buff ? actor : 1 - actor;
       const type = move?.type ?? att.mon.type;
+      const visual = {actor,target,type,support,style:move?.style};
       const names = [[0,actor],[action.length + 1,target]];
-      const trait = move && !buff ? traitModifiers(att, def, turn === 0, !support) : null;
+      const trait = move && !buff ? traitModifiers(att, def, !support) : null;
+      if (trait) {
+        def.hasBeenTargeted = true;
+        if (!support) att.hasAttacked = true;
+      }
       const hitChance = trait ? move.accuracy - battleStat(def,'spd') * 0.6 + trait.accuracy : 100;
       att.lastAttackMissed = Boolean(trait) && rand() * 100 >= hitChance;
       if (att.lastAttackMissed) {
-        addLine(`${action} ${def.mon.name} はかわした！${trait.feedback}`, names, {actor,target,type,hit:false,support});
+        addLine(`${action} ${def.mon.name} はかわした！${trait.feedback}`, names, {...visual,hit:false});
         continue;
       }
       if (support) {
@@ -214,7 +224,7 @@ function simulateBattle(a, b, randomFn) {
           change = `が1段階${buff ? '上がった' : '下がった'}！（次の${duration}ターンまで）`;
         }
         addLine(`${action} ${receiver.mon.name} の${label}${change}${trait?.feedback ?? ''}`,
-          names, {actor,target,type,hit:true,support:true});
+          names, {...visual,hit:true});
         continue;
       }
       const mult = typeMultiplier(type, def.mon.type);
@@ -227,7 +237,7 @@ function simulateBattle(a, b, randomFn) {
       const dmg = Math.max(1, Math.round(damage * variance));
       def.hp = Math.max(0, def.hp - dmg);
       const feedback = (critical ? ' 急所に当たった！' : '') + (mult > 1 ? ' 効果は抜群！' : '') + (trait?.feedback ?? '');
-      addLine(`${action} ${def.mon.name} に ${dmg} ダメージ（残りHP ${def.hp}）${feedback}`, names, {actor,target,type,hit:true});
+      addLine(`${action} ${def.mon.name} に ${dmg} ダメージ（残りHP ${def.hp}）${feedback}`, names, {...visual,hit:true});
       if (def.hp <= 0) break;
     }
     if (A.hp > 0 && B.hp > 0) expireSupportEffects(turn);

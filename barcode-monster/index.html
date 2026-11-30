@@ -20,12 +20,10 @@ h2 { font-size:1.45rem } h3 { font-size:1.05rem }
 button { cursor:pointer; font:inherit } button:disabled { cursor:default }
 :focus-visible { outline:3px solid #568bff; outline-offset:3px }
 .card { padding:18px; margin-bottom:14px }
-.hero,.portrait { overflow:hidden; position:relative; background-color:#e6efff; background-image:radial-gradient(#a9c1e5 1px,transparent 1px); background-size:12px 12px; border:1px solid #cfdef4 }
-.hero { padding:0 }
+.portrait { overflow:hidden; position:relative; border:1px solid #cfdef4 }
 .hero-art { display:flex; justify-content:center; align-items:flex-end; padding:12px 4% 0; height:clamp(132px,28vw,182px) }
 .hero-art svg { width:29%; height:78% }
 .hero-art svg:nth-child(2) { width:39%; height:100% }
-.hero-copy { background:white; padding:18px }
 .primary-btn { width:100%; min-height:46px }
 .actions,.tiles,.entries,.stats,.duel { display:grid; gap:10px }
 .tiles,.entries,.duel { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -39,6 +37,69 @@ nav button { display:grid; justify-items:center; gap:2px; flex:1; padding:9px 2p
 nav button[aria-current=page] { color:var(--accent); background:#eff5ff; font-weight:bold }
 .portrait,.entry,.duel { text-align:center }
 .portrait svg { display:block; width:235px; max-width:100%; margin:0 auto }
+.summon-portrait {
+  --summon-accent:#405a7c; --summon-glow:#d7e7fa; --summon-duration:.45s;
+  isolation:isolate; padding:12px 10px 15px; border-radius:10px;
+  border-color:var(--summon-glow); background:#f5f8fd;
+  background-image:radial-gradient(ellipse at 50% 44%,var(--summon-glow),transparent 76%);
+}
+.summon-portrait[data-rarity=rare] { --summon-accent:#185ab2; --summon-glow:#bce5ff; --summon-duration:.64s }
+.summon-portrait[data-rarity=super] { --summon-accent:#683ab3; --summon-glow:#e3ccff; --summon-duration:.8s }
+.summon-portrait[data-rarity=ultra] { --summon-accent:#83540b; --summon-glow:#ffe2a0; --summon-duration:1s }
+.summon-portrait[data-rarity=legend] { --summon-accent:#744707; --summon-glow:#ffe5a7; --summon-duration:1.25s }
+.summon-portrait > .monster-art { position:relative; z-index:1; width:clamp(10rem,55vw,14.5rem); animation:summon-arrive var(--summon-duration) cubic-bezier(.18,.75,.28,1) both }
+.summon-rarity {
+  position:relative; z-index:1; display:inline-block; padding:3px 12px;
+  color:var(--summon-accent); background:#fff; border:1px solid var(--summon-accent);
+  border-radius:999px; font-size:.82rem; font-weight:750;
+}
+.summon-effects { position:absolute; inset:0; pointer-events:none; color:var(--summon-accent) }
+.summon-ring {
+  position:absolute; left:50%; top:44%; width:min(48%,11rem); aspect-ratio:1;
+  border:2px solid currentColor; border-radius:50%; animation:summon-ring var(--summon-duration) ease-out both;
+}
+.summon-ring.summon-ring-outer { width:min(65%,14rem); border-style:dashed; animation-delay:.12s }
+.summon-ring.summon-ring-spectrum {
+  border:4px solid transparent;
+  background:radial-gradient(var(--summon-glow),#fff5dc) padding-box,
+    conic-gradient(#ffb53c,#f488ac,#ac94f3,#79d3ee,#96dbb1,#ffb53c) border-box;
+}
+.summon-spark {
+  position:absolute; left:var(--spark-x); top:var(--spark-y); width:.93rem; aspect-ratio:1;
+  background:currentColor; clip-path:polygon(50% 0,60% 38%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 38%);
+  animation:summon-spark .62s ease-out both; animation-delay:var(--spark-delay);
+}
+.summon-spark:nth-child(even) { width:.65rem }
+.summon-rays {
+  position:absolute; left:50%; top:44%; width:min(93%,23rem); aspect-ratio:1; border-radius:50%;
+  background:repeating-conic-gradient(from 10deg,#f1b84450 0deg 5deg,transparent 5deg 24deg);
+  animation:summon-rays 1.4s ease-out both;
+}
+@keyframes summon-arrive {
+  0% { opacity:0; transform:translateY(9px) scale(.9) }
+  55% { opacity:1; transform:translateY(0) scale(1.035) }
+  100% { opacity:1; transform:none }
+}
+@keyframes summon-ring {
+  0% { opacity:0; transform:translate(-50%,-50%) scale(.5) }
+  35% { opacity:.8 }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(1.23) }
+}
+@keyframes summon-spark {
+  0% { opacity:0; transform:translateY(8px) scale(.25) }
+  38% { opacity:1; transform:translateY(0) scale(1) }
+  100% { opacity:0; transform:translateY(-12px) scale(.55) }
+}
+@keyframes summon-rays {
+  0% { opacity:0; transform:translate(-50%,-50%) scale(.65) rotate(-10deg) }
+  48% { opacity:.75 }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(1.12) rotate(12deg) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .summon-portrait > .monster-art,.summon-effects * { animation:none }
+  .summon-ring,.summon-rays { opacity:.55; transform:translate(-50%,-50%) }
+  .summon-spark { opacity:.6 }
+}
 .entry svg,.duel svg { width:100%; max-height:94px }
 .duel svg { display:block; margin:auto }
 .duel-fighter { display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere }
@@ -58,17 +119,78 @@ nav button[aria-current=page] { color:var(--accent); background:#eff5ff; font-we
 .battle-portrait[data-motion=support] > .monster-art { animation:battle-focus .24s ease-out }
 .battle-portrait[data-motion=hit] > .monster-art { animation:battle-recoil .26s .08s ease-out }
 .battle-portrait[data-motion=dodge] > .monster-art { animation:battle-dodge .26s .07s ease-out }
-.battle-effect { position:absolute; inset:0; inset-inline-start:2.25rem; display:grid; place-items:center; pointer-events:none }
-.duel-fighter:nth-child(2) .battle-effect { inset-inline-start:0; inset-inline-end:2.25rem }
-.battle-effect .effect-symbol { width:clamp(42px,52%,78px); height:auto; max-height:78px; overflow:visible; filter:drop-shadow(0 1px 2px var(--effect-color)); animation:battle-impact .32s .07s ease-out both }
+.battle-effect { position:absolute; inset:0; inset-inline-start:2.25rem; display:grid; place-items:center; pointer-events:none; --impact-from:17px }
+.duel-fighter:nth-child(2) .battle-effect { inset-inline-start:0; inset-inline-end:2.25rem; --impact-from:-17px }
+.battle-effect[data-style=reliable] { --impact-animation:battle-quick-impact; --impact-duration:.24s; --impact-width:clamp(44px,54%,75px) }
+.battle-effect[data-style=heavy] { --impact-animation:battle-heavy-impact; --impact-duration:.35s; --impact-width:clamp(53px,72%,98px) }
+.battle-effect .effect-symbol {
+  width:var(--impact-width,clamp(42px,52%,78px)); height:auto; max-height:88px; overflow:visible;
+  filter:drop-shadow(0 1px 2px var(--effect-color));
+  animation:var(--impact-animation,battle-impact) var(--impact-duration,.32s) .07s ease-out both;
+}
 .battle-effect[data-missed] .effect-symbol { width:43px; animation-delay:0s }
 @keyframes battle-lunge { 0%,100% { transform:none } 35% { transform:translateX(var(--lunge)) scale(1.08) } }
 @keyframes battle-focus { 0%,100% { transform:none } 35% { transform:translateY(-5px) scale(1.05) } }
 @keyframes battle-recoil { 0%,100% { transform:none } 38% { transform:translateX(var(--away)) rotate(4deg); opacity:.58 } }
 @keyframes battle-dodge { 0%,100% { transform:none } 42% { transform:translate(var(--away),-8px); opacity:.68 } }
 @keyframes battle-impact { 0%,100% { opacity:0; transform:scale(.45) } 35% { opacity:1; transform:scale(1.08) } 75% { opacity:.88; transform:scale(.97) } }
+@keyframes battle-quick-impact {
+  0% { opacity:0; transform:translateX(var(--impact-from)) scaleX(1.2) }
+  34% { opacity:1; transform:translateX(0) scaleX(1.04) }
+  100% { opacity:0; transform:translateX(0) scale(.75) }
+}
+@keyframes battle-heavy-impact {
+  0% { opacity:0; transform:scale(.28) }
+  38% { opacity:1; transform:scale(1.18) }
+  73% { opacity:.92; transform:scale(1.04) }
+  100% { opacity:0; transform:scale(1.26) }
+}
 @media (prefers-reduced-motion:reduce) {
   .battle-portrait[data-motion] > .monster-art,.battle-effect .effect-symbol { animation:none }
+}
+.battle-portrait[data-finish=winner] > .monster-art { position:relative; animation:battle-victory .62s cubic-bezier(.2,.68,.36,1) }
+.battle-portrait[data-finish=winner]::before {
+  content:""; position:absolute; inset:0 13%; pointer-events:none;
+  background:radial-gradient(ellipse,#ffc95199,transparent 69%);
+  animation:battle-victory-glow .75s ease-out both;
+}
+.battle-portrait[data-finish=loser] > .monster-art { opacity:.68; animation:battle-defeat .46s ease-out both }
+#outcome[data-result] {
+  --result-ink:#77500f; --result-border:#e3bc5d; --result-bg:#fff3cf; --result-highlight:#fffaf0;
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; margin:12px 0 8px;
+  padding:11px 12px; border:1px solid var(--result-border); border-radius:10px; color:var(--result-ink);
+  background:linear-gradient(118deg,var(--result-bg),var(--result-highlight));
+  animation:battle-result-in .32s ease-out both;
+}
+#outcome[data-result=loss] { --result-ink:#58335f; --result-border:#c4afcd; --result-bg:#f0e5f5; --result-highlight:#faf5fb }
+.result-icon {
+  display:grid; place-items:center; width:2.55rem; aspect-ratio:1; border:1px solid var(--result-border);
+  background:var(--result-highlight); border-radius:9px;
+}
+.result-icon svg { width:1.9rem; height:1.9rem }
+.result-title { display:block; font-size:1.16rem; line-height:1.2 }
+.result-note { margin:4px 0 0; font-size:.83rem }
+@keyframes battle-victory {
+  0%,100% { transform:none }
+  34% { transform:translateY(-9px) scale(1.08) }
+  64% { transform:translateY(2px) scale(.98) }
+}
+@keyframes battle-victory-glow {
+  0% { opacity:0; transform:scale(.45) }
+  48% { opacity:1; transform:scale(1.16) }
+  100% { opacity:.54; transform:scale(1) }
+}
+@keyframes battle-defeat {
+  from { opacity:1; transform:none }
+  to { opacity:.68; transform:translateY(5px) scale(.95) }
+}
+@keyframes battle-result-in {
+  from { opacity:0; transform:translateY(5px) }
+  to { opacity:1; transform:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  .battle-portrait[data-finish=winner] > .monster-art,.battle-portrait[data-finish=winner]::before,
+  .battle-portrait[data-finish=loser] > .monster-art,#outcome[data-result] { animation:none }
 }
 .battle-health { margin-top:auto; padding-top:10px }
 .hp-track { height:10px; overflow:hidden; border-radius:8px; background:#e5ebf5 }
@@ -81,7 +203,6 @@ nav button[aria-current=page] { color:var(--accent); background:#eff5ff; font-we
 .monster-art .mark { fill:var(--mark) }
 .monster-art .ink { fill:none }
 .monster-art .eye { fill:#fff9e8; stroke:#fff9e8 }
-.entry .muted { display:block }
 .stats { grid-template-columns:1fr; margin:0 0 16px; gap:6px }
 .stats div { display:grid; grid-template-columns:4.5rem 1fr; align-items:center; gap:8px }
 .stats dd { display:grid; grid-template-columns:minmax(0,1fr) 2.5rem; align-items:center; gap:8px; text-align:right }
@@ -115,6 +236,7 @@ dt { font-size:.8rem } dd { margin:0; font-weight:bold }
 'use strict';
 const screenEl = document.querySelector('#screen');
 const icons = {
+  repeat:'<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>',
   home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>',
   scan:'<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 8v8m4-8v8m3-8v8m3-8v8"/>',
   book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/>',
@@ -122,6 +244,9 @@ const icons = {
 };
 function icon(key) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
+}
+function screenHeading(key,title,extra='') {
+  return `<div class="screen-heading"><span class="screen-emblem">${icon(key)}</span><div><h2>${title}</h2>${extra}</div></div>`;
 }
 const summonMonster = jan => withLearnedMoves(generateMonster(jan));
 const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['battle','バトル']];
@@ -142,35 +267,138 @@ function page(key,html) {
 }
 function home() {
   const total=loadCollection().length;
-  page('home',`<section class="card hero"><div class="hero-art">${['4901777018686','42000028','49000017'].map(j=>monsterArt(summonMonster(j))).join('')}</div>
-  <div class="hero-copy"><h2>モンスターを召喚</h2><p>商品のバーコードから、きみの仲間が生まれる。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div></section>
-  <div class="tiles"><button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">登録済み ${total}体</span></button>
-  <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button></div>`);
+  page('home',`<section class="screen-heading home-hero">
+    <div class="home-copy"><h2>モンスターを召喚</h2><p>商品のバーコードから、きみの仲間が生まれる。</p><button class="primary-btn" data-page="scan">${icon('scan')}バーコードを読み取る</button></div>
+    <div class="hero-art" aria-hidden="true">${['4901777018686','42000028','49000017'].map(j=>monsterArt(summonMonster(j))).join('')}</div>
+  </section>
+  <div class="tiles home-links">
+    <button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">登録済み ${total}体</span></button>
+    <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button>
+  </div>`);
 }
+const bookSettings={species:'', type:'', rarity:'', sort:'registered'};
+const bookSpeciesOrder=speciesByGroup.flat();
+const bookRarityOrder=RARITY_TABLE.map(({key})=>key);
+
 function book() {
-  const col=loadCollection();
-  page('book',`<h2>モンスター図鑑</h2><p class="muted">登録済み ${col.length}体</p>`+
-    (col.length?'<div class="entries">'+col.map(row=>{
-      const m=summonMonster(row.jan);
-      return `<button class="entry" data-detail="${m.jan}">${monsterArt(m)}<strong>${m.name}</strong><span class="muted">${speciesFor(m).category} · ${paletteFor(m).label}</span><span class="muted">${m.type}属性 · ${row.wins}勝 ${row.losses}敗</span><span class="muted">最高 ${row.bestStreak ?? 0}連勝</span></button>`;
-    }).join('')+'</div>':emptyCollection()));
+  const entries=loadCollection().map(row=>{
+    const monster=summonMonster(row.jan);
+    return {row,monster,species:speciesFor(monster)};
+  });
+  const heading=screenHeading('book','モンスター図鑑');
+  if(!entries.length) {
+    page('book',heading+'<p class="muted">登録済み 0体</p>'+emptyCollection());
+    return;
+  }
+
+  const knownSpecies=new Set(entries.map(({species})=>species));
+  const speciesOptions=speciesByGroup.map(group=>{
+    const registered=group.filter(species=>knownSpecies.has(species));
+    if(!registered.length) return '';
+    const {category}=group[0];
+    return `<optgroup label="${category}"><option value="category:${category}">${category}（すべて）</option>${
+      registered.map(({id,name})=>`<option value="species:${id}">${name}</option>`).join('')
+    }</optgroup>`;
+  }).join('');
+  page('book',heading+`
+    <div class="book-controls" role="group" aria-label="図鑑の絞り込みと並べ替え">
+      <label>種族<select id="book-species"><option value="">すべての種族</option>${speciesOptions}</select></label>
+      <label>属性<select id="book-type"><option value="">すべての属性</option>${TYPES.map(type=>`<option value="${type}">${type}属性</option>`).join('')}</select></label>
+      <label class="book-rarity">レア度<select id="book-rarity"><option value="">すべて</option>${RARITY_TABLE.map(({key,label})=>`<option value="${key}">${label}</option>`).join('')}</select></label>
+      <label class="book-sort">並べ替え<select id="book-sort">
+        <option value="registered">登録順</option><option value="species">種族順</option><option value="type">属性順</option>
+        <option value="rarity-high">レア度 高→低</option><option value="rarity-low">レア度 低→高</option>
+      </select></label>
+    </div>
+    <div class="book-summary"><p id="book-count" role="status"></p><button class="sub-btn" id="book-clear">絞り込みを解除</button></div>
+    <div id="book-results"></div>`);
+
+  const speciesFilter=$('book-species'), typeFilter=$('book-type'), rarityFilter=$('book-rarity'), sort=$('book-sort');
+  const clear=$('book-clear'), count=$('book-count'), results=$('book-results');
+  speciesFilter.value=bookSettings.species;
+  if(speciesFilter.selectedIndex===-1) speciesFilter.value='';
+  typeFilter.value=bookSettings.type;
+  rarityFilter.value=bookSettings.rarity;
+  sort.value=bookSettings.sort;
+
+  function renderResults() {
+    const speciesValue=speciesFilter.value, type=typeFilter.value, rarity=rarityFilter.value;
+    Object.assign(bookSettings,{species:speciesValue,type,rarity,sort:sort.value});
+    const matching=entries.filter(({monster,species})=>
+      (!speciesValue || speciesValue===`category:${species.category}` || speciesValue===`species:${species.id}`) &&
+      (!type || monster.type===type) &&
+      (!rarity || monster.rarity===rarity)
+    );
+    if(sort.value==='species') matching.sort((a,b)=>bookSpeciesOrder.indexOf(a.species)-bookSpeciesOrder.indexOf(b.species));
+    if(sort.value==='type') matching.sort((a,b)=>TYPES.indexOf(a.monster.type)-TYPES.indexOf(b.monster.type));
+    if(sort.value==='rarity-high' || sort.value==='rarity-low') {
+      const direction=sort.value==='rarity-high' ? 1 : -1;
+      matching.sort((a,b)=>direction*(bookRarityOrder.indexOf(a.monster.rarity)-bookRarityOrder.indexOf(b.monster.rarity)));
+    }
+    count.textContent=`表示 ${matching.length}体 ／ 登録済み ${entries.length}体`;
+    clear.disabled=!speciesValue && !type && !rarity;
+    results.innerHTML=matching.length
+      ? `<div class="entries book-grid">${matching.map(bookEntry).join('')}</div>`
+      : '<div class="card book-empty"><p>条件に一致するモンスターはいません。</p></div>';
+  }
+  for(const control of [speciesFilter,typeFilter,rarityFilter,sort]) control.addEventListener('change',renderResults);
+  clear.addEventListener('click',()=>{
+    speciesFilter.value='';
+    typeFilter.value='';
+    rarityFilter.value='';
+    renderResults();
+    speciesFilter.focus();
+  });
+  renderResults();
+}
+function bookEntry({row,monster,species}) {
+  return `<button class="entry book-entry" data-detail="${monster.jan}" data-type="${monster.type}" data-rarity="${monster.rarity}">
+    <span class="book-art">${monsterArt(monster)}</span>
+    <span class="book-card-body">
+      <span class="book-badges"><span class="book-type">${monster.type}属性</span><span class="book-rank">${monster.rarityLabel}</span></span>
+      <strong>${monster.name}</strong>
+      <span class="book-meta">${species.category} · ${species.name} · ${paletteFor(monster).label}</span>
+    </span>
+    <span class="book-record"><span>${row.wins}勝 ${row.losses}敗</span><span>最高 ${row.bestStreak ?? 0}連勝</span></span>
+  </button>`;
 }
 function emptyCollection() {
-  return '<div class="card"><p>最初の仲間を召喚しましょう。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div>';
+  return '<div class="card game-panel"><p>最初の仲間を召喚しましょう。</p><button class="primary-btn" data-page="scan">バーコードを読み取る</button></div>';
 }
 // Start with base maxima and apply the largest rarity and nature bonuses.
 const maxRarityMultiplier = Math.max(...RARITY_TABLE.map(rarity=>rarity.mult));
 const statScales = [
-  ['hp','HP',120], ['atk','攻撃',30], ['def','防御',20], ['spd','すばやさ',30]
+  ['hp','HP'], ['atk','攻撃'], ['def','防御'], ['spd','すばやさ']
 ];
 function statChart(monster) {
-  return `<dl class="stats">${statScales.map(([key,label,max])=>{
+  return `<dl class="stats">${statScales.map(([key,label])=>{
     const value=monster.stats[key];
+    const max=BASE_STAT_RANGES[key][1];
     const rarityCap=key==='spd' ? max : Math.round(max * maxRarityMultiplier);
     const scale=Math.round(rarityCap * (100 + NATURE_BONUS_PERCENT) / 100);
     const width=value / scale * 100;
     return `<div><dt>${label}</dt><dd><span class="stat-track" aria-hidden="true"><span style="--stat-width:${width}%"></span></span>${value}</dd></div>`;
   }).join('')}</dl>`;
+}
+const summonSparkCounts={normal:0,rare:2,super:5,ultra:8,legend:12};
+const summonSparkPositions=[
+  [24,30],[76,57],[22,69],[76,21],[34,14],[84,38],
+  [14,42],[69,72],[13,18],[88,69],[60,12],[31,51]
+];
+function summonPortrait(monster) {
+  const rarity=monster.rarity;
+  const sparks=summonSparkPositions.slice(0,summonSparkCounts[rarity]).map(([x,y],i)=>
+    `<span class="summon-spark" style="--spark-x:${x}%;--spark-y:${y}%;--spark-delay:${120+i*42}ms"></span>`
+  ).join('');
+  const primaryRing=rarity==='normal' ? '' : '<span class="summon-ring"></span>';
+  const outerRing=rarity==='ultra' || rarity==='legend'
+    ? `<span class="summon-ring summon-ring-outer${rarity==='legend'?' summon-ring-spectrum':''}"></span>`
+    : '';
+  const rays=rarity==='legend' ? '<span class="summon-rays"></span>' : '';
+  return `<div class="portrait summon-portrait" data-rarity="${rarity}">
+    <div class="summon-effects" aria-hidden="true">${rays}${outerRing}${primaryRing}${sparks}</div>
+    ${monsterArt(monster)}<span class="summon-rarity">${monster.rarityLabel}</span>
+  </div>`;
 }
 function detail(jan,summoned=false) {
   currentJan=jan;
@@ -181,20 +409,34 @@ function detail(jan,summoned=false) {
   const natureEffect=m.nature.raises
     ? `${statLabel(m.nature.raises)} ＋${NATURE_BONUS_PERCENT}% ／ ${statLabel(m.nature.lowers)} −${NATURE_BONUS_PERCENT}%`
     : '能力値補正なし';
-  page(summoned?'scan':'book',`<h2>${summoned?'召喚結果':'モンスター詳細'}</h2><section class="card"><div class="portrait">${monsterArt(m)}</div>
-  <p class="muted">${species.category} · ${paletteFor(m).label}</p>
-  <p class="muted">${m.type}属性 · ${m.rarityLabel}</p><h2>${m.name}</h2><p class="muted">JAN ${m.jan} ／ ${row.wins}勝 ${row.losses}敗 ／ 最高 ${row.bestStreak ?? 0}連勝</p>
-  <dl class="monster-profile">
-    <dt>性格</dt><dd>${m.nature.name}<small class="muted">${natureEffect}</small></dd>
-    <dt>特性</dt><dd>${trait.name}<small class="muted">${trait.description}</small></dd>
-  </dl>
-  <h3>能力値</h3>${statChart(m)}
-  <h3>覚えている技</h3><ul class="learned-moves">${m.moves.map(learnedMoveItem).join('')}</ul>
-  <div class="actions"><button class="primary-btn" data-page="battle">戦わせる</button><button class="sub-btn" id="share">QR対戦コードを表示</button></div></section>`);
+  const portrait=summoned ? summonPortrait(m) : `<div class="portrait book-art profile-art">${monsterArt(m)}</div>`;
+  page(summoned?'scan':'book',screenHeading(summoned?'scan':'book',summoned?'召喚結果':'モンスター詳細')+`
+    <section class="card game-panel profile-card" data-type="${m.type}" data-rarity="${m.rarity}">
+      ${portrait}
+      <div class="profile-identity">
+        <div class="book-badges"><span class="book-type">${m.type}属性</span>${summoned?'':`<span class="book-rank">${m.rarityLabel}</span>`}</div>
+        <h3>${m.name}</h3><p class="muted">${species.category} · ${species.name} · ${paletteFor(m).label}</p>
+        <p class="muted profile-jan">JAN ${m.jan}</p>
+        <div class="book-record"><span>${row.wins}勝 ${row.losses}敗</span><span>最高 ${row.bestStreak ?? 0}連勝</span></div>
+      </div>
+    </section>
+    <div class="profile-grid">
+      <section class="card game-panel">
+        <dl class="monster-profile">
+          <dt>性格</dt><dd>${m.nature.name}<small class="muted">${natureEffect}</small></dd>
+          <dt>特性</dt><dd>${trait.name}<small class="muted">${trait.description}</small></dd>
+        </dl>
+        <h3>能力値</h3>${statChart(m)}
+      </section>
+      <section class="card game-panel">
+        <h3>覚えている技</h3><ul class="learned-moves">${m.moves.map(learnedMoveItem).join('')}</ul>
+      </section>
+    </div>
+    <div class="actions game-actions"><button class="primary-btn" data-page="battle">戦わせる</button><button class="sub-btn" id="share">QR対戦コードを表示</button></div>`);
   $('share').onclick=()=>share(m);
 }
 function learnedMoveItem(move) {
-  const roles={species:'種族技',element:'属性技',support:'補助技'};
+  const roles={species:'種族技',element:'属性技',support:'補助技',rarity:'レア度技'};
   const type=move.type+'属性';
   let detail=`${type} · 命中率 ${move.accuracy}% · 威力 ${move.power}`;
   if(move.kind==='support') {
@@ -202,7 +444,7 @@ function learnedMoveItem(move) {
     detail=move.change>0 ? `自分の${label}を1段階上げる · 必ず発動` :
       `相手の${label}を1段階下げる · 基本命中率 ${move.accuracy}%`;
     detail+=' · 2〜5ターン';
-  }
+  } else detail+=` · ${moveProfiles[move.style].label}`;
   return `<li><span class="muted">${roles[move.kind]}</span><strong>${move.name}</strong><small class="muted">${detail}</small></li>`;
 }
 const libraries=new Map();
@@ -217,8 +459,8 @@ function library(url) {
   return libraries.get(url);
 }
 async function share(m) {
-  page('battle',`<h2>QR対戦コード</h2><div class="card"><h3>${m.name}</h3><p>相手の端末でこのQRコードを読み取ってください。</p>
-  <div id="qr" role="img" aria-label="対戦用QRコード">読み込み中…</div><p class="muted">${encodeForQR(m)}</p><button class="sub-btn" data-page="scan">相手のコードを読み取る</button></div>`);
+  page('battle',screenHeading('battle','QR対戦コード')+`<div class="card game-panel qr-panel"><h3>${m.name}</h3><p>相手の端末でこのQRコードを読み取ってください。</p>
+  <div id="qr" role="img" aria-label="対戦用QRコード">読み込み中…</div><code>${encodeForQR(m)}</code><button class="sub-btn" data-page="scan">相手のコードを読み取る</button></div>`);
   const target=$('qr');
   try {
     await library('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
@@ -232,13 +474,19 @@ function optionsFor(monsters,selected) {
 function allies() { return loadCollection().map(row=>summonMonster(row.jan)); }
 function scan() {
   const team=allies();
-  page('scan',`<h2>バーコードを読み取る</h2><section class="card"><div class="camera"><video id="video" playsinline muted></video></div>
-  <p class="muted">商品のバーコードか、相手の対戦QRを枠に合わせてください。</p>
-  <button class="primary-btn" id="cameraButton">カメラを起動</button><div role="status" id="cameraStatus"></div></section>
-  <form class="card" id="manual"><h3>コードを手入力</h3><label>JAN（8桁・13桁）または対戦コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
-  <button class="sub-btn">入力したコードを使う</button></form>
-  ${team.length?`<div class="card"><label>QR対戦に出す仲間<select id="qrAlly">${optionsFor(team,currentJan)}</select></label></div>`:''}
-  <p class="message" id="scanError" role="alert"></p>`);
+  page('scan',screenHeading('scan','バーコードを読み取る')+`<div class="scan-layout">
+    <section class="card game-panel scan-panel"><div class="camera"><video id="video" playsinline muted></video></div>
+      <p class="muted">商品のバーコードか、相手の対戦QRを枠に合わせてください。</p>
+      <button class="primary-btn" id="cameraButton">カメラを起動</button><div role="status" id="cameraStatus"></div>
+    </section>
+    <div>
+      <form class="card game-panel" id="manual"><h3>コードを手入力</h3><label>JAN（8桁・13桁）または対戦コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
+        <button class="sub-btn">入力したコードを使う</button>
+      </form>
+      ${team.length?`<div class="card game-panel scan-ally"><label>QR対戦に出す仲間<select id="qrAlly">${optionsFor(team,currentJan)}</select></label></div>`:''}
+    </div>
+    <p class="message scan-error" id="scanError" role="alert"></p>
+  </div>`);
   $('manual').onsubmit=e=>{e.preventDefault();acceptCode($('code').value);};
   $('cameraButton').onclick=startCamera;
 }
@@ -329,23 +577,74 @@ const nextStreakDelay=2200;
 function playStreakRound(monster,run) {
   fight(monster,wildMonster(),streakMode,run);
 }
+const wildPreviewArt=monsterArt({...generateMonster('49000222'),rarity:'normal'});
+function showSetupFighter(preview,monster,label,mode) {
+  preview.dataset.type=monster?.type ?? '';
+  preview.dataset.rarity=monster?.rarity ?? '';
+  const wild=mode==='' || mode==='streak';
+  const art=monster ? monsterArt(monster) : `${wild?wildPreviewArt:''}
+    <span class="setup-question" aria-hidden="true">?</span>
+    ${mode==='streak'?`<span class="setup-repeat">${icon('repeat')}</span>`:''}`;
+  preview.innerHTML=`<div class="book-art setup-art${wild?' setup-wild':''}">${art}</div>
+    <strong>${monster?.name ?? label}</strong>
+    ${monster?`<div class="book-badges"><span class="book-type">${monster.type}属性</span><span class="book-rank">${monster.rarityLabel}</span></div>`:''}`;
+}
+function pickRandomMonster(pool) {
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 function battle() {
   const team=allies();
-  if(!team.length) {page('battle','<h2>バトル</h2>'+emptyCollection());return;}
-  page('battle',`<h2>バトル</h2><form class="card" id="setup"><label>戦う仲間<select id="ally">${optionsFor(team,currentJan)}</select></label>
-  <label>対戦相手<select id="opponent"></select></label><button class="primary-btn">バトル開始</button></form>
-  <button class="sub-btn" data-page="scan">相手の対戦QRを読み取る</button>`);
-  const update=()=>{
-    $('opponent').innerHTML='<option value="">野生モンスター（1戦）</option><option value="streak">連続バトル（負けるまで野生戦）</option>'+
-      optionsFor(team.filter(m=>m.jan!==$('ally').value));
+  if(!team.length) {page('battle',screenHeading('battle','バトル')+emptyCollection());return;}
+  page('battle',screenHeading('battle','バトル')+`<form id="setup">
+    <div class="card game-panel duel battle-arena setup-arena">
+      <div class="duel-fighter">
+        <label><span class="fighter-label combat-ally">戦う仲間</span><select id="ally">${optionsFor(team,currentJan)}<option value="random">ランダム</option></select></label>
+        <div class="setup-preview" id="ally-preview"></div>
+      </div>
+      <div class="duel-fighter">
+        <label><span class="fighter-label combat-rival">対戦相手</span><select id="opponent"></select></label>
+        <div class="setup-preview" id="opponent-preview"></div>
+      </div>
+    </div>
+    <div class="actions game-actions"><button class="primary-btn">バトル開始</button><button class="sub-btn" type="button" data-page="scan">相手の対戦QRを読み取る</button></div>
+  </form>`);
+  const allySelect=$('ally'), opponentSelect=$('opponent');
+  const allyPreview=$('ally-preview'), opponentPreview=$('opponent-preview');
+  const opponentModes={ '':'野生モンスター', streak:streakMode, random:'図鑑からランダム' };
+  const updateOpponent=()=>{
+    const mode=opponentSelect.value;
+    showSetupFighter(opponentPreview,team.find(m=>m.jan===mode),opponentModes[mode],mode);
   };
-  $('ally').onchange=update; update();
+  const updateAlly=()=>{
+    const selection=allySelect.value;
+    showSetupFighter(allyPreview,team.find(m=>m.jan===selection),'ランダム',selection);
+    const previous=opponentSelect.value;
+    const eligible=team.filter(m=>m.jan!==selection);
+    opponentSelect.innerHTML=`<option value="">野生モンスター（1戦）</option>
+      <option value="streak">連続バトル（負けるまで野生戦）</option>
+      <option value="random" ${team.length<2?'disabled':''}>図鑑からランダム</option>`+
+      (team.length>1?optionsFor(eligible):'');
+    opponentSelect.value=previous;
+    if(opponentSelect.selectedIndex<0) opponentSelect.selectedIndex=0;
+    updateOpponent();
+  };
+  allySelect.onchange=updateAlly;
+  opponentSelect.onchange=updateOpponent;
+  updateAlly();
   $('setup').onsubmit=e=>{
     e.preventDefault();
-    const other=$('opponent').value;
-    const ally=summonMonster($('ally').value);
+    const other=opponentSelect.value;
+    const ally=allySelect.value==='random'
+      ? pickRandomMonster(team.filter(m=>m.jan!==other))
+      : team.find(m=>m.jan===allySelect.value);
     if(other==='streak') playStreakRound(ally,{wins:0});
-    else fight(ally,other?summonMonster(other):wildMonster(),other?'仲間同士の対戦':'野生バトル');
+    else if(!other) fight(ally,wildMonster(),'野生バトル');
+    else {
+      const opponent=other==='random'
+        ? pickRandomMonster(team.filter(m=>m.jan!==ally.jan))
+        : team.find(m=>m.jan===other);
+      fight(ally,opponent,'仲間同士の対戦');
+    }
   };
 }
 const attackEffects = {
@@ -355,6 +654,20 @@ const attackEffects = {
   光: ['#c28100','<path d="m32 2 7 19 19-6-10 17 13 13-20-1-9 18-8-18-20 1 12-13L6 15l19 6Z"/><path fill="#fff2ae" d="m32 18 4 9 10 5-10 4-4 10-4-10-10-4 10-5Z"/>'],
   闇: ['#7739a9','<path d="M55 38A24 24 0 1 1 29 7a20 20 0 0 0 26 31Z"/><path d="m45 7 3 7 7 3-7 3-3 7-3-7-7-3 7-3ZM56 27l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/>'],
   無: ['#657080','<path d="m32 4 7 15 13-6-5 14 13 6-14 7 6 13-14-5-6 12-6-12-14 5 6-13-14-7 13-6-5-14 13 6Z"/><circle fill="#eaf1fa" cx="32" cy="32" r="8"/>']
+};
+const attackStyleEffects = {
+  reliable: {
+    frame:'<path stroke="none" d="m2 17 26 3L15 25H6l9-4ZM0 30l25 2-8 5H2l9-4ZM5 45l21-1-10 7H7l6-4Z" opacity=".75"/>',
+    emblemTransform:'translate(17 10) scale(.7)'
+  },
+  balanced: {
+    frame:'<circle cx="32" cy="32" r="29" fill="none" stroke="var(--effect-color)" stroke-width="2.3"/><path d="M32 0v5m0 54v5M0 32h5m54 0h5" stroke="var(--effect-color)"/>',
+    emblemTransform:'translate(9 9) scale(.72)'
+  },
+  heavy: {
+    frame:'<path d="m32 0 6 14 16-10-4 17 14 3-12 11 11 14-18-3-3 17-10-11-11 11-3-17-17 3 11-14L0 24l14-3-4-17 16 10Z" opacity=".72"/><path d="M2 4l8 2-5 6ZM62 4l-8 2 5 6ZM2 60l8-2-5-6ZM62 60l-8-2 5-6Z" stroke="none"/>',
+    emblemTransform:'translate(8 8) scale(.75)'
+  }
 };
 const supportEffects = {
   up:['#197651','<path d="M8 31 32 8l24 23H43v22H21V31Z"/>'],
@@ -382,18 +695,22 @@ function showAttack(portraits,attack) {
     portrait.querySelector('.battle-effect')?.remove();
   }
   if(!attack) return;
-  const {actor,target,type,hit,support}=attack;
+  const {actor,target,type,hit,support,style}=attack;
   portraits[actor].dataset.motion=support ? 'support' : 'attack';
   if(!hit) portraits[target].dataset.motion='dodge';
   else if(!support) portraits[target].dataset.motion='hit';
   const [color,shape]=support ? supportEffects[actor===target ? 'up' : 'down'] :
     attackEffects[type] ?? attackEffects.無;
+  const visualStyle=Object.hasOwn(attackStyleEffects,style) ? style : 'balanced';
+  const design=attackStyleEffects[visualStyle];
   const burst=document.createElement('div');
   burst.className='battle-effect';
   burst.setAttribute('aria-hidden','true');
   burst.style.setProperty('--effect-color',color);
+  if(!support) burst.dataset.style=visualStyle;
   if(!hit) burst.dataset.missed='';
-  burst.innerHTML=`<svg class="effect-symbol" viewBox="0 0 64 64" fill="${color}" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${shape}</svg>`;
+  const artwork=support ? shape : `${design.frame}<g transform="${design.emblemTransform}">${shape}</g>`;
+  burst.innerHTML=`<svg class="effect-symbol" viewBox="0 0 64 64" fill="${color}" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${artwork}</svg>`;
   portraits[hit ? target : actor].append(burst);
 }
 
@@ -414,14 +731,38 @@ function showBattleStages(badges,stages) {
   }
 }
 
+function showBattleResult(portraits,won,message) {
+  portraits[won ? 0 : 1].dataset.finish='winner';
+  portraits[won ? 1 : 0].dataset.finish='loser';
+  const outcome=$('outcome');
+  outcome.dataset.result=won ? 'win' : 'loss';
+  const title=won ? 'あなたの勝ち！' : 'あなたの負け';
+  const emblem=won
+    ? '<path d="M17 4h14v7a7 7 0 0 1-14 0V4Z M17 7h-5v3a5 5 0 0 0 5 5m14-8h5v3a5 5 0 0 1-5 5M24 18v7m-7 0h14"/><path d="M7 5v6m-3-3h6m31 9v8m-4-4h8"/>'
+    : '<path d="M24 3l12 5v7q0 8-12 13-12-5-12-13V8Z M25 6l-5 8h7l-4 9"/><path d="m5 12 3 3m34-3l-3 3"/>';
+  outcome.innerHTML=`<span class="result-icon" aria-hidden="true"><svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${emblem}</svg></span><div><strong class="result-title">${title}</strong><p class="result-note"></p></div>`;
+  outcome.querySelector('.result-note').textContent=message;
+}
+
 function fight(a,b,mode,run) {
   currentJan=a.jan;
   const monsters=[a,b];
   const {winner,log,hpByLine,displayByLine}=simulateBattle(a,b);
   const stageBadges=Object.keys(battleStatIcons).map(stat=>`<span class="battle-stage" role="img" data-stat="${stat}" hidden></span>`).join('');
-  page('battle',`<h2>${mode}</h2>${run?`<p id="streak-progress">${run.wins+1}戦目 ／ ${run.wins}連勝</p>`:''}<div class="card duel">${monsters.map((m,i)=>`<div class="duel-fighter"><span class="${i?'combat-rival':'combat-ally'}">${i?'対戦相手':'あなたの仲間'}</span><div class="battle-portrait">${monsterArt(m)}<div class="battle-stages">${stageBadges}</div></div><strong class="${i?'combat-rival':'combat-ally'}">${m.name}</strong><div class="muted">${m.type}属性</div>
-  <div class="battle-health"><div class="hp-track" role="meter" aria-label="${i?'対戦相手':'あなたの仲間'}のHP" aria-valuemin="0" aria-valuemax="${m.stats.hp}" aria-valuenow="${m.stats.hp}"><div class="hp-fill"></div></div><span class="hp-value">HP ${m.stats.hp} / ${m.stats.hp}</span></div></div>`).join('')}</div>
-  <section class="card"><h3 id="log-title">バトルログ</h3><div id="log" role="region" aria-labelledby="log-title" tabindex="0"><div id="log-lines"></div></div><div id="outcome" role="status"></div></section><button class="sub-btn" id="skip">結果まで進める</button>`);
+  const progress=run?`<p id="streak-progress">${run.wins+1}戦目 ／ ${run.wins}連勝</p>`:'';
+  page('battle',screenHeading('battle',mode,progress)+`
+    <div class="card game-panel duel battle-arena">${monsters.map((m,i)=>{
+      const label=i?'対戦相手':'あなたの仲間';
+      const tone=i?'combat-rival':'combat-ally';
+      return `<div class="duel-fighter" data-type="${m.type}">
+        <span class="fighter-label ${tone}">${label}</span>
+        <div class="battle-portrait">${monsterArt(m)}<div class="battle-stages">${stageBadges}</div></div>
+        <strong class="${tone}">${m.name}</strong><span class="book-type">${m.type}属性</span>
+        <div class="battle-health"><div class="hp-track" role="meter" aria-label="${label}のHP" aria-valuemin="0" aria-valuemax="${m.stats.hp}" aria-valuenow="${m.stats.hp}"><div class="hp-fill"></div></div><span class="hp-value">HP ${m.stats.hp} / ${m.stats.hp}</span></div>
+      </div>`;
+    }).join('')}</div>
+    <section class="card game-panel battle-log"><h3 id="log-title">バトルログ</h3><div id="log" role="region" aria-labelledby="log-title" tabindex="0"><div id="log-lines"></div></div><div id="outcome" role="status"></div></section>
+    <button class="sub-btn" id="skip">結果まで進める</button>`);
   const feed=$('log'), lines=$('log-lines');
   const health=Array.from(screenEl.querySelectorAll('.battle-health'));
   const portraits=screenEl.querySelectorAll('.battle-portrait');
@@ -460,7 +801,7 @@ function fight(a,b,mode,run) {
     if(next<log.length) {battleTimer=setTimeout(advance,420);return;}
     $('skip').remove();
     const won=winner===a;
-    let msg=won?'あなたの勝ち！':'あなたの負け';
+    let msg;
     if(run) {
       if(won) run.wins++;
       $('streak-progress').textContent=won ? `${run.wins}連勝中` : `連続バトル終了 ／ 今回は${run.wins}連勝`;
@@ -468,11 +809,10 @@ function fight(a,b,mode,run) {
     try {
       const record=recordResult(a.jan,won,run?.wins).find(row=>row.jan===a.jan);
       if(mode==='仲間同士の対戦') recordResult(b.jan,!won);
-      msg+='　図鑑に記録しました。';
+      msg='図鑑に記録しました。';
       if(run) msg+=`　最高 ${record?.bestStreak ?? 0}連勝。`;
-    } catch {msg+='　戦績を保存できませんでした。';}
-    $('outcome').textContent=msg;
-    feed.after(document.createElement('hr'));
+    } catch {msg='戦績を保存できませんでした。';}
+    showBattleResult(portraits,won,msg);
     if(run) {
       $('outcome').insertAdjacentHTML('afterend',won
         ? '<p class="muted">まもなく次の対戦が始まります。</p><div class="btn-row"><button class="sub-btn" id="next-streak">次の対戦へ</button><button class="sub-btn" data-page="battle">連戦を終了</button></div>'
