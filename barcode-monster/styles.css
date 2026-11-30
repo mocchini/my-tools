@@ -152,6 +152,40 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
 }
 .home-links .tile:last-child .symbol { background: #eee6ff; color: #6844a0; }
 .home-links .tile .symbol { margin-bottom: 3px; }
+.home-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  border-color: #dfc47c;
+  background: #fff6dd;
+  color: #6b460c;
+  font-weight: 700;
+}
+.home-title svg { flex: none; width: 20px; height: 20px; }
+.title-setting label { margin-bottom: 6px; font-size: .9rem; font-weight: 700; }
+.title-setting select { width: 100%; max-width: 22rem; }
+#title-error { margin: 6px 0 0; color: #a22b2b; }
+#title-error:empty { margin: 0; }
+.achievement-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.achievement-list .achievement-card { margin: 0; }
+.achievement-list .achievement-card[data-earned="true"] { border-color: #dfc47c; background: #fffcf3; }
+.achievement-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.achievement-heading h3 { margin: 0; }
+.achievement-heading span,.achievement-progress span { color: var(--muted); font-size: .8rem; }
+.achievement-card[data-earned="true"] .achievement-heading span { color: #6b460c; font-weight: 700; }
+.achievement-progress { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.achievement-progress progress { flex: 1; min-width: 0; height: 12px; accent-color: var(--accent); }
+.achievement-card[data-earned="true"] progress { accent-color: #926313; }
+.achievement-notice {
+  padding: 10px 14px;
+  border: 1px solid #dfc47c;
+  border-radius: 10px;
+  background: #fff6dd;
+  color: #6b460c;
+  font-weight: 700;
+}
+.battle-achievement { margin: 4px 0 0; font-size: .9rem; font-weight: 700; }
 .game-panel.card {
   min-width: 0;
   border: 1px solid #d6dfee;

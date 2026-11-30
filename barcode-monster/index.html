@@ -240,7 +240,8 @@ const icons = {
   home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>',
   scan:'<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 8v8m4-8v8m3-8v8m3-8v8"/>',
   book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/>',
-  battle:'<path d="m3 3 5 1 11 13-2 2L4 8zM15 20l5-5m-2 3 3 3M3 21l3-3m-2-3 5 5m5-12 3-4 4-1-1 5-4 4M6 17l4-5"/>'
+  battle:'<path d="m3 3 5 1 11 13-2 2L4 8zM15 20l5-5m-2 3 3 3M3 21l3-3m-2-3 5 5m5-12 3-4 4-1-1 5-4 4M6 17l4-5"/>',
+  achievements:'<path d="M8 3h8v6a4 4 0 0 1-8 0zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-5 2h10m-8 0v-2h6v2"/>'
 };
 function icon(key) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
@@ -249,7 +250,7 @@ function screenHeading(key,title,extra='') {
   return `<div class="screen-heading"><span class="screen-emblem">${icon(key)}</span><div><h2>${title}</h2>${extra}</div></div>`;
 }
 const summonMonster = jan => withLearnedMoves(generateMonster(jan));
-const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['battle','バトル']];
+const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['battle','バトル'],['achievements','実績']];
 const menu=document.querySelector('#menu');
 menu.innerHTML=links.map(([key,label])=>`<button data-page="${key}">${icon(key)}${label}</button>`).join('');
 let currentJan='', stopCamera=()=>{}, battleTimer;
@@ -266,15 +267,55 @@ function page(key,html) {
   window.scrollTo(0,0);
 }
 function home() {
-  const total=loadCollection().length;
+  const records=loadPlayerRecords();
+  const total=records.collection.length;
+  const title=ACHIEVEMENTS.find(achievement=>achievement.key===records.activeTitle);
   page('home',`<section class="screen-heading home-hero">
     <div class="home-copy"><h2>モンスターを召喚</h2><p>商品のバーコードから、きみの仲間が生まれる。</p><button class="primary-btn" data-page="scan">${icon('scan')}バーコードを読み取る</button></div>
     <div class="hero-art" aria-hidden="true">${['4901777018686','42000028','49000017'].map(j=>monsterArt(summonMonster(j))).join('')}</div>
   </section>
+  ${title?`<button class="sub-btn home-title" data-page="achievements">${icon('achievements')}称号「${title.title}」</button>`:''}
   <div class="tiles home-links">
     <button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">登録済み ${total}体</span></button>
     <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button>
   </div>`);
+}
+function achievements() {
+  const records=loadPlayerRecords();
+  const entries=achievementProgress(records);
+  const earned=entries.filter(achievement=>achievement.earned);
+  page('achievements',screenHeading('achievements','称号・実績',`<p>${earned.length} / ${entries.length}件達成</p>`)+`
+    <div class="card game-panel title-setting">
+      <label for="active-title">ホームに表示する称号</label>
+      <select id="active-title"${earned.length?'':' disabled'}>
+        <option value="">称号なし</option>
+        ${earned.map(({key,title})=>`<option value="${key}">${title}</option>`).join('')}
+      </select>
+      <p id="title-error" role="alert"></p>
+    </div>
+    <ul class="achievement-list">${entries.map(({title,description,unit,target,progress,earned})=>`
+      <li class="card game-panel achievement-card" data-earned="${earned}">
+        <div class="achievement-heading"><h3>${title}</h3><span>${earned?'達成済み':'未達成'}</span></div>
+        <p class="muted">${description}</p>
+        <div class="achievement-progress">
+          <progress aria-label="${title}の進捗" value="${Math.min(progress,target)}" max="${target}"></progress>
+          <span>${progress} / ${target}${unit}</span>
+        </div>
+      </li>`).join('')}</ul>`);
+  const picker=$('active-title');
+  picker.value=records.activeTitle;
+  picker.onchange=()=>{
+    $('title-error').textContent='';
+    try { selectTitle(picker.value); }
+    catch {
+      picker.value=loadPlayerRecords().activeTitle;
+      $('title-error').textContent='称号を保存できませんでした。';
+    }
+  };
+}
+
+function achievementNotice(titles) {
+  return titles.length ? `実績達成　${titles.join('・')}` : '';
 }
 const bookSettings={species:'', type:'', rarity:'', sort:'registered'};
 const bookSpeciesOrder=speciesByGroup.flat();
@@ -401,7 +442,7 @@ function summonPortrait(monster) {
     ${monsterArt(monster)}<span class="summon-rarity">${monster.rarityLabel}</span>
   </div>`;
 }
-function detail(jan,summoned=false) {
+function detail(jan,summoned=false,earnedTitles=[]) {
   currentJan=jan;
   const m=summonMonster(jan),row=loadCollection().find(r=>r.jan===jan);
   const species=speciesFor(m);
@@ -412,6 +453,7 @@ function detail(jan,summoned=false) {
     : '能力値補正なし';
   const portrait=summoned ? summonPortrait(m) : `<div class="portrait book-art profile-art">${monsterArt(m)}</div>`;
   page(summoned?'scan':'book',screenHeading(summoned?'scan':'book',summoned?'召喚結果':'モンスター詳細')+`
+    ${earnedTitles.length?`<p class="achievement-notice" role="status">${achievementNotice(earnedTitles)}</p>`:''}
     <section class="card game-panel profile-card" data-type="${m.type}" data-rarity="${m.rarity}">
       ${portrait}
       <div class="profile-identity">
@@ -604,9 +646,10 @@ function acceptCode(raw,format) {
     fight(summonMonster($('qrAlly').value),withLearnedMoves(opponent),'QR対戦');
   } else if(format!=='qr_code' && /^(?:\d{8}|\d{13})$/.test(code)) {
     const m=summonMonster(code);
-    try {registerMonster(m);}
+    let earnedTitles;
+    try {earnedTitles=registerMonster(m);}
     catch { $('scanError').textContent='図鑑を保存できません。ブラウザの保存設定と空き容量を確認してください。'; return; }
-    detail(m.jan,true);
+    detail(m.jan,true,earnedTitles);
   } else $('scanError').textContent='8桁・13桁のJAN、BBMON: で始まる対戦コード、または図鑑共有コードを指定してください。';
 }
 async function startCamera() {
@@ -837,7 +880,7 @@ function showBattleStages(badges,stages) {
   }
 }
 
-function showBattleResult(portraits,won,message) {
+function showBattleResult(portraits,won,message,earnedTitles) {
   portraits[won ? 0 : 1].dataset.finish='winner';
   portraits[won ? 1 : 0].dataset.finish='loser';
   const outcome=$('outcome');
@@ -846,7 +889,7 @@ function showBattleResult(portraits,won,message) {
   const emblem=won
     ? '<path d="M17 4h14v7a7 7 0 0 1-14 0V4Z M17 7h-5v3a5 5 0 0 0 5 5m14-8h5v3a5 5 0 0 1-5 5M24 18v7m-7 0h14"/><path d="M7 5v6m-3-3h6m31 9v8m-4-4h8"/>'
     : '<path d="M24 3l12 5v7q0 8-12 13-12-5-12-13V8Z M25 6l-5 8h7l-4 9"/><path d="m5 12 3 3m34-3l-3 3"/>';
-  outcome.innerHTML=`<span class="result-icon" aria-hidden="true"><svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${emblem}</svg></span><div><strong class="result-title">${title}</strong><p class="result-note"></p></div>`;
+  outcome.innerHTML=`<span class="result-icon" aria-hidden="true"><svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${emblem}</svg></span><div><strong class="result-title">${title}</strong><p class="result-note"></p>${earnedTitles.length?`<p class="battle-achievement">${achievementNotice(earnedTitles)}</p>`:''}</div>`;
   outcome.querySelector('.result-note').textContent=message;
 }
 
@@ -907,18 +950,18 @@ function fight(a,b,mode,run) {
     if(next<log.length) {battleTimer=setTimeout(advance,420);return;}
     $('skip').remove();
     const won=winner===a;
-    let msg;
+    let msg, earnedTitles=[];
     if(run) {
       if(won) run.wins++;
       $('streak-progress').textContent=won ? `${run.wins}連勝中` : `連続バトル終了 ／ 今回は${run.wins}連勝`;
     }
     try {
-      const record=recordResult(a.jan,won,run?.wins).find(row=>row.jan===a.jan);
-      if(mode==='仲間同士の対戦') recordResult(b.jan,!won);
+      const record=recordResult(a.jan,won,run?.wins,mode==='仲間同士の対戦'?b.jan:undefined);
+      earnedTitles=record.earnedTitles;
       msg='図鑑に記録しました。';
-      if(run) msg+=`　最高 ${record?.bestStreak ?? 0}連勝。`;
+      if(run) msg+=`　最高 ${record.bestStreak}連勝。`;
     } catch {msg='戦績を保存できませんでした。';}
-    showBattleResult(portraits,won,msg);
+    showBattleResult(portraits,won,msg,earnedTitles);
     if(run) {
       $('outcome').insertAdjacentHTML('afterend',won
         ? '<p class="muted">まもなく次の対戦が始まります。</p><div class="btn-row"><button class="sub-btn" id="next-streak">次の対戦へ</button><button class="sub-btn" data-page="battle">連戦を終了</button></div>'
@@ -937,7 +980,7 @@ function fight(a,b,mode,run) {
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(btn?.dataset.detail) detail(btn.dataset.detail);
-  if(btn?.dataset.page) ({home,scan,book,battle,transfer})[btn.dataset.page]();
+  if(btn?.dataset.page) ({home,scan,book,battle,transfer,achievements})[btn.dataset.page]();
 });
 window.addEventListener('pagehide',()=>stopCamera());
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stopCamera();});

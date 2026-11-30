@@ -261,37 +261,95 @@ function decodeFromQR(text) {
   return m ? generateMonster(m[1]) : null;
 }
 
-// ---------- 図鑑（localStorage） ----------
-const COLLECTION_KEY = 'barcode-monster-collection-v1';
-function loadCollection() {
-  try { return JSON.parse(localStorage.getItem(COLLECTION_KEY)) || []; }
-  catch { return []; }
+// ---------- 図鑑・実績（localStorage） ----------
+const LEGACY_COLLECTION_KEY = 'barcode-monster-collection-v1';
+const PLAYER_RECORDS_KEY = 'barcode-monster-player-records-v2';
+const ACHIEVEMENTS = [
+  { key: 'legend', title: 'レジェンド初召喚', description: 'レジェンドを1体召喚する', unit: '体', target: 1 },
+  { key: 'streak', title: '10連勝', description: '連続バトルで10連勝する', unit: '連勝', target: 10 },
+  { key: 'battles', title: '通算100戦', description: '勝敗を問わずバトルを100戦終える', unit: '戦', target: 100 }
+];
+
+function loadPlayerRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLAYER_RECORDS_KEY));
+    if (saved) return saved;
+    const collection = JSON.parse(localStorage.getItem(LEGACY_COLLECTION_KEY)) || [];
+    const totals = collection.reduce(({ wins, losses }, row) => ({
+      wins: wins + (row.wins ?? 0),
+      losses: losses + (row.losses ?? 0)
+    }), { wins: 0, losses: 0 });
+    // 旧データの仲間同士の対戦は勝敗の両方に含まれる。
+    return { collection, battleCount: Math.max(totals.wins, totals.losses), summonedLegend: false, activeTitle: '' };
+  } catch {
+    return { collection: [], battleCount: 0, summonedLegend: false, activeTitle: '' };
+  }
 }
+
+function savePlayerRecords(records) {
+  localStorage.setItem(PLAYER_RECORDS_KEY, JSON.stringify(records));
+}
+
+function loadCollection() {
+  return loadPlayerRecords().collection;
+}
+
+function achievementProgress(records) {
+  const progress = {
+    legend: Number(records.summonedLegend),
+    streak: records.collection.reduce((best, row) => Math.max(best, row.bestStreak ?? 0), 0),
+    battles: records.battleCount
+  };
+  return ACHIEVEMENTS.map(achievement => ({
+    ...achievement,
+    progress: progress[achievement.key],
+    earned: progress[achievement.key] >= achievement.target
+  }));
+}
+
+function selectTitle(key) {
+  const records = loadPlayerRecords();
+  if (key !== '' && !achievementProgress(records).some(achievement => achievement.key === key && achievement.earned)) return;
+  records.activeTitle = key;
+  savePlayerRecords(records);
+}
+
+function newlyEarnedTitles(previous, records) {
+  return achievementProgress(records)
+    .filter((achievement, i) => achievement.earned && !previous[i].earned)
+    .map(achievement => achievement.title);
+}
+
 function newCollectionEntry(jan, firstSeen = new Date().toISOString()) {
   return { jan, wins: 0, losses: 0, bestStreak: 0, firstSeen };
 }
 function registerMonster(monster) {
-  const col = loadCollection();
-  const found = col.find(c => c.jan === monster.jan);
-  if (!found) {
-    col.push(newCollectionEntry(monster.jan));
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(col));
-  }
-  return col;
+  const records = loadPlayerRecords();
+  const previous = achievementProgress(records);
+  const isNew = !records.collection.some(row => row.jan === monster.jan);
+  const firstLegend = monster.rarity === 'legend' && !records.summonedLegend;
+  if (isNew) records.collection.push(newCollectionEntry(monster.jan));
+  if (firstLegend) records.summonedLegend = true;
+  if (isNew || firstLegend) savePlayerRecords(records);
+  return newlyEarnedTitles(previous, records);
 }
-function recordResult(jan, won, streak = 0) {
-  const col = loadCollection();
-  const found = col.find(c => c.jan === jan);
-  if (found) {
-    if (won) {
-      found.wins++;
-      if (streak > (found.bestStreak ?? 0)) found.bestStreak = streak;
-    } else {
-      found.losses++;
-    }
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(col));
+function recordResult(jan, won, streak = 0, opponentJan) {
+  const records = loadPlayerRecords();
+  const previous = achievementProgress(records);
+  const ally = records.collection.find(row => row.jan === jan);
+  const opponent = opponentJan && records.collection.find(row => row.jan === opponentJan);
+  if (!ally || (opponentJan && !opponent)) throw new Error('対戦した仲間が見つかりません。');
+  if (won) {
+    ally.wins++;
+    if (streak > (ally.bestStreak ?? 0)) ally.bestStreak = streak;
+    if (opponent) opponent.losses++;
+  } else {
+    ally.losses++;
+    if (opponent) opponent.wins++;
   }
-  return col;
+  records.battleCount++;
+  savePlayerRecords(records);
+  return { bestStreak: ally.bestStreak ?? 0, earnedTitles: newlyEarnedTitles(previous, records) };
 }
 
 // ---------- 図鑑のQR転送 ----------
@@ -329,13 +387,13 @@ function decodeBookTransfer(version, id, payload) {
   });
 }
 function mergeBookTransfer(jans) {
-  const collection = loadCollection();
-  const existing = new Set(collection.map(row => row.jan));
+  const records = loadPlayerRecords();
+  const existing = new Set(records.collection.map(row => row.jan));
   const added = jans.filter(jan => !existing.has(jan));
   if (added.length) {
     const firstSeen = new Date().toISOString();
-    const updated = collection.concat(added.map(jan => newCollectionEntry(jan, firstSeen)));
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(updated));
+    records.collection = records.collection.concat(added.map(jan => newCollectionEntry(jan, firstSeen)));
+    savePlayerRecords(records);
   }
   return added.length;
 }
