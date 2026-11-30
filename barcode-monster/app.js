@@ -267,11 +267,14 @@ function loadCollection() {
   try { return JSON.parse(localStorage.getItem(COLLECTION_KEY)) || []; }
   catch { return []; }
 }
+function newCollectionEntry(jan, firstSeen = new Date().toISOString()) {
+  return { jan, wins: 0, losses: 0, bestStreak: 0, firstSeen };
+}
 function registerMonster(monster) {
   const col = loadCollection();
   const found = col.find(c => c.jan === monster.jan);
   if (!found) {
-    col.push({ jan: monster.jan, wins: 0, losses: 0, bestStreak: 0, firstSeen: new Date().toISOString() });
+    col.push(newCollectionEntry(monster.jan));
     localStorage.setItem(COLLECTION_KEY, JSON.stringify(col));
   }
   return col;
@@ -289,6 +292,52 @@ function recordResult(jan, won, streak = 0) {
     localStorage.setItem(COLLECTION_KEY, JSON.stringify(col));
   }
   return col;
+}
+
+// ---------- 図鑑のQR転送 ----------
+const BOOK_QR_PREFIX = 'BBBOOK2:';
+const BOOK_QR_CHUNK_SIZE = 480;
+function bookTransferId(payload) {
+  return hashSeed(payload).toString(16).padStart(8, '0');
+}
+function encodeBookTransfer(rows) {
+  if (!rows.length) return [];
+  const payload = rows.map(({jan}) => jan).join(';');
+  const id = bookTransferId(payload);
+  const parts = payload.match(new RegExp('.{1,' + BOOK_QR_CHUNK_SIZE + '}', 'g'));
+  return parts.map((part, i) => `${BOOK_QR_PREFIX}${id}:${i + 1}/${parts.length}:${part}`);
+}
+function readBookTransferPart(code) {
+  const match = /^BBBOOK([12]):([a-f0-9]{8}):([1-9]\d{0,4})\/([1-9]\d{0,4}):([0-9,;]+)$/.exec(code);
+  if (!match) throw new Error('図鑑の共有コードを確認してください。');
+  const [, version, id, index, total, data] = match;
+  if (+index > +total || data.length > BOOK_QR_CHUNK_SIZE || (+index < +total && data.length !== BOOK_QR_CHUNK_SIZE)) {
+    throw new Error('図鑑の共有コードを確認してください。');
+  }
+  return {version, id, index: +index, total: +total, data};
+}
+function decodeBookTransfer(version, id, payload) {
+  if (bookTransferId(payload) !== id) throw new Error('共有データが一致しません。最初から読み取ってください。');
+  // 古いQRコードも読み取れるようにし、JAN以外の項目は読み捨てる。
+  const entryPattern = version === '1' ? /^(\d{8}|\d{13}),\d+,\d+,\d+,\d*$/ : /^(\d{8}|\d{13})$/;
+  const seen = new Set();
+  return payload.split(';').map(entry => {
+    const match = entryPattern.exec(entry);
+    if (!match || seen.has(match[1])) throw new Error('図鑑データの形式が正しくありません。');
+    seen.add(match[1]);
+    return match[1];
+  });
+}
+function mergeBookTransfer(jans) {
+  const collection = loadCollection();
+  const existing = new Set(collection.map(row => row.jan));
+  const added = jans.filter(jan => !existing.has(jan));
+  if (added.length) {
+    const firstSeen = new Date().toISOString();
+    const updated = collection.concat(added.map(jan => newCollectionEntry(jan, firstSeen)));
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(updated));
+  }
+  return added.length;
 }
 
 if (typeof module !== 'undefined') {

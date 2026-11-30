@@ -286,8 +286,9 @@ function book() {
     return {row,monster,species:speciesFor(monster)};
   });
   const heading=screenHeading('book','モンスター図鑑');
+  const transfer='<button class="sub-btn" data-page="transfer">図鑑共有</button>';
   if(!entries.length) {
-    page('book',heading+'<p class="muted">登録済み 0体</p>'+emptyCollection());
+    page('book',heading+`<div class="book-summary"><p>登録済み 0体</p>${transfer}</div>`+emptyCollection());
     return;
   }
 
@@ -310,7 +311,7 @@ function book() {
         <option value="rarity-high">レア度 高→低</option><option value="rarity-low">レア度 低→高</option>
       </select></label>
     </div>
-    <div class="book-summary"><p id="book-count" role="status"></p><button class="sub-btn" id="book-clear">絞り込みを解除</button></div>
+    <div class="book-summary"><p id="book-count" role="status"></p><div class="book-tools"><button class="sub-btn" id="book-clear">絞り込みを解除</button>${transfer}</div></div>
     <div id="book-results"></div>`);
 
   const speciesFilter=$('book-species'), typeFilter=$('book-type'), rarityFilter=$('book-rarity'), sort=$('book-sort');
@@ -448,6 +449,7 @@ function learnedMoveItem(move) {
   return `<li><span class="muted">${roles[move.kind]}</span><strong>${move.name}</strong><small class="muted">${detail}</small></li>`;
 }
 const libraries=new Map();
+const qrLibrary='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 function library(url) {
   if(!libraries.has(url)) libraries.set(url,new Promise((resolve,reject)=>{
     const script=document.createElement('script');
@@ -458,15 +460,107 @@ function library(url) {
   }));
   return libraries.get(url);
 }
+function qrSvg(code) {
+  const qr=qrcode(0,'M');
+  qr.addData(code);
+  qr.make();
+  return qr.createSvgTag(6,24);
+}
 async function share(m) {
   page('battle',screenHeading('battle','QR対戦コード')+`<div class="card game-panel qr-panel"><h3>${m.name}</h3><p>相手の端末でこのQRコードを読み取ってください。</p>
   <div id="qr" role="img" aria-label="対戦用QRコード">読み込み中…</div><code>${encodeForQR(m)}</code><button class="sub-btn" data-page="scan">相手のコードを読み取る</button></div>`);
   const target=$('qr');
   try {
-    await library('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
-    const qr=qrcode(0,'M');
-    qr.addData(encodeForQR(m)); qr.make(); target.innerHTML=qr.createSvgTag(6,24);
+    await library(qrLibrary);
+    target.innerHTML=qrSvg(encodeForQR(m));
   } catch {target.textContent='QRを表示できません。通信環境を確認するか、下の対戦コードを相手に入力してもらってください。';}
+}
+async function transfer() {
+  const rows=loadCollection();
+  const parts=encodeBookTransfer(rows);
+  const receive='<button class="sub-btn" data-page="scan">共有QRを読み取る</button>';
+  const content=parts.length
+    ? `<p>別の端末で「スキャン」を開き、表示したQRをすべて読み取ってください。</p>
+      <div id="transfer-qr" role="img" aria-label="図鑑共有QRコード">QRを準備中…</div>
+      <div class="transfer-nav"><button class="sub-btn" id="transfer-prev">前へ</button>
+        <p id="transfer-page" role="status"></p><button class="sub-btn" id="transfer-next">次へ</button></div>
+      <details class="transfer-code"><summary>共有コードを表示</summary><label>コードをコピーして受信側の手入力欄へ<textarea id="transfer-code" readonly rows="3"></textarea></label></details>`
+    : '<p>別の端末から図鑑を取り込むには、共有QRを読み取ってください。</p>';
+  page('book',screenHeading('book','図鑑共有')+`
+    <section class="card game-panel qr-panel transfer-panel">
+      <h3>登録済み ${rows.length}体</h3>${content}${receive}
+    </section>`);
+  if(!parts.length) return;
+  const prev=$('transfer-prev'), next=$('transfer-next'), counter=$('transfer-page');
+  const output=$('transfer-qr'), code=$('transfer-code');
+  let index=0, ready=false;
+  function render() {
+    code.value=parts[index];
+    counter.textContent=`${index+1}枚目 ／ 全${parts.length}枚`;
+    prev.disabled=index===0;
+    next.disabled=index===parts.length-1;
+    if(ready) {
+      try { output.innerHTML=qrSvg(parts[index]); }
+      catch { output.textContent='このQRを表示できません。下の共有コードをコピーして取り込めます。'; }
+    }
+  }
+  prev.onclick=()=>{index--;render();};
+  next.onclick=()=>{index++;render();};
+  render();
+  try {
+    await library(qrLibrary);
+    ready=true;
+    render();
+  } catch {
+    output.textContent='QRを表示できません。下の共有コードをコピーして取り込めます。';
+  }
+}
+let incomingBookTransfer;
+function updateBookTransferProgress() {
+  $('transfer-progress').hidden=!incomingBookTransfer;
+  const status=$('transfer-progress-text');
+  const message=incomingBookTransfer
+    ? `図鑑共有 ${incomingBookTransfer.parts.size}枚 ／ 全${incomingBookTransfer.total}枚を受信` : '';
+  if(status.textContent!==message) status.textContent=message;
+}
+function receiveBookPart(code) {
+  let part;
+  try { part=readBookTransferPart(code); }
+  catch(error) { $('scanError').textContent=error.message; return; }
+  const state=incomingBookTransfer ??= {version:part.version,id:part.id,total:part.total,parts:new Map()};
+  if(state.version!==part.version || state.id!==part.id || state.total!==part.total) {
+    $('scanError').textContent='別の図鑑共有を読み取り中です。続きのQRを読み取るか、受信をやり直してください。';
+    return;
+  }
+  if(state.parts.has(part.index) && state.parts.get(part.index)!==part.data) {
+    $('scanError').textContent='同じ番号のQRの内容が異なります。送り側のQRを確認してください。';
+    return;
+  }
+  $('scanError').textContent='';
+  state.parts.set(part.index,part.data);
+  updateBookTransferProgress();
+  if(state.parts.size!==state.total) return;
+  const payload=Array.from({length:state.total},(_,i)=>state.parts.get(i+1)).join('');
+  let jans;
+  try { jans=decodeBookTransfer(state.version,state.id,payload); }
+  catch(error) {
+    incomingBookTransfer=undefined;
+    updateBookTransferProgress();
+    $('scanError').textContent=error.message;
+    return;
+  }
+  let added;
+  try { added=mergeBookTransfer(jans); }
+  catch {
+    $('scanError').textContent='図鑑を保存できません。空き容量や保存設定を確認して、最後のQRを読み取り直してください。';
+    return;
+  }
+  incomingBookTransfer=undefined;
+  page('book',screenHeading('book','図鑑の取り込み完了')+`
+    <div class="card game-panel">
+      <p>新たに ${added}体を追加しました。登録済み ${jans.length-added}体。</p>
+      <button class="primary-btn" data-page="book">図鑑を開く</button>
+    </div>`);
 }
 function optionsFor(monsters,selected) {
   return monsters.map(m=>`<option value="${m.jan}" ${m.jan===selected?'selected':''}>${m.name}（${m.type}・${m.jan}）</option>`).join('');
@@ -476,22 +570,34 @@ function scan() {
   const team=allies();
   page('scan',screenHeading('scan','バーコードを読み取る')+`<div class="scan-layout">
     <section class="card game-panel scan-panel"><div class="camera"><video id="video" playsinline muted></video></div>
-      <p class="muted">商品のバーコードか、相手の対戦QRを枠に合わせてください。</p>
+      <p class="muted">商品のバーコード、対戦QR、図鑑共有QRを枠に合わせてください。</p>
       <button class="primary-btn" id="cameraButton">カメラを起動</button><div role="status" id="cameraStatus"></div>
+      <div class="transfer-progress" id="transfer-progress" hidden>
+        <p id="transfer-progress-text" role="status"></p><button class="sub-btn" id="transfer-reset">受信をやり直す</button>
+      </div>
     </section>
     <div>
-      <form class="card game-panel" id="manual"><h3>コードを手入力</h3><label>JAN（8桁・13桁）または対戦コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
+      <form class="card game-panel" id="manual"><h3>コードを手入力</h3><label>JAN・対戦コード・図鑑共有コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
         <button class="sub-btn">入力したコードを使う</button>
       </form>
       ${team.length?`<div class="card game-panel scan-ally"><label>QR対戦に出す仲間<select id="qrAlly">${optionsFor(team,currentJan)}</select></label></div>`:''}
     </div>
     <p class="message scan-error" id="scanError" role="alert"></p>
   </div>`);
+  updateBookTransferProgress();
+  $('transfer-reset').onclick=()=>{
+    stopCamera();
+    incomingBookTransfer=undefined;
+    updateBookTransferProgress();
+    $('scanError').textContent='';
+    $('cameraButton').focus();
+  };
   $('manual').onsubmit=e=>{e.preventDefault();acceptCode($('code').value);};
   $('cameraButton').onclick=startCamera;
 }
 function acceptCode(raw,format) {
   const code=raw.normalize('NFKC').trim();
+  if(code.startsWith('BBBOOK')) { receiveBookPart(code); return; }
   const opponent=decodeFromQR(code);
   if(opponent) {
     if(!$('qrAlly')) { $('scanError').textContent='QR対戦の前に、商品のJANを読み取って仲間を1体召喚してください。'; return; }
@@ -501,7 +607,7 @@ function acceptCode(raw,format) {
     try {registerMonster(m);}
     catch { $('scanError').textContent='図鑑を保存できません。ブラウザの保存設定と空き容量を確認してください。'; return; }
     detail(m.jan,true);
-  } else $('scanError').textContent='8桁・13桁のJANか、BBMON: で始まる対戦コードを指定してください。';
+  } else $('scanError').textContent='8桁・13桁のJAN、BBMON: で始まる対戦コード、または図鑑共有コードを指定してください。';
 }
 async function startCamera() {
   const video=$('video'),button=$('cameraButton'),status=$('cameraStatus');
@@ -831,7 +937,7 @@ function fight(a,b,mode,run) {
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(btn?.dataset.detail) detail(btn.dataset.detail);
-  if(btn?.dataset.page) ({home,scan,book,battle})[btn.dataset.page]();
+  if(btn?.dataset.page) ({home,scan,book,battle,transfer})[btn.dataset.page]();
 });
 window.addEventListener('pagehide',()=>stopCamera());
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stopCamera();});

@@ -194,6 +194,31 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
 .qr-panel :is(h3,p) { margin-bottom: 0; }
 .qr-panel #qr { width: min(100%, 282px); padding: 10px; border: 1px solid #dce3ef; border-radius: 12px; }
 .qr-panel code { max-width: 100%; padding: 6px 10px; border-radius: 6px; background: #edf2fc; overflow-wrap: anywhere; }
+.transfer-panel #transfer-qr {
+  display: grid;
+  place-items: center;
+  width: min(100%, 420px);
+  min-height: 52px;
+  border: 1px solid #dce3ef;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#transfer-qr svg { display: block; width: 100%; height: auto; }
+.transfer-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.transfer-nav button:disabled { opacity: .5; }
+.transfer-nav p { font-size: .86rem; font-variant-numeric: tabular-nums; }
+.transfer-code { width: min(100%, 420px); color: #435372; }
+.transfer-code label { margin: 6px 0 0; }
+.transfer-code textarea { display: block; resize: vertical; overflow-wrap: anywhere; }
+.transfer-progress:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-top: 10px;
+}
+.transfer-progress p { margin: 0; font-size: .86rem; }
 
 .setup-arena label { margin: 0; }
 .setup-arena select { padding-inline: 6px; }
@@ -305,6 +330,7 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
 }
 .book-summary button:disabled { color: #65728a; }
 .book-summary button:not(:disabled):hover { background: #e5edfb; }
+.book-tools { display: flex; flex-wrap: wrap; gap: 0 4px; }
 .book-empty { padding-block: 24px; text-align: center; }
 .book-empty p { margin: 0; }
 
