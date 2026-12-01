@@ -84,10 +84,25 @@ function recolorSprite(pixels, hue, saturation, lightness) {
   }
 }
 
+function invertSpriteHue(pixels) {
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (!pixels[i + 3]) continue;
+    const r = pixels[i];
+    const g = pixels[i + 1];
+    const b = pixels[i + 2];
+    // Reflect RGB around HSL lightness to rotate hue 180° without changing saturation.
+    const sum = Math.max(r, g, b) + Math.min(r, g, b);
+    pixels[i] = sum - r;
+    pixels[i + 1] = sum - g;
+    pixels[i + 2] = sum - b;
+  }
+}
+
 function monsterSprite(monster) {
   const path = monsterAssetPath(speciesFor(monster));
-  const {hue, saturation, lightness, original} = paletteFor(monster);
-  const color = original ? '' : ` data-palette="${hue},${saturation},${lightness}"`;
+  const {hue, saturation, lightness, original, opposite} = paletteFor(monster);
+  const palette = opposite ? 'opposite' : `${hue},${saturation},${lightness}`;
+  const color = original ? '' : ` data-palette="${palette}"`;
   const stars = { normal: '', rare: '✦', super: '✦✦', ultra: '✦✦✦', legend: '♛' };
   const badge = stars[monster.rarity];
   return `<span class="monster-art" aria-hidden="true"><img width="64" height="64" alt="" src="${path}"${color}>${badge ? `<span class="sprite-rank">${badge}</span>` : ''}</span>`;
@@ -149,7 +164,8 @@ function loadMonsterSprite(img) {
   const colored = spriteCache(coloredSprites, key, async () => {
     const source = await loadSpritePixels(path);
     const pixels = source.data.slice();
-    recolorSprite(pixels, ...palette.split(',').map(Number));
+    if (palette === 'opposite') invertSpriteHue(pixels);
+    else recolorSprite(pixels, ...palette.split(',').map(Number));
     return new ImageData(pixels, source.width, source.height);
   });
   if (coloredSprites.size > maxColoredSprites) {

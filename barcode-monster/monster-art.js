@@ -151,6 +151,15 @@ const monsterGroups = [
     ["rubber-duck-toy", "アヒルバス", "ゴムのアヒル"],
     ["kite", "カイトール", "凧"],
     ["spinning-top", "トッピル", "こま"]
+  ] },
+  { category: "菓子族", species: [
+    ["pudding", "プリドン", "プリン"],
+    ["konpeito", "コンペイトロン", "金平糖"],
+    ["macaron", "マカロンガ", "マカロン"],
+    ["cotton-candy", "ワタグモン", "わたあめ"],
+    ["chocolate-bar", "チョコバルト", "板チョコ"],
+    ["swirl-candy", "クルリペロ", "渦巻きキャンディ"],
+    ["doughnut", "ドナグル", "ドーナツ"]
   ] }
 ];
 
@@ -161,14 +170,17 @@ const speciesByGroup = monsterGroups.map(({category,species}) =>
 function monsterAssetPath({category, id}) {
   return `./assets/${encodeURIComponent(category)}/${id}.png`;
 }
-// Keep the original 85 entries in their previous order for existing summon releases.
+// Keep the first 119 entries in their previous order for existing summon releases.
+const originalSpeciesGroups = speciesByGroup.slice(0, 17);
 const monsterSpecies = [
-  ...speciesByGroup.flatMap(species=>species.slice(0,5)),
-  ...speciesByGroup.flatMap(species=>species.slice(5))
+  ...originalSpeciesGroups.flatMap(species=>species.slice(0,5)),
+  ...originalSpeciesGroups.flatMap(species=>species.slice(5)),
+  ...speciesByGroup.slice(17).flat()
 ];
 
 // Check newer groups first so other JANs retain their previous species.
 const speciesReleases = [
+  ['sweets-species-v1:',119,126],
   ['major-species-v1:',85,119],
   ['additional-species-v1:',60,85],
   ['fruit-species-v1:',55,60],
@@ -209,7 +221,7 @@ const attributePalettes = {
   ],
   無: [
     ['銀灰色','銀砂',216,13,61], ['亜麻色','亜麻',36,30,69],
-    ['象牙色','象牙',48,23,83], ['オリジン']
+    ['反極色','反極','opposite'], ['オリジン']
   ]
 };
 function paletteFor(monster) {
@@ -217,7 +229,7 @@ function paletteFor(monster) {
   const roll = mulberry32(hashSeed('palette-v2:' + monster.jan));
   const index = Math.floor(roll() * palettes.length);
   const [label, epithet, hue, saturation, lightness] = palettes[index];
-  return {label, epithet, hue, saturation, lightness, original: hue === undefined};
+  return {label, epithet, hue, saturation, lightness, original: hue === undefined, opposite: hue === 'opposite'};
 }
 
 // Translate species and category title keys saved before the motif IDs changed.

@@ -132,7 +132,14 @@ const speciesMoves = {
   'accordion': [['鍵盤おとし','無','balanced'], ['低音ハンマー','無','heavy'], ['三連和音','光','reliable']],
   'music-box': [['金管ファンファーレ','光','heavy'], ['ラッパ風圧','無','balanced'], ['高音ならし','無','reliable']],
   'kite': [['ぬいぐるみ抱え込み','無','balanced'], ['わた反動','無','heavy'], ['ボタンはじき','光','reliable']],
-  'spinning-top': [['こま回転うち','無','reliable'], ['軸先つき','無','heavy'], ['連続スピン','無','balanced']]
+  'spinning-top': [['こま回転うち','無','reliable'], ['軸先つき','無','heavy'], ['連続スピン','無','balanced']],
+  'pudding': [['ぷるぷる体当たり','無','reliable'], ['カラメルしぶき','水','balanced'], ['焦がしカラメル砲','火','heavy']],
+  'konpeito': [['星砂はじき','光','reliable'], ['金平糖スパイク','無','balanced'], ['砂糖星落とし','光','heavy']],
+  'macaron': [['さくさくはさみ','無','reliable'], ['クリーム弾','水','balanced'], ['二枚貝プレス','無','heavy']],
+  'cotton-candy': [['わた雲はたき','無','reliable'], ['砂糖糸むち','無','balanced'], ['わた雲雪崩','無','heavy']],
+  'chocolate-bar': [['ひとかけ弾','無','reliable'], ['板チョコ盾打ち','無','balanced'], ['ビター粉砕','闇','heavy']],
+  'swirl-candy': [['ペロ棒突き','無','reliable'], ['渦巻き反射','光','balanced'], ['飴盾スピン','無','heavy']],
+  'doughnut': [['砂糖粒弾','無','reliable'], ['リング突進','無','balanced'], ['黒糖ホイール','闇','heavy']]
 };
 const elementMoves = {
   火: [['火柱','balanced'], ['火花弾','reliable'], ['灼熱の息吹','heavy']],
