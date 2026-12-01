@@ -140,7 +140,7 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
 }
 .home-copy .primary-btn svg { flex: none; width: 20px; }
 .home-hero .hero-art { height: clamp(94px, 27vw, 183px); padding: 0; }
-.home-hero .hero-art svg { filter: drop-shadow(0 0 14px #b3c9ff80); }
+.home-hero .hero-art > .monster-art { filter: drop-shadow(0 0 14px #b3c9ff80); }
 .home-links .tile {
   display: grid;
   align-content: start;
@@ -163,8 +163,12 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
   font-weight: 700;
 }
 .home-title svg { flex: none; width: 20px; height: 20px; }
-.title-setting label { margin-bottom: 6px; font-size: .9rem; font-weight: 700; }
-.title-setting select { width: 100%; max-width: 22rem; }
+.title-setting label,.achievement-filter label { margin-bottom: 6px; font-size: .9rem; font-weight: 700; }
+.title-setting select,.achievement-filter select { width: 100%; max-width: 22rem; }
+#achievement-summary { margin: 8px 0 0; }
+.achievement-group summary { cursor: pointer; }
+.achievement-group summary .muted { margin-inline-start: .35rem; }
+.achievement-group .achievement-list { margin-top: 12px; }
 #title-error { margin: 6px 0 0; color: #a22b2b; }
 #title-error:empty { margin: 0; }
 .achievement-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -268,7 +272,7 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
   margin: 0;
   border-radius: 8px;
 }
-.setup-preview .monster-art { width: min(96%, 144px); max-height: clamp(94px, 19vw, 132px); }
+.setup-preview .monster-art { width: min(96%, clamp(94px, 19vw, 132px)); }
 .setup-preview strong { font-size: clamp(.8rem, 3vw, 1rem); line-height: 1.35; }
 .setup-preview .book-badges { justify-content: center; }
 .setup-question {
@@ -302,8 +306,23 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
   background: linear-gradient(var(--type-wash, #e8edf7), #fff 72%);
 }
 .battle-arena .fighter-label { font-size: .73rem; font-weight: 750; }
-.battle-arena .battle-portrait { min-height: 90px; display: grid; align-items: center; }
-.battle-arena .battle-portrait .monster-art { max-height: 130px; }
+.battle-arena .duel-fighter[data-side="ally"] .monster-art > :is(img, canvas) { transform: scaleX(-1); }
+.battle-portrait {
+  --stage-gutter: 2.25rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 90px;
+  padding-block: 12px;
+  padding-inline-start: var(--stage-gutter);
+}
+.duel-fighter[data-side="rival"] .battle-portrait {
+  padding-inline: 0 var(--stage-gutter);
+}
+.battle-portrait > .monster-art {
+  width: min(100%, 130px);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
 .battle-arena .book-type { align-self: center; }
 .battle-log #log {
   padding: 0 10px;
@@ -418,7 +437,7 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
   box-shadow: 0 0 0 10px #ffffff38;
   content: "";
 }
-.book-entry .book-art svg { display: block; width: min(82%, 128px); max-height: 102px; }
+.book-entry .book-art > .monster-art { display: block; width: min(82%, 128px); max-height: 102px; }
 .book-card-body { display: grid; align-content: start; gap: 5px; padding: 10px 10px 9px; }
 .book-card-body strong { font-size: clamp(.86rem, 2.8vw, 1.03rem); line-height: 1.35; }
 .book-badges { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -461,3 +480,7 @@ nav .nav-inner button[aria-current=page] { background: #e8efff; color: #204bb0; 
 @media (hover: hover) {
   .entry.book-entry:hover,.home-links .tile:hover { border-color: #829cce; box-shadow: 0 6px 18px #28437623; }
 }
+
+.monster-art { position: relative; display: inline-grid; place-items: center; aspect-ratio: 1; }
+.monster-art > :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.sprite-rank { position: absolute; inset: 2% 3% auto auto; color: #ffe8a2; text-shadow: 0 1px 2px #56411c, 0 0 3px #56411c; font-size: .75rem; line-height: 1; }
