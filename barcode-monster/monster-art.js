@@ -229,6 +229,72 @@ const monsterGroups = [
     ["torii-gate", "トリイガン", "鳥居"],
     ["gazebo", "アズマロン", "あずまや"],
     ["dam", "ダムモルド", "ダム"]
+  ] },
+  { category: "工芸族", species: [
+    ["kokeshi", "コケシコロン", "こけし"],
+    ["onigawara", "オニガワル", "鬼瓦"],
+    ["origami", "オリパタ", "折り紙"],
+    ["marquetry", "ヨセギグラード", "寄木細工"],
+    ["kiriko", "キリコグラス", "江戸切子"],
+    ["kumiko", "クミコモリ", "組子細工"],
+    ["cloisonne", "シッポウカロン", "七宝焼"],
+    ["mizuhiki", "ミズヒキラリ", "水引"],
+    ["lacquerware", "ウルシワン", "漆器"]
+  ] },
+  { category: "天体族", species: [
+    ["saturn", "ワッカルン", "土星"],
+    ["crescent-moon", "ツキノビィ", "三日月"],
+    ["comet", "ホウキラッシュ", "彗星"],
+    ["meteorite", "メテオガルム", "隕石"],
+    ["nebula", "ネビュレース", "星雲"],
+    ["solar-eclipse", "ニッショウジン", "日食"],
+    ["black-hole", "コクエンクロウ", "ブラックホール"],
+    ["binary-star", "ソウセイピカ", "二重星"],
+    ["spiral-galaxy", "ギンガトロン", "渦巻銀河"]
+  ] },
+  { category: "料理族", species: [
+    ["onigiri", "ムスビコ", "おむすび"],
+    ["gyoza", "ギョウザン", "焼き餃子"],
+    ["omurice", "オムラリン", "オムライス"],
+    ["fried-shrimp", "エビカリオ", "エビフライ"],
+    ["bibimbap", "イシビビグラン", "石焼ビビンバ"],
+    ["napolitan", "ナポリツイスト", "ナポリタン"],
+    ["yudofu", "ユドフワン", "湯豆腐"],
+    ["cabbage-roll", "ロルキャベラ", "ロールキャベツ"],
+    ["gunkan-maki", "グンカンパク", "軍艦巻き"]
+  ] },
+  { category: "地形族", species: [
+    ["sand-dune", "サキュモフ", "砂丘"],
+    ["volcano", "カザングラン", "火山"],
+    ["glacier", "ヒョウガルフ", "氷河"],
+    ["stalactite-cave", "ショウニュード", "鍾乳洞"],
+    ["waterfall", "タキガルル", "滝"],
+    ["canyon", "キョウコクラム", "峡谷"],
+    ["tidal-flat", "ヒガタプク", "干潟"],
+    ["geyser", "カンケツポン", "間欠泉"],
+    ["atoll", "カンショウロン", "環礁"]
+  ] },
+  { category: "人族", species: [
+    ["mail-carrier", "ポスピョン", "郵便配達員"],
+    ["chef", "シェフクル", "料理人"],
+    ["doctor", "メディクル", "医師"],
+    ["firefighter", "ケスホース", "消防士"],
+    ["police-officer", "パトバン", "警察官"],
+    ["carpenter", "カンナガン", "大工"],
+    ["farmer", "タネマキオ", "農家"],
+    ["teacher", "チョークル", "先生"],
+    ["astronaut", "ホシメット", "宇宙飛行士"]
+  ] },
+  { category: "神話族", species: [
+    ["phoenix", "フェニヴァ", "フェニックス"],
+    ["pegasus", "ペガルン", "ペガサス"],
+    ["cerberus", "ケルガルド", "ケルベロス"],
+    ["minotaur", "ミノグラン", "ミノタウロス"],
+    ["medusa", "メドゥリア", "メドゥーサ"],
+    ["sphinx", "スフィンザル", "スフィンクス"],
+    ["nine-tailed-fox", "キュウコロン", "九尾の狐"],
+    ["cyclops", "キュクロック", "キュクロプス"],
+    ["qilin", "キリノエン", "麒麟"]
   ] }
 ];
 
@@ -239,17 +305,21 @@ const speciesByGroup = monsterGroups.map(({category,species}) =>
 function monsterAssetPath({category, id}) {
   return `./assets/${encodeURIComponent(category)}/${id}.png`;
 }
-// Keep the first 147 entries in their previous order for existing summon releases.
-const originalSpeciesGroups = speciesByGroup.slice(0, 17);
+// Keep the previous release indexes when appending new groups.
+const previouslyReleasedGroups = speciesByGroup.slice(0, 21);
+const originalSpeciesGroups = previouslyReleasedGroups.slice(0, 17);
 const monsterSpecies = [
   ...originalSpeciesGroups.flatMap(species=>species.slice(0,5)),
   ...originalSpeciesGroups.flatMap(species=>species.slice(5,7)),
-  ...speciesByGroup.slice(17).flatMap(species=>species.slice(0,7)),
-  ...speciesByGroup.flatMap(species=>species.slice(7))
+  ...previouslyReleasedGroups.slice(17).flatMap(species=>species.slice(0,7)),
+  ...previouslyReleasedGroups.flatMap(species=>species.slice(7)),
+  ...speciesByGroup.slice(21).flat()
 ];
 
 // Check newer groups first so other JANs retain their previous species.
 const speciesReleases = [
+  ['human-myth-species-v1:',225,243],
+  ['craft-space-cuisine-terrain-species-v1:',189,225],
   ['category-expansion-species-v1:',147,189],
   ['vehicle-weather-building-species-v1:',126,147],
   ['sweets-species-v1:',119,126],

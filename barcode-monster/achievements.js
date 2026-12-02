@@ -26,7 +26,7 @@ const ACHIEVEMENTS = [
     n => `牧場${n}体登録`, n => `異なるJANのモンスターを牧場に${n}体登録する`),
   ...milestones('collection', 'summoned', [10, 50, 100, 250, 500], '体',
     n => `累計${n}体召喚`, n => `異なるJANでモンスターを${n}体召喚する`),
-  ...milestones('collection', 'speciesKinds', [10, 30, 60, 100, 119, 126, 147, monsterSpecies.length], '種',
+  ...milestones('collection', 'speciesKinds', [10, 30, 60, 100, 119, 126, 147, 189, 225, monsterSpecies.length], '種',
     n => `図鑑${n}種発見`, n => `図鑑で${n}種類のモンスターを発見する`),
   ...speciesByGroup.flatMap(group => {
     const { category } = group[0];
