@@ -98,14 +98,17 @@ function invertSpriteHue(pixels) {
   }
 }
 
+function monsterSpriteImage(species, palette, lazy = false) {
+  const color = palette && !palette.original
+    ? ` data-palette="${palette.opposite ? 'opposite' : [palette.hue, palette.saturation, palette.lightness].join(',')}"`
+    : '';
+  return `<img width="64" height="64" alt="" src="${monsterAssetPath(species)}"${color}${lazy ? ' loading="lazy"' : ''}>`;
+}
+
 function monsterSprite(monster) {
-  const path = monsterAssetPath(speciesFor(monster));
-  const {hue, saturation, lightness, original, opposite} = paletteFor(monster);
-  const palette = opposite ? 'opposite' : `${hue},${saturation},${lightness}`;
-  const color = original ? '' : ` data-palette="${palette}"`;
   const stars = { normal: '', rare: '✦', super: '✦✦', ultra: '✦✦✦', legend: '♛' };
   const badge = stars[monster.rarity];
-  return `<span class="monster-art" aria-hidden="true"><img width="64" height="64" alt="" src="${path}"${color}>${badge ? `<span class="sprite-rank">${badge}</span>` : ''}</span>`;
+  return `<span class="monster-art" aria-hidden="true">${monsterSpriteImage(speciesFor(monster), paletteFor(monster))}${badge ? `<span class="sprite-rank">${badge}</span>` : ''}</span>`;
 }
 
 async function loadPackedSprite(path) {

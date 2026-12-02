@@ -6,7 +6,9 @@ const monsterGroups = [
     ["gorilla", "ゴリガード", "ゴリラ"],
     ["kangaroo", "カンガルーク", "カンガルー"],
     ["polar-bear", "ポラシェル", "ホッキョクグマ"],
-    ["hedgehog", "ハリグリ", "ハリネズミ"]
+    ["hedgehog", "ハリグリ", "ハリネズミ"],
+    ["quokka", "クオッコ", "クオッカ"],
+    ["rhinoceros", "サイガン", "サイ"]
   ] },
   { category: "虫", species: [
     ["ladybug", "テントリカ", "テントウムシ"],
@@ -15,7 +17,9 @@ const monsterGroups = [
     ["grasshopper", "ゲコリッパ", "バッタ"],
     ["firefly", "ホタルーメ", "ホタル"],
     ["spider", "アラクネム", "クモ"],
-    ["scorpion", "サソリオ", "サソリ"]
+    ["scorpion", "サソリオ", "サソリ"],
+    ["silkworm", "カイコロ", "カイコ"],
+    ["mantis", "カマギリオ", "カマキリ"]
   ] },
   { category: "植物", species: [
     ["lily", "リリベル", "ユリ"],
@@ -24,7 +28,9 @@ const monsterGroups = [
     ["cherry-blossom", "サクラン", "桜"],
     ["orchid", "ランプラン", "蘭"],
     ["baobab", "バウバオ", "バオバブ"],
-    ["dandelion", "キョダンデ", "タンポポ"]
+    ["dandelion", "キョダンデ", "タンポポ"],
+    ["sensitive-plant", "ペコジギ", "オジギソウ"],
+    ["venus-flytrap", "ハエトリガル", "ハエトリグサ"]
   ] },
   { category: "鉱物", species: [
     ["ruby", "ルビクロー", "ルビー"],
@@ -33,7 +39,9 @@ const monsterGroups = [
     ["magnetite", "マグネイル", "磁鉄鉱"],
     ["coral-stone", "コーラルム", "サンゴ石"],
     ["obsidian", "セキルガ", "黒曜石"],
-    ["moonstone", "ムーンジェム", "月長石"]
+    ["moonstone", "ムーンジェム", "月長石"],
+    ["opal", "オパルル", "オパール"],
+    ["pyrite", "キテッキョ", "黄鉄鉱"]
   ] },
   { category: "道具", species: [
     ["lantern", "ランタンコ", "ランタン"],
@@ -42,7 +50,9 @@ const monsterGroups = [
     ["teapot", "ポットモ", "ティーポット"],
     ["hammer", "ハンマオ", "ハンマー"],
     ["paintbrush", "フデゴン", "絵筆"],
-    ["coin-purse", "ガマロック", "がまぐち財布"]
+    ["coin-purse", "ガマロック", "がまぐち財布"],
+    ["watering-can", "ジョロッピ", "じょうろ"],
+    ["anchor", "イカリガルド", "錨"]
   ] },
   { category: "精霊", species: [
     ["fire-spirit", "フレイラ", "炎の精"],
@@ -51,7 +61,9 @@ const monsterGroups = [
     ["gnome", "ノームル", "小人"],
     ["wind-spirit", "ゼフィロン", "風の精"],
     ["star-spirit", "ホシルナ", "星の精"],
-    ["magic-circle-spirit", "ルーンラム", "魔法陣の精"]
+    ["magic-circle-spirit", "ルーンラム", "魔法陣の精"],
+    ["dappled-light", "コモレビィ", "木漏れ日の精"],
+    ["echo-spirit", "ザンキョウガ", "残響の精"]
   ] },
   { category: "ドラゴン族", species: [
     ["western-dragon", "グラヴォーン", "西洋竜"],
@@ -60,7 +72,9 @@ const monsterGroups = [
     ["hydra", "ヒュドラクト", "ヒュドラ"],
     ["wyvern", "ワイヴェル", "ワイバーン"],
     ["earth-dragon", "コモドラ", "地竜"],
-    ["sea-dragon", "シードラク", "海竜"]
+    ["sea-dragon", "シードラク", "海竜"],
+    ["feather-dragon", "ハネピヨル", "羽毛竜"],
+    ["mirror-dragon", "キョウリュエル", "鏡面竜"]
   ] },
   { category: "ゾンビ族", species: [
     ["zombie", "ゾンビット", "ゾンビ"],
@@ -69,7 +83,9 @@ const monsterGroups = [
     ["frankenstein-monster", "フランケル", "人造人間"],
     ["vampire", "ヴァンピコ", "吸血鬼"],
     ["ghoul", "グールン", "グール"],
-    ["cursed-scarecrow", "カカシード", "呪いの案山子"]
+    ["cursed-scarecrow", "カカシード", "呪いの案山子"],
+    ["zombie-rabbit", "ゾンピョン", "ゾンビウサギ"],
+    ["frozen-undead", "ヒョウボウジャ", "氷漬けの亡者"]
   ] },
   { category: "魚族", species: [
     ["shark", "サメギア", "サメ"],
@@ -78,7 +94,9 @@ const monsterGroups = [
     ["goldfish", "キントトラ", "キンギョ"],
     ["koi", "コイリュウ", "錦鯉"],
     ["hammerhead-shark", "ハンマーヘド", "シュモクザメ"],
-    ["seahorse", "タツノキュウ", "タツノオトシゴ"]
+    ["seahorse", "タツノキュウ", "タツノオトシゴ"],
+    ["flying-fish", "トビフィン", "トビウオ"],
+    ["moray-eel", "ウツボルグ", "ウツボ"]
   ] },
   { category: "鳥族", species: [
     ["eagle", "ワシオン", "ワシ"],
@@ -87,7 +105,9 @@ const monsterGroups = [
     ["parrot", "パロピピ", "オウム"],
     ["hummingbird", "ハミングル", "ハチドリ"],
     ["swallow", "ツバメイル", "ツバメ"],
-    ["kiwi-bird", "キーウィル", "キーウィ"]
+    ["kiwi-bird", "キーウィル", "キーウィ"],
+    ["penguin-chick", "ペンモフ", "コウテイペンギンのひな"],
+    ["cassowary", "カソウザン", "ヒクイドリ"]
   ] },
   { category: "幽霊族", species: [
     ["white-ghost", "ウラメロ", "白い幽霊"],
@@ -96,7 +116,9 @@ const monsterGroups = [
     ["nightmare", "ノクタベッド", "悪夢"],
     ["haunted-armor", "シュラバン", "呪いの鎧"],
     ["grim-reaper", "レイスベル", "死神"],
-    ["ghost-cat", "オンネコ", "化け猫"]
+    ["ghost-cat", "オンネコ", "化け猫"],
+    ["umbrella-ghost", "カサぴょん", "傘おばけ"],
+    ["banshee", "バンシェイド", "バンシー"]
   ] },
   { category: "果物族", species: [
     ["peach", "ピチリーナ", "桃"],
@@ -105,7 +127,9 @@ const monsterGroups = [
     ["kiwifruit", "キウロン", "キウイフルーツ"],
     ["dragon-fruit", "ドラゴフル", "ドラゴンフルーツ"],
     ["mango", "マンゴロ", "マンゴー"],
-    ["lemon", "レモリオ", "レモン"]
+    ["lemon", "レモリオ", "レモン"],
+    ["lychee", "ライチピュル", "ライチ"],
+    ["pomegranate", "ザクロガイスト", "ザクロ"]
   ] },
   { category: "爬虫族", species: [
     ["sea-turtle", "カメグリム", "ウミガメ"],
@@ -114,7 +138,9 @@ const monsterGroups = [
     ["chameleon", "カメレオル", "カメレオン"],
     ["gecko", "ヤモリップ", "ヤモリ"],
     ["cobra", "コブラージ", "コブラ"],
-    ["iguana", "イグニグア", "イグアナ"]
+    ["iguana", "イグニグア", "イグアナ"],
+    ["worm-lizard", "ホルミミ", "ミミズトカゲ"],
+    ["frilled-lizard", "エリマギオン", "エリマキトカゲ"]
   ] },
   { category: "深海族", species: [
     ["flapjack-octopus", "メンダルカ", "メンダコ"],
@@ -123,7 +149,9 @@ const monsterGroups = [
     ["anglerfish", "アンコランプ", "チョウチンアンコウ"],
     ["nautilus", "オウムシェル", "オウムガイ"],
     ["giant-isopod", "グソクガード", "グソクムシ"],
-    ["oarfish", "リュウグレイ", "リュウグウノツカイ"]
+    ["oarfish", "リュウグレイ", "リュウグウノツカイ"],
+    ["sea-pig", "ブヒナマコ", "センジュナマコ"],
+    ["fangtooth", "キバキンメ", "オニキンメ"]
   ] },
   { category: "菌類族", species: [
     ["button-mushroom", "マッシュール", "マッシュルーム"],
@@ -132,7 +160,9 @@ const monsterGroups = [
     ["matsutake", "マツタケン", "マツタケ"],
     ["truffle", "トリフラ", "トリュフ"],
     ["nameko", "ナメコロン", "ナメコ"],
-    ["morel", "モリルソル", "アミガサタケ"]
+    ["morel", "モリルソル", "アミガサタケ"],
+    ["wood-ear", "キクラミミ", "キクラゲ"],
+    ["fly-agaric", "テングヴァル", "ベニテングタケ"]
   ] },
   { category: "楽器族", species: [
     ["electric-guitar", "ギタリオ", "エレキギター"],
@@ -141,7 +171,9 @@ const monsterGroups = [
     ["drum", "タムドン", "ドラム"],
     ["saxophone", "サクソル", "サックス"],
     ["accordion", "アコルン", "アコーディオン"],
-    ["music-box", "オルゴロン", "オルゴール"]
+    ["music-box", "オルゴロン", "オルゴール"],
+    ["ocarina", "オカリコ", "オカリナ"],
+    ["pipe-organ", "パイプグラン", "パイプオルガン"]
   ] },
   { category: "おもちゃ族", species: [
     ["tin-robot", "ロボピン", "ブリキのロボット"],
@@ -150,7 +182,9 @@ const monsterGroups = [
     ["building-blocks", "イタダッコ", "積み木"],
     ["rubber-duck-toy", "アヒルバス", "ゴムのアヒル"],
     ["kite", "カイトール", "凧"],
-    ["spinning-top", "トッピル", "こま"]
+    ["spinning-top", "トッピル", "こま"],
+    ["jack-in-the-box", "トビバッコ", "びっくり箱"],
+    ["kaleidoscope", "マングラズ", "万華鏡"]
   ] },
   { category: "菓子族", species: [
     ["pudding", "プリドン", "プリン"],
@@ -159,7 +193,42 @@ const monsterGroups = [
     ["cotton-candy", "ワタグモン", "わたあめ"],
     ["chocolate-bar", "チョコバルト", "板チョコ"],
     ["swirl-candy", "クルリペロ", "渦巻きキャンディ"],
-    ["doughnut", "ドナグル", "ドーナツ"]
+    ["doughnut", "ドナグル", "ドーナツ"],
+    ["taiyaki", "タイパク", "たい焼き"],
+    ["croquembouche", "シューグラード", "クロカンブッシュ"]
+  ] },
+  { category: "乗り物族", species: [
+    ["bicycle", "ペダリン", "自転車"],
+    ["steam-locomotive", "ポッポグ", "蒸気機関車"],
+    ["helicopter", "ヘリクル", "ヘリコプター"],
+    ["sailboat", "セイルン", "帆船"],
+    ["submarine", "モグマリン", "潜水艇"],
+    ["cable-car", "ロプラン", "ロープウェイ"],
+    ["rocket", "ロケドン", "ロケット"],
+    ["hot-air-balloon", "フトバルン", "熱気球"],
+    ["snow-groomer", "セツキャタル", "雪上車"]
+  ] },
+  { category: "気象族", species: [
+    ["thundercloud", "ゴロモク", "雷雲"],
+    ["tornado", "マキルン", "竜巻"],
+    ["rainbow", "ニジリオ", "虹"],
+    ["snowflake", "ユキラル", "雪の結晶"],
+    ["hailstone", "ヒョウコロ", "ひょう"],
+    ["sundog", "ヒカリオ", "幻日"],
+    ["sunshower", "ハレポツ", "天気雨"],
+    ["dew", "ツユコロ", "朝露"],
+    ["sandstorm", "スナグラド", "砂嵐"]
+  ] },
+  { category: "建造物族", species: [
+    ["lighthouse", "トウダロン", "灯台"],
+    ["windmill", "フウシャル", "風車小屋"],
+    ["drawbridge", "ハネバシン", "跳ね橋"],
+    ["castle", "シロガルド", "城"],
+    ["greenhouse", "オンシェル", "温室"],
+    ["observatory", "ホシノゾル", "天文台"],
+    ["torii-gate", "トリイガン", "鳥居"],
+    ["gazebo", "アズマロン", "あずまや"],
+    ["dam", "ダムモルド", "ダム"]
   ] }
 ];
 
@@ -170,16 +239,19 @@ const speciesByGroup = monsterGroups.map(({category,species}) =>
 function monsterAssetPath({category, id}) {
   return `./assets/${encodeURIComponent(category)}/${id}.png`;
 }
-// Keep the first 119 entries in their previous order for existing summon releases.
+// Keep the first 147 entries in their previous order for existing summon releases.
 const originalSpeciesGroups = speciesByGroup.slice(0, 17);
 const monsterSpecies = [
   ...originalSpeciesGroups.flatMap(species=>species.slice(0,5)),
-  ...originalSpeciesGroups.flatMap(species=>species.slice(5)),
-  ...speciesByGroup.slice(17).flat()
+  ...originalSpeciesGroups.flatMap(species=>species.slice(5,7)),
+  ...speciesByGroup.slice(17).flatMap(species=>species.slice(0,7)),
+  ...speciesByGroup.flatMap(species=>species.slice(7))
 ];
 
 // Check newer groups first so other JANs retain their previous species.
 const speciesReleases = [
+  ['category-expansion-species-v1:',147,189],
+  ['vehicle-weather-building-species-v1:',126,147],
   ['sweets-species-v1:',119,126],
   ['major-species-v1:',85,119],
   ['additional-species-v1:',60,85],
@@ -229,7 +301,7 @@ function paletteFor(monster) {
   const roll = mulberry32(hashSeed('palette-v2:' + monster.jan));
   const index = Math.floor(roll() * palettes.length);
   const [label, epithet, hue, saturation, lightness] = palettes[index];
-  return {label, epithet, hue, saturation, lightness, original: hue === undefined, opposite: hue === 'opposite'};
+  return {label, epithet, hue, saturation, lightness, index, original: hue === undefined, opposite: hue === 'opposite'};
 }
 
 // Translate species and category title keys saved before the motif IDs changed.

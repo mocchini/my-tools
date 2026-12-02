@@ -261,7 +261,7 @@ function decodeFromQR(text) {
   return m ? generateMonster(m[1]) : null;
 }
 
-// ---------- 図鑑・実績（localStorage） ----------
+// ---------- 牧場・実績（localStorage） ----------
 const LEGACY_COLLECTION_KEY = 'barcode-monster-collection-v1';
 const PLAYER_RECORDS_KEY = 'barcode-monster-player-records-v2';
 
@@ -346,7 +346,7 @@ function recordResult(jan, won, { streak, opponentJan } = {}) {
   return { bestStreak: ally.bestStreak ?? 0, earnedTitles: newlyEarnedTitles(previous, records, sections) };
 }
 
-// ---------- 図鑑のQR転送 ----------
+// ---------- 牧場のQR転送 ----------
 const BOOK_QR_PREFIX = 'BBBOOK2:';
 const BOOK_QR_CHUNK_SIZE = 480;
 function bookTransferId(payload) {
@@ -361,10 +361,10 @@ function encodeBookTransfer(rows) {
 }
 function readBookTransferPart(code) {
   const match = /^BBBOOK([12]):([a-f0-9]{8}):([1-9]\d{0,4})\/([1-9]\d{0,4}):([0-9,;]+)$/.exec(code);
-  if (!match) throw new Error('図鑑の共有コードを確認してください。');
+  if (!match) throw new Error('牧場の共有コードを確認してください。');
   const [, version, id, index, total, data] = match;
   if (+index > +total || data.length > BOOK_QR_CHUNK_SIZE || (+index < +total && data.length !== BOOK_QR_CHUNK_SIZE)) {
-    throw new Error('図鑑の共有コードを確認してください。');
+    throw new Error('牧場の共有コードを確認してください。');
   }
   return {version, id, index: +index, total: +total, data};
 }
@@ -375,7 +375,7 @@ function decodeBookTransfer(version, id, payload) {
   const seen = new Set();
   return payload.split(';').map(entry => {
     const match = entryPattern.exec(entry);
-    if (!match || seen.has(match[1])) throw new Error('図鑑データの形式が正しくありません。');
+    if (!match || seen.has(match[1])) throw new Error('牧場データの形式が正しくありません。');
     seen.add(match[1]);
     return match[1];
   });

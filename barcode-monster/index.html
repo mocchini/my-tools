@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1F2A44">
 <title>バーコードモンスター</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png?v=2">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="./styles.css">
 <style>
 body { line-height:1.55 }
@@ -21,9 +21,6 @@ button { cursor:pointer; font:inherit } button:disabled { cursor:default }
 :focus-visible { outline:3px solid #568bff; outline-offset:3px }
 .card { padding:18px; margin-bottom:14px }
 .portrait { overflow:hidden; position:relative; border:1px solid #cfdef4 }
-.hero-art { display:flex; justify-content:center; align-items:flex-end; padding:12px 4% 0; height:clamp(132px,28vw,182px) }
-.hero-art > .monster-art { width:29%; height:78% }
-.hero-art > .monster-art:nth-child(2) { width:39%; height:100% }
 .primary-btn { width:100%; min-height:46px }
 .actions,.tiles,.entries,.stats,.duel { display:grid; gap:10px }
 .tiles,.entries,.duel { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -231,6 +228,7 @@ dt { font-size:.8rem } dd { margin:0; font-weight:bold }
 <script src="./monster-art.js"></script>
 <script src="./monster-sprites.js"></script>
 <script src="./monster-moves.js"></script>
+<script src="./monster-guide.js"></script>
 <script src="./achievements.js"></script>
 <script>
 'use strict';
@@ -240,6 +238,7 @@ const icons = {
   home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>',
   scan:'<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 8v8m4-8v8m3-8v8m3-8v8"/>',
   book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/>',
+  ranch:'<path d="m3 10 9-7 9 7v10H3zm5 10v-7h8v7m-8-7 8 7m0-7-8 7"/>',
   battle:'<path d="m3 3 5 1 11 13-2 2L4 8zM15 20l5-5m-2 3 3 3M3 21l3-3m-2-3 5 5m5-12 3-4 4-1-1 5-4 4M6 17l4-5"/>',
   achievements:'<path d="M8 3h8v6a4 4 0 0 1-8 0zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-5 2h10m-8 0v-2h6v2"/>'
 };
@@ -250,7 +249,7 @@ function screenHeading(key,title,extra='') {
   return `<div class="screen-heading"><span class="screen-emblem">${icon(key)}</span><div><h2>${title}</h2>${extra}</div></div>`;
 }
 const summonMonster = jan => withLearnedMoves(generateMonster(jan));
-const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['battle','バトル'],['achievements','実績']];
+const links=[['home','ホーム'],['scan','スキャン'],['book','図鑑'],['ranch','牧場'],['battle','バトル'],['achievements','実績']];
 const menu=document.querySelector('#menu');
 menu.innerHTML=links.map(([key,label])=>`<button data-page="${key}">${icon(key)}${label}</button>`).join('');
 let currentJan='', stopCamera=()=>{}, battleTimer;
@@ -266,17 +265,39 @@ function page(key,html) {
   screenEl.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
+// These original sprites face left, so mirroring the left group makes both groups face inward.
+const homeFacingSpecies=new Set([
+  'wolf','tiger','kangaroo','polar-bear','hedgehog',
+  'ladybug','honeybee','grasshopper','firefly','sapphire','obsidian','moonstone',
+  'western-dragon','eastern-dragon','pterosaur','wyvern','earth-dragon','sea-dragon',
+  'shark','pufferfish','ray','goldfish','koi','hammerhead-shark','seahorse',
+  'eagle','crow','flamingo','parrot','hummingbird','swallow','kiwi-bird',
+  'ghost-cat','mango','sea-turtle','crocodile','python-snake','chameleon','gecko','iguana',
+  'frilled-shark','anglerfish','nautilus','oarfish','matsutake','rubber-duck-toy',
+  'bicycle','steam-locomotive','helicopter','submarine','cable-car','rocket',
+  'thundercloud','tornado','rainbow','snowflake','hailstone','sunshower',
+  'lighthouse','windmill','drawbridge','greenhouse'
+]);
+function homeSprites() {
+  const pool=monsterSpecies.filter(({id})=>homeFacingSpecies.has(id));
+  return Array.from({length:6},()=>{
+    const [species]=pool.splice(Math.floor(Math.random()*pool.length),1);
+    return `<span class="monster-art">${monsterSpriteImage(species)}</span>`;
+  }).join('');
+}
 function home() {
   const records=loadPlayerRecords();
   const total=records.collection.length;
+  const discovered=new Set(records.collection.map(row=>speciesFor(row).id)).size;
   const title=ACHIEVEMENTS.find(achievement=>achievement.key===records.activeTitle);
   page('home',`<section class="screen-heading home-hero">
     <div class="home-copy"><h2>モンスターを召喚</h2><p>商品のバーコードから、きみの仲間が生まれる。</p><button class="primary-btn" data-page="scan">${icon('scan')}バーコードを読み取る</button></div>
-    <div class="hero-art" aria-hidden="true">${['4901777018686','42000028','49000017'].map(j=>monsterSprite(summonMonster(j))).join('')}</div>
+    <div class="hero-art" aria-hidden="true">${homeSprites()}</div>
   </section>
   ${title?`<button class="sub-btn home-title" data-page="achievements">${icon('achievements')}称号「${title.title}」</button>`:''}
   <div class="tiles home-links">
-    <button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">登録済み ${total}体</span></button>
+    <button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">${discovered} / ${monsterSpecies.length}種発見</span></button>
+    <button class="tile" data-page="ranch"><span class="symbol">${icon('ranch')}</span><strong>牧場</strong><span class="muted">仲間 ${total}体</span></button>
     <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button>
   </div>`);
 }
@@ -321,7 +342,7 @@ function achievements() {
     const sectionEntries=entries.filter(entry=>entry.section===achievementSection);
     const count=sectionEntries.filter(entry=>entry.earned).length;
     const summaries={
-      collection:`図鑑登録 ${records.collection.length}体 ／ 召喚 ${records.collection.filter(row=>!row.imported).length}体`,
+      collection:`牧場 ${records.collection.length}体 ／ 召喚 ${records.collection.filter(row=>!row.imported).length}体`,
       species:'種族別の召喚数はJANごとに1体として集計',
       rarity:'レア度別の召喚数はJANごとに1体として集計',
       type:'属性別の召喚数はJANごとに1体として集計',
@@ -362,19 +383,121 @@ function achievementList(entries) {
 function achievementNotice(titles) {
   return titles.length ? `実績達成　${titles.join('、')}` : '';
 }
-const bookSettings={species:'', type:'', rarity:'', sort:'registered'};
-const bookSpeciesOrder=speciesByGroup.flat();
-const bookRarityOrder=RARITY_TABLE.map(({key})=>key);
 
-function book() {
+const bookRarityMarks={normal:'N',rare:'R',super:'SR',ultra:'UR',legend:'L'};
+const bookRarities=[...RARITY_TABLE].reverse();
+
+function bookDiscoveries(rows) {
+  const discoveries=new Map();
+  for(const {jan} of rows) {
+    const monster=generateMonster(jan);
+    const {id}=speciesFor(monster);
+    const palette=paletteFor(monster);
+    if(!discoveries.has(id)) discoveries.set(id,{preview:monster,rarities:new Set(),variants:new Map()});
+    const discovery=discoveries.get(id);
+    if(palette.original) discovery.preview=monster;
+    discovery.rarities.add(monster.rarity);
+    const key=`${monster.type}:${palette.index}`;
+    if(!discovery.variants.has(key)) discovery.variants.set(key,{monster,rarities:new Set()});
+    discovery.variants.get(key).rarities.add(monster.rarity);
+  }
+  return discoveries;
+}
+
+function bookRarityStatus(rarities) {
+  const known=bookRarities.filter(({key})=>rarities?.has(key)).map(({label})=>label);
+  const status=known.length ? `発見したレア度 ${known.join('、')}` : '発見したレア度なし';
+  return `<span class="discovery-rarities" role="img" aria-label="${status}">${bookRarities.map(({key,label})=>{
+    const found=Boolean(rarities?.has(key));
+    return `<span data-rarity="${key}" data-found="${found}" title="${label}（${found?'発見済み':'未発見'}）">${bookRarityMarks[key]}</span>`;
+  }).join('')}</span>`;
+}
+
+function bookRarityKey() {
+  return `<p class="discovery-rarity-key muted">レア度 ${bookRarities.map(({key,label})=>`<span>${bookRarityMarks[key]}＝${label}</span>`).join('')}</p>`;
+}
+
+function bookIllustration(species, monster) {
+  return `<span class="discovery-art${monster?'':' is-hidden'}" aria-hidden="true">
+    <span class="monster-art">${monsterSpriteImage(species,monster && paletteFor(monster),!monster)}</span>
+    ${monster?'':'<span class="discovery-question">?</span>'}
+  </span>`;
+}
+
+function book(focusSpecies='') {
+  const discoveries=bookDiscoveries(loadCollection());
+  page('book',screenHeading('book','モンスター図鑑',`<p>${discoveries.size} / ${monsterSpecies.length}種発見</p>`)+
+    bookRarityKey()+speciesByGroup.map(group=>`<section class="discovery-section">
+      <h3>${group[0].category}</h3>
+      <ul class="discovery-grid">${group.map(species=>{
+        const discovery=discoveries.get(species.id);
+        const art=bookIllustration(species,discovery?.preview);
+        const rarities=bookRarityStatus(discovery?.rarities);
+        return discovery
+          ? `<li><button class="discovery-card" data-book-species="${species.id}" data-type="${discovery.preview.type}">
+              ${art}<strong>${species.name}</strong>${rarities}
+            </button></li>`
+          : `<li class="discovery-card" data-locked="true">${art}<span>未発見</span>${rarities}</li>`;
+      }).join('')}</ul>
+    </section>`).join(''));
+  const target=focusSpecies && screenEl.querySelector(`[data-book-species="${focusSpecies}"]`);
+  if(target) {
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  }
+}
+
+function bookSpecies(id) {
+  const discovery=bookDiscoveries(loadCollection()).get(id);
+  if(!discovery) return;
+  const species=speciesFor(discovery.preview);
+  const total=Object.values(attributePalettes).reduce((sum,palettes)=>sum+palettes.length,0);
+  const knownTypes=new Set([...discovery.variants.values()].map(({monster})=>monster.type));
+  const types=[...TYPES].sort((a,b)=>Number(knownTypes.has(b))-Number(knownTypes.has(a)));
+  const {introduction}=monsterGuideFor(species,discovery.preview);
+  page('book',screenHeading('book',species.name,
+    `<p>${species.category} · ${species.motif} <span class="discovery-count">／ 色違い ${discovery.variants.size} / ${total}</span></p>`)+`
+    <div class="book-summary">
+      <div class="book-tools">
+        <button class="sub-btn" id="book-back">図鑑一覧へ</button>
+        <button class="sub-btn" data-ranch-species="${id}">牧場で見る</button>
+      </div>
+      ${bookRarityStatus(discovery.rarities)}
+    </div>
+    <section class="card game-panel discovery-intro"><h3>図鑑の解説</h3><p>${introduction}</p></section>
+    ${bookRarityKey()}
+    ${types.map(type=>{
+      const variants=attributePalettes[type].map((_,index)=>discovery.variants.get(`${type}:${index}`));
+      const example=variants.find(Boolean);
+      return `<section class="discovery-section" data-type="${type}">
+        <h3><span class="book-type">${type}属性</span></h3>
+        ${example?`<p>${monsterGuideFor(species,example.monster).attribute}</p>`:''}
+        <ul class="discovery-grid variant-grid">${attributePalettes[type].map(([label,epithet],index)=>{
+          const variant=variants[index];
+          const name=epithet ?? label;
+          const contents=`${bookIllustration(species,variant?.monster)}<span>${name}</span>${bookRarityStatus(variant?.rarities)}`;
+          return variant
+            ? `<li><button class="discovery-card" data-locked="false" data-ranch-species="${id}" title="牧場で${species.name}を見る">${contents}</button></li>`
+            : `<li class="discovery-card" data-locked="true">${contents}</li>`;
+        }).join('')}</ul>
+      </section>`;
+    }).join('')}`);
+  $('book-back').onclick=()=>book(id);
+}
+
+const ranchSettings={species:'', type:'', rarity:'', sort:'registered'};
+const ranchSpeciesOrder=speciesByGroup.flat();
+const ranchRarityOrder=RARITY_TABLE.map(({key})=>key);
+
+function ranch(speciesId='') {
   const entries=loadCollection().map(row=>{
     const monster=summonMonster(row.jan);
     return {row,monster,species:speciesFor(monster)};
   });
-  const heading=screenHeading('book','モンスター図鑑');
-  const transfer='<button class="sub-btn" data-page="transfer">図鑑共有</button>';
+  const heading=screenHeading('ranch','牧場');
+  const transfer='<button class="sub-btn" data-page="transfer">牧場共有</button>';
   if(!entries.length) {
-    page('book',heading+`<div class="book-summary"><p>登録済み 0体</p>${transfer}</div>`+emptyCollection());
+    page('ranch',heading+`<div class="book-summary"><p>仲間 0体</p>${transfer}</div>`+emptyCollection());
     return;
   }
 
@@ -387,8 +510,8 @@ function book() {
       registered.map(({id,name})=>`<option value="species:${id}">${name}</option>`).join('')
     }</optgroup>`;
   }).join('');
-  page('book',heading+`
-    <div class="book-controls" role="group" aria-label="図鑑の絞り込みと並べ替え">
+  page('ranch',heading+`
+    <div class="book-controls" role="group" aria-label="牧場の絞り込みと並べ替え">
       <label>種族<select id="book-species"><option value="">すべての種族</option>${speciesOptions}</select></label>
       <label>属性<select id="book-type"><option value="">すべての属性</option>${TYPES.map(type=>`<option value="${type}">${type}属性</option>`).join('')}</select></label>
       <label class="book-rarity">レア度<select id="book-rarity"><option value="">すべて</option>${RARITY_TABLE.map(({key,label})=>`<option value="${key}">${label}</option>`).join('')}</select></label>
@@ -402,30 +525,30 @@ function book() {
 
   const speciesFilter=$('book-species'), typeFilter=$('book-type'), rarityFilter=$('book-rarity'), sort=$('book-sort');
   const clear=$('book-clear'), count=$('book-count'), results=$('book-results');
-  speciesFilter.value=bookSettings.species;
+  speciesFilter.value=speciesId ? `species:${speciesId}` : ranchSettings.species;
   if(speciesFilter.selectedIndex===-1) speciesFilter.value='';
-  typeFilter.value=bookSettings.type;
-  rarityFilter.value=bookSettings.rarity;
-  sort.value=bookSettings.sort;
+  typeFilter.value=speciesId ? '' : ranchSettings.type;
+  rarityFilter.value=speciesId ? '' : ranchSettings.rarity;
+  sort.value=ranchSettings.sort;
 
   function renderResults() {
     const speciesValue=speciesFilter.value, type=typeFilter.value, rarity=rarityFilter.value;
-    Object.assign(bookSettings,{species:speciesValue,type,rarity,sort:sort.value});
+    Object.assign(ranchSettings,{species:speciesValue,type,rarity,sort:sort.value});
     const matching=entries.filter(({monster,species})=>
       (!speciesValue || speciesValue===`category:${species.category}` || speciesValue===`species:${species.id}`) &&
       (!type || monster.type===type) &&
       (!rarity || monster.rarity===rarity)
     );
-    if(sort.value==='species') matching.sort((a,b)=>bookSpeciesOrder.indexOf(a.species)-bookSpeciesOrder.indexOf(b.species));
+    if(sort.value==='species') matching.sort((a,b)=>ranchSpeciesOrder.indexOf(a.species)-ranchSpeciesOrder.indexOf(b.species));
     if(sort.value==='type') matching.sort((a,b)=>TYPES.indexOf(a.monster.type)-TYPES.indexOf(b.monster.type));
     if(sort.value==='rarity-high' || sort.value==='rarity-low') {
       const direction=sort.value==='rarity-high' ? 1 : -1;
-      matching.sort((a,b)=>direction*(bookRarityOrder.indexOf(a.monster.rarity)-bookRarityOrder.indexOf(b.monster.rarity)));
+      matching.sort((a,b)=>direction*(ranchRarityOrder.indexOf(a.monster.rarity)-ranchRarityOrder.indexOf(b.monster.rarity)));
     }
     count.textContent=`表示 ${matching.length}体 ／ 登録済み ${entries.length}体`;
     clear.disabled=!speciesValue && !type && !rarity;
     results.innerHTML=matching.length
-      ? `<div class="entries book-grid">${matching.map(bookEntry).join('')}</div>`
+      ? `<div class="entries book-grid">${matching.map(ranchEntry).join('')}</div>`
       : '<div class="card book-empty"><p>条件に一致するモンスターはいません。</p></div>';
   }
   for(const control of [speciesFilter,typeFilter,rarityFilter,sort]) control.addEventListener('change',renderResults);
@@ -438,13 +561,14 @@ function book() {
   });
   renderResults();
 }
-function bookEntry({row,monster,species}) {
+function ranchEntry({row,monster,species}) {
   return `<button class="entry book-entry" data-detail="${monster.jan}" data-type="${monster.type}" data-rarity="${monster.rarity}">
     <span class="book-art">${monsterSprite(monster)}</span>
     <span class="book-card-body">
       <span class="book-badges"><span class="book-type">${monster.type}属性</span><span class="book-rank">${monster.rarityLabel}</span></span>
       <strong>${monster.name}</strong>
       <span class="book-meta">${species.category} · ${species.name} · ${paletteFor(monster).label}</span>
+      <span class="book-meta ranch-jan">JAN ${monster.jan}</span>
     </span>
     <span class="book-record"><span>${row.wins}勝 ${row.losses}敗</span><span>最高 ${row.bestStreak ?? 0}連勝</span></span>
   </button>`;
@@ -491,13 +615,14 @@ function detail(jan,summoned=false,earnedTitles=[]) {
   currentJan=jan;
   const m=summonMonster(jan),row=loadCollection().find(r=>r.jan===jan);
   const species=speciesFor(m);
+  const guide=monsterGuideFor(species,m);
   const trait=TRAITS[m.trait];
   const statLabel=key=>statScales.find(([id])=>id===key)[1];
   const natureEffect=m.nature.raises
     ? `${statLabel(m.nature.raises)} ＋${NATURE_BONUS_PERCENT}% ／ ${statLabel(m.nature.lowers)} −${NATURE_BONUS_PERCENT}%`
     : '能力値補正なし';
   const portrait=summoned ? summonPortrait(m) : `<div class="portrait book-art profile-art">${monsterSprite(m)}</div>`;
-  page(summoned?'scan':'book',screenHeading(summoned?'scan':'book',summoned?'召喚結果':'モンスター詳細')+`
+  page(summoned?'scan':'ranch',screenHeading(summoned?'scan':'ranch',summoned?'召喚結果':'モンスター詳細')+`
     ${earnedTitles.length?`<p class="achievement-notice" role="status">${achievementNotice(earnedTitles)}</p>`:''}
     <section class="card game-panel profile-card" data-type="${m.type}" data-rarity="${m.rarity}">
       ${portrait}
@@ -508,6 +633,12 @@ function detail(jan,summoned=false,earnedTitles=[]) {
         <div class="book-record"><span>${row.wins}勝 ${row.losses}敗</span><span>最高 ${row.bestStreak ?? 0}連勝</span></div>
       </div>
     </section>
+    <section class="card game-panel profile-guide" data-type="${m.type}" data-rarity="${m.rarity}">
+      <h3>図鑑の解説</h3>
+      <p>${guide.introduction}</p>
+      <p><span class="book-type">${m.type}属性</span> ${guide.attribute}</p>
+      <p><span class="book-rank">${m.rarityLabel}</span> ${guide.rarity}</p>
+    </section>
     <div class="profile-grid">
       <section class="card game-panel">
         <dl class="monster-profile">
@@ -517,23 +648,27 @@ function detail(jan,summoned=false,earnedTitles=[]) {
         <h3>能力値</h3>${statChart(m)}
       </section>
       <section class="card game-panel">
-        <h3>覚えている技</h3><ul class="learned-moves">${m.moves.map(learnedMoveItem).join('')}</ul>
+        <h3>覚えている技</h3><ul class="learned-moves">${m.moves.map(move=>learnedMoveItem(move,species)).join('')}</ul>
       </section>
     </div>
-    <div class="actions game-actions"><button class="primary-btn" data-page="battle">戦わせる</button><button class="sub-btn" id="share">QR対戦コードを表示</button></div>`);
+    <div class="actions game-actions">
+      <button class="primary-btn" data-page="battle">戦わせる</button>
+      <button class="sub-btn" data-book-species="${species.id}">種族の図鑑を見る</button>
+      <button class="sub-btn" id="share">QR対戦コードを表示</button>
+    </div>`);
   $('share').onclick=()=>share(m);
 }
-function learnedMoveItem(move) {
+function learnedMoveItem(move,species) {
   const roles={species:'種族技',element:'属性技',support:'補助技',rarity:'レア度技'};
   const type=move.type+'属性';
   let detail=`${type} · 命中率 ${move.accuracy}% · 威力 ${move.power}`;
   if(move.kind==='support') {
-    const label=BATTLE_STAT_LABELS[move.stat];
-    detail=move.change>0 ? `自分の${label}を1段階上げる · 必ず発動` :
-      `相手の${label}を1段階下げる · 基本命中率 ${move.accuracy}%`;
-    detail+=' · 2〜5ターン';
+    const accuracy=move.change>0 ? '必ず発動' : `基本命中率 ${move.accuracy}%`;
+    detail=`${accuracy} · 2〜5ターン`;
   } else detail+=` · ${moveProfiles[move.style].label}`;
-  return `<li><span class="muted">${roles[move.kind]}</span><strong>${move.name}</strong><small class="muted">${detail}</small></li>`;
+  return `<li><span class="muted">${roles[move.kind]}</span><strong>${move.name}</strong>
+    <p class="move-description">${moveGuideFor(species,move)}</p>
+    <small class="muted">${detail}</small></li>`;
 }
 const libraries=new Map();
 const qrLibrary='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -568,12 +703,12 @@ async function transfer() {
   const receive='<button class="sub-btn" data-page="scan">共有QRを読み取る</button>';
   const content=parts.length
     ? `<p>別の端末で「スキャン」を開き、表示したQRをすべて読み取ってください。</p>
-      <div id="transfer-qr" role="img" aria-label="図鑑共有QRコード">QRを準備中…</div>
+      <div id="transfer-qr" role="img" aria-label="牧場共有QRコード">QRを準備中…</div>
       <div class="transfer-nav"><button class="sub-btn" id="transfer-prev">前へ</button>
         <p id="transfer-page" role="status"></p><button class="sub-btn" id="transfer-next">次へ</button></div>
       <details class="transfer-code"><summary>共有コードを表示</summary><label>コードをコピーして受信側の手入力欄へ<textarea id="transfer-code" readonly rows="3"></textarea></label></details>`
-    : '<p>別の端末から図鑑を取り込むには、共有QRを読み取ってください。</p>';
-  page('book',screenHeading('book','図鑑共有')+`
+    : '<p>別の端末から仲間を取り込むには、共有QRを読み取ってください。</p>';
+  page('ranch',screenHeading('ranch','牧場共有')+`
     <section class="card game-panel qr-panel transfer-panel">
       <h3>登録済み ${rows.length}体</h3>${content}${receive}
     </section>`);
@@ -607,7 +742,7 @@ function updateBookTransferProgress() {
   $('transfer-progress').hidden=!incomingBookTransfer;
   const status=$('transfer-progress-text');
   const message=incomingBookTransfer
-    ? `図鑑共有 ${incomingBookTransfer.parts.size}枚 ／ 全${incomingBookTransfer.total}枚を受信` : '';
+    ? `牧場共有 ${incomingBookTransfer.parts.size}枚 ／ 全${incomingBookTransfer.total}枚を受信` : '';
   if(status.textContent!==message) status.textContent=message;
 }
 function receiveBookPart(code) {
@@ -616,7 +751,7 @@ function receiveBookPart(code) {
   catch(error) { $('scanError').textContent=error.message; return; }
   const state=incomingBookTransfer ??= {version:part.version,id:part.id,total:part.total,parts:new Map()};
   if(state.version!==part.version || state.id!==part.id || state.total!==part.total) {
-    $('scanError').textContent='別の図鑑共有を読み取り中です。続きのQRを読み取るか、受信をやり直してください。';
+    $('scanError').textContent='別の牧場共有を読み取り中です。続きのQRを読み取るか、受信をやり直してください。';
     return;
   }
   if(state.parts.has(part.index) && state.parts.get(part.index)!==part.data) {
@@ -639,16 +774,16 @@ function receiveBookPart(code) {
   let result;
   try { result=mergeBookTransfer(jans); }
   catch {
-    $('scanError').textContent='図鑑を保存できません。空き容量や保存設定を確認して、最後のQRを読み取り直してください。';
+    $('scanError').textContent='牧場のデータを保存できません。空き容量や保存設定を確認して、最後のQRを読み取り直してください。';
     return;
   }
   const {added,earnedTitles}=result;
   incomingBookTransfer=undefined;
-  page('book',screenHeading('book','図鑑の取り込み完了')+`
+  page('ranch',screenHeading('ranch','仲間の取り込み完了')+`
     ${earnedTitles.length?`<p class="achievement-notice" role="status">${achievementNotice(earnedTitles)}</p>`:''}
     <div class="card game-panel">
       <p>新たに ${added}体を追加しました。登録済み ${jans.length-added}体。</p>
-      <button class="primary-btn" data-page="book">図鑑を開く</button>
+      <button class="primary-btn" data-page="ranch">牧場を開く</button>
     </div>`);
 }
 function optionsFor(monsters,selected) {
@@ -659,14 +794,14 @@ function scan() {
   const team=allies();
   page('scan',screenHeading('scan','バーコードを読み取る')+`<div class="scan-layout">
     <section class="card game-panel scan-panel"><div class="camera"><video id="video" playsinline muted></video></div>
-      <p class="muted">商品のバーコード、対戦QR、図鑑共有QRを枠に合わせてください。</p>
+      <p class="muted">商品のバーコード、対戦QR、牧場共有QRを枠に合わせてください。</p>
       <button class="primary-btn" id="cameraButton">カメラを起動</button><div role="status" id="cameraStatus"></div>
       <div class="transfer-progress" id="transfer-progress" hidden>
         <p id="transfer-progress-text" role="status"></p><button class="sub-btn" id="transfer-reset">受信をやり直す</button>
       </div>
     </section>
     <div>
-      <form class="card game-panel" id="manual"><h3>コードを手入力</h3><label>JAN・対戦コード・図鑑共有コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
+      <form class="card game-panel" id="manual"><h3>コードを手入力</h3><label>JAN・対戦コード・牧場共有コード<input id="code" required autocomplete="off" placeholder="4901777018686"></label>
         <button class="sub-btn">入力したコードを使う</button>
       </form>
       ${team.length?`<div class="card game-panel scan-ally"><label>QR対戦に出す仲間<select id="qrAlly">${optionsFor(team,currentJan)}</select></label></div>`:''}
@@ -695,9 +830,9 @@ function acceptCode(raw,format) {
     const m=summonMonster(code);
     let earnedTitles;
     try {earnedTitles=registerMonster(m);}
-    catch { $('scanError').textContent='図鑑を保存できません。ブラウザの保存設定と空き容量を確認してください。'; return; }
+    catch { $('scanError').textContent='牧場のデータを保存できません。ブラウザの保存設定と空き容量を確認してください。'; return; }
     detail(m.jan,true,earnedTitles);
-  } else $('scanError').textContent='8桁・13桁のJAN、BBMON: で始まる対戦コード、または図鑑共有コードを指定してください。';
+  } else $('scanError').textContent='8桁・13桁のJAN、BBMON: で始まる対戦コード、または牧場共有コードを指定してください。';
 }
 async function startCamera() {
   const video=$('video'),button=$('cameraButton'),status=$('cameraStatus');
@@ -806,7 +941,7 @@ function battle() {
   </form>`);
   const allySelect=$('ally'), opponentSelect=$('opponent');
   const allyPreview=$('ally-preview'), opponentPreview=$('opponent-preview');
-  const opponentModes={ '':'野生モンスター', streak:streakMode, random:'図鑑からランダム' };
+  const opponentModes={ '':'野生モンスター', streak:streakMode, random:'牧場からランダム' };
   const updateOpponent=()=>{
     const mode=opponentSelect.value;
     showSetupFighter(opponentPreview,team.find(m=>m.jan===mode),opponentModes[mode],mode);
@@ -818,7 +953,7 @@ function battle() {
     const eligible=team.filter(m=>m.jan!==selection);
     opponentSelect.innerHTML=`<option value="">野生モンスター（1戦）</option>
       <option value="streak">連続バトル（負けるまで野生戦）</option>
-      <option value="random" ${team.length<2?'disabled':''}>図鑑からランダム</option>`+
+      <option value="random" ${team.length<2?'disabled':''}>牧場からランダム</option>`+
       (team.length>1?optionsFor(eligible):'');
     opponentSelect.value=previous;
     if(opponentSelect.selectedIndex<0) opponentSelect.selectedIndex=0;
@@ -1006,14 +1141,14 @@ function fight(a,b,mode,run) {
     try {
       const record=recordResult(a.jan,won,{streak:run?.wins,opponentJan:mode==='仲間同士の対戦'?b.jan:undefined});
       earnedTitles=record.earnedTitles;
-      msg='図鑑に記録しました。';
+      msg='牧場で戦績を確認できます。';
       if(run) msg+=`　最高 ${record.bestStreak}連勝。`;
     } catch {msg='戦績を保存できませんでした。';}
     showBattleResult(portraits,won,msg,earnedTitles);
     if(run) {
       $('outcome').insertAdjacentHTML('afterend',won
         ? '<p class="muted">まもなく次の対戦が始まります。</p><div class="btn-row"><button class="sub-btn" id="next-streak">次の対戦へ</button><button class="sub-btn" data-page="battle">連戦を終了</button></div>'
-        : '<div class="btn-row"><button class="sub-btn" data-page="battle">バトル選択に戻る</button><button class="sub-btn" data-page="book">図鑑を見る</button></div>');
+        : '<div class="btn-row"><button class="sub-btn" data-page="battle">バトル選択に戻る</button><button class="sub-btn" data-page="ranch">牧場を見る</button></div>');
       if(won) {
         const nextButton=$('next-streak');
         const continueRun=()=>{if(nextButton.isConnected) playStreakRound(a,run);};
@@ -1028,7 +1163,9 @@ function fight(a,b,mode,run) {
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(btn?.dataset.detail) detail(btn.dataset.detail);
-  if(btn?.dataset.page) ({home,scan,book,battle,transfer,achievements})[btn.dataset.page]();
+  if(btn?.dataset.bookSpecies) bookSpecies(btn.dataset.bookSpecies);
+  if(btn?.dataset.ranchSpecies) ranch(btn.dataset.ranchSpecies);
+  if(btn?.dataset.page) ({home,scan,book,ranch,battle,transfer,achievements})[btn.dataset.page]();
 });
 window.addEventListener('pagehide',()=>stopCamera());
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stopCamera();});
