@@ -230,6 +230,7 @@ dt { font-size:.8rem } dd { margin:0; font-weight:bold }
 <script src="./monster-moves.js"></script>
 <script src="./monster-guide.js"></script>
 <script src="./achievements.js"></script>
+<script src="./tournament.js"></script>
 <script>
 'use strict';
 const screenEl = document.querySelector('#screen');
@@ -240,7 +241,8 @@ const icons = {
   book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/>',
   ranch:'<path d="m3 10 9-7 9 7v10H3zm5 10v-7h8v7m-8-7 8 7m0-7-8 7"/>',
   battle:'<path d="m3 3 5 1 11 13-2 2L4 8zM15 20l5-5m-2 3 3 3M3 21l3-3m-2-3 5 5m5-12 3-4 4-1-1 5-4 4M6 17l4-5"/>',
-  achievements:'<path d="M8 3h8v6a4 4 0 0 1-8 0zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-5 2h10m-8 0v-2h6v2"/>'
+  achievements:'<path d="M8 3h8v6a4 4 0 0 1-8 0zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-5 2h10m-8 0v-2h6v2"/>',
+  tournament:'<path d="M3 4h5v5H3m0 6h5v5H3m5-13h5v10H8m5-5h8m-3-3 3 3-3 3"/>'
 };
 function icon(key) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
@@ -299,6 +301,7 @@ function home() {
     <button class="tile" data-page="book"><span class="symbol">${icon('book')}</span><strong>モンスター図鑑</strong><span class="muted">${discovered} / ${monsterSpecies.length}種発見</span></button>
     <button class="tile" data-page="ranch"><span class="symbol">${icon('ranch')}</span><strong>牧場</strong><span class="muted">仲間 ${total}体</span></button>
     <button class="tile" data-page="battle"><span class="symbol">${icon('battle')}</span><strong>今日の野生バトル</strong><span class="muted">仲間を選んで挑戦</span></button>
+    <button class="tile" data-page="tournament"><span class="symbol">${icon('tournament')}</span><strong>大会</strong><span class="muted">${records.tournament && !records.tournament.champion?'開催中の大会に戻る':'トーナメント戦・総当たり戦'}</span></button>
   </div>`);
 }
 let achievementSection='collection';
@@ -347,7 +350,8 @@ function achievements() {
       rarity:'レア度別の召喚数はJANごとに1体として集計',
       type:'属性別の召喚数はJANごとに1体として集計',
       battle:`通算 ${records.battleCount}戦 ／ 勝敗記録 ${records.battleWins ?? 0}勝 ${records.battleLosses ?? 0}敗`,
-      streak:`最高 ${sectionEntries.find(entry=>entry.key==='streak')?.progress ?? 0}連勝 ／ 累計 ${records.streakBattles ?? 0}戦 ${records.streakWins ?? 0}勝`
+      streak:`最高 ${sectionEntries.find(entry=>entry.key==='streak')?.progress ?? 0}連勝 ／ 累計 ${records.streakBattles ?? 0}戦 ${records.streakWins ?? 0}勝`,
+      tournament:`完走 ${records.tournamentTotals?.completed ?? 0}回 ／ 優勝 ${records.tournamentTotals?.wins ?? 0}回`
     };
     $('achievement-summary').textContent=`${count} / ${sectionEntries.length}件達成 ・ ${summaries[achievementSection]}`;
     const results=$('achievement-results');
@@ -461,6 +465,7 @@ function bookSpecies(id) {
       <div class="book-tools">
         <button class="sub-btn" id="book-back">図鑑一覧へ</button>
         <button class="sub-btn" data-ranch-species="${id}">牧場で見る</button>
+        <button class="sub-btn" data-tournament-species="${id}">この種族で大会へ</button>
       </div>
       ${bookRarityStatus(discovery.rarities)}
     </div>
@@ -477,12 +482,27 @@ function bookSpecies(id) {
           const name=epithet ?? label;
           const contents=`${bookIllustration(species,variant?.monster)}<span>${name}</span>${bookRarityStatus(variant?.rarities)}`;
           return variant
-            ? `<li><button class="discovery-card" data-locked="false" data-ranch-species="${id}" title="牧場で${species.name}を見る">${contents}</button></li>`
+            ? `<li class="variant-actions">
+                <button class="discovery-card" data-locked="false" data-ranch-species="${id}" title="牧場で${species.name}を見る">${contents}</button>
+                <button class="sub-btn" data-tournament-species="${id}" data-tournament-jan="${variant.monster.jan}"
+                  aria-label="${type}属性・${name}で大会へ">この色で大会へ</button>
+              </li>`
             : `<li class="discovery-card" data-locked="true">${contents}</li>`;
         }).join('')}</ul>
       </section>`;
     }).join('')}`);
   $('book-back').onclick=()=>book(id);
+}
+
+function bookTournament(id, variantJan) {
+  const variant = variantJan && generateMonster(variantJan);
+  const palette = variant && paletteFor(variant).index;
+  tournamentSetup({
+    preferredJan: variantJan || currentJan,
+    matches: monster => speciesFor(monster).id === id &&
+      (!variant || (monster.type === variant.type && paletteFor(monster).index === palette)),
+    back: () => bookSpecies(id)
+  });
 }
 
 const ranchSettings={species:'', type:'', rarity:'', sort:'registered'};
@@ -653,6 +673,7 @@ function detail(jan,summoned=false,earnedTitles=[]) {
     </div>
     <div class="actions game-actions">
       <button class="primary-btn" data-page="battle">戦わせる</button>
+      <button class="sub-btn" data-tournament-jan="${jan}">この仲間で大会へ</button>
       <button class="sub-btn" data-book-species="${species.id}">種族の図鑑を見る</button>
       <button class="sub-btn" id="share">QR対戦コードを表示</button>
     </div>`);
@@ -925,7 +946,8 @@ function pickRandomMonster(pool) {
 }
 function battle() {
   const team=allies();
-  if(!team.length) {page('battle',screenHeading('battle','バトル')+emptyCollection());return;}
+  const tournamentLink='<div class="actions game-actions"><button class="sub-btn" data-page="tournament">大会へ</button></div>';
+  if(!team.length) {page('battle',screenHeading('battle','バトル')+emptyCollection()+tournamentLink);return;}
   page('battle',screenHeading('battle','バトル')+`<form id="setup">
     <div class="card game-panel duel battle-arena setup-arena">
       <div class="duel-fighter" data-side="ally">
@@ -938,7 +960,7 @@ function battle() {
       </div>
     </div>
     <div class="actions game-actions"><button class="primary-btn">バトル開始</button><button class="sub-btn" type="button" data-page="scan">相手の対戦QRを読み取る</button></div>
-  </form>`);
+  </form>${tournamentLink}`);
   const allySelect=$('ally'), opponentSelect=$('opponent');
   const allyPreview=$('ally-preview'), opponentPreview=$('opponent-preview');
   const opponentModes={ '':'野生モンスター', streak:streakMode, random:'牧場からランダム' };
@@ -1165,7 +1187,12 @@ document.addEventListener('click',e=>{
   if(btn?.dataset.detail) detail(btn.dataset.detail);
   if(btn?.dataset.bookSpecies) bookSpecies(btn.dataset.bookSpecies);
   if(btn?.dataset.ranchSpecies) ranch(btn.dataset.ranchSpecies);
-  if(btn?.dataset.page) ({home,scan,book,ranch,battle,transfer,achievements})[btn.dataset.page]();
+  if(btn?.dataset.tournamentSpecies) bookTournament(btn.dataset.tournamentSpecies,btn.dataset.tournamentJan);
+  else if(btn?.dataset.tournamentJan) {
+    const jan=btn.dataset.tournamentJan;
+    tournamentSetup({preferredJan:jan,matches:monster=>monster.jan===jan,back:()=>detail(jan)});
+  }
+  if(btn?.dataset.page) ({home,scan,book,ranch,battle,transfer,achievements,tournament})[btn.dataset.page]();
 });
 window.addEventListener('pagehide',()=>stopCamera());
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stopCamera();});

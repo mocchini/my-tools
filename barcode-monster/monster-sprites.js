@@ -102,7 +102,7 @@ function monsterSpriteImage(species, palette, lazy = false) {
   const color = palette && !palette.original
     ? ` data-palette="${palette.opposite ? 'opposite' : [palette.hue, palette.saturation, palette.lightness].join(',')}"`
     : '';
-  return `<img width="64" height="64" alt="" src="${monsterAssetPath(species)}"${color}${lazy ? ' loading="lazy"' : ''}>`;
+  return `<img width="128" height="128" alt="" src="${monsterAssetPath(species)}"${color}${lazy ? ' loading="lazy"' : ''}>`;
 }
 
 function monsterSprite(monster) {

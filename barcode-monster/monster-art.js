@@ -274,16 +274,16 @@ const monsterGroups = [
     ["geyser", "カンケツポン", "間欠泉"],
     ["atoll", "カンショウロン", "環礁"]
   ] },
-  { category: "人族", species: [
-    ["mail-carrier", "ポスピョン", "郵便配達員"],
-    ["chef", "シェフクル", "料理人"],
-    ["doctor", "メディクル", "医師"],
-    ["firefighter", "ケスホース", "消防士"],
-    ["police-officer", "パトバン", "警察官"],
-    ["carpenter", "カンナガン", "大工"],
-    ["farmer", "タネマキオ", "農家"],
-    ["teacher", "チョークル", "先生"],
-    ["astronaut", "ホシメット", "宇宙飛行士"]
+  { category: "獣人族", species: [
+    ["red-panda", "シマリオ", "レッサーパンダ"],
+    ["arabian-oryx", "オリクレスト", "アラビアオリックス"],
+    ["pangolin", "ヨロイセン", "センザンコウ"],
+    ["secretary-bird", "ケリバネ", "ヘビクイワシ"],
+    ["fennec-fox", "フェネポン", "フェネック"],
+    ["octopus", "タコルーン", "タコ"],
+    ["rhinoceros-beetle", "カブトガン", "カブトムシ"],
+    ["sugar-glider", "モモグライ", "フクロモモンガ"],
+    ["frilled-lizard-beastfolk", "エリフレア", "エリマキトカゲ", "frilled-lizard"]
   ] },
   { category: "神話族", species: [
     ["phoenix", "フェニヴァ", "フェニックス"],
@@ -299,11 +299,11 @@ const monsterGroups = [
 ];
 
 const speciesByGroup = monsterGroups.map(({category,species}) =>
-  species.map(([id,name,motif]) => ({id,name,motif,category}))
+  species.map(([id,name,motif,asset = id]) => ({id,name,motif,category,asset}))
 );
 
-function monsterAssetPath({category, id}) {
-  return `./assets/${encodeURIComponent(category)}/${id}.png`;
+function monsterAssetPath({category, asset}) {
+  return `./assets/${encodeURIComponent(category)}/${asset}.png`;
 }
 // Keep the previous release indexes when appending new groups.
 const previouslyReleasedGroups = speciesByGroup.slice(0, 21);
@@ -376,6 +376,24 @@ function paletteFor(monster) {
 
 // Translate species and category title keys saved before the motif IDs changed.
 const legacySpeciesIds = {
+  "mail-carrier": "red-panda",
+  "chef": "arabian-oryx",
+  "doctor": "pangolin",
+  "firefighter": "secretary-bird",
+  "police-officer": "fennec-fox",
+  "carpenter": "octopus",
+  "farmer": "rhinoceros-beetle",
+  "teacher": "sugar-glider",
+  "astronaut": "frilled-lizard-beastfolk",
+  "hare-skirmisher": "red-panda",
+  "fox-trickster": "arabian-oryx",
+  "snow-leopard-scout": "pangolin",
+  "boar-warden": "secretary-bird",
+  "otter-duelist": "fennec-fox",
+  "badger-smith": "octopus",
+  "frog-swamp-dancer": "rhinoceros-beetle",
+  "ram-runesmith": "sugar-glider",
+  "owl-stargazer": "frilled-lizard-beastfolk",
   'ember-fox': 'wolf',
   'tide-otter': 'panda',
   'dune-hare': 'tiger',

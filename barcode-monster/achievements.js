@@ -6,7 +6,8 @@ const ACHIEVEMENT_SECTIONS = {
   rarity: 'レア度',
   type: '属性',
   battle: '通算バトル',
-  streak: '連続バトル'
+  streak: '連続バトル',
+  tournament: '大会'
 };
 const COLLECTION_SECTIONS = ['collection', 'species', 'rarity', 'type'];
 const existingTitleKeys = { 'battles-100': 'battles', 'streak-10': 'streak' };
@@ -58,7 +59,16 @@ const ACHIEVEMENTS = [
   ...milestones('streak', 'streakBattles', [10, 50, 100], '戦',
     n => `連続バトル通算${n}戦`, n => `連続バトルで計${n}戦を終える`),
   ...milestones('streak', 'streakWins', [10, 50, 100], '勝',
-    n => `連続バトル通算${n}勝`, n => `連続バトルで計${n}勝する`)
+    n => `連続バトル通算${n}勝`, n => `連続バトルで計${n}勝する`),
+  ...milestones('tournament', 'tournament-completed', [1, 5, 10], '大会',
+    n => `大会を${n}回完走`, n => `大会を最後まで${n}回終える`),
+  ...milestones('tournament', 'tournament-wins', [1, 5, 10], '回',
+    n => `大会${n}回優勝`, n => `大会で${n}回優勝する`),
+  ...[
+    ['knockout', 'トーナメント戦'], ['league', '総当たり戦'], ['open', '無差別級'],
+    ['rarity', 'レア度別の大会'], ['type', '属性統一戦'], ['species', '種族統一戦']
+  ].flatMap(([key, label]) => milestones('tournament', `tournament-${key}`, [1], '回',
+    () => `${label} 初優勝`, () => `${label}で優勝する`))
 ];
 
 const categoryMetrics = new Map(speciesByGroup.map(group => [group[0].category, `category-${group[0].id}`]));
@@ -93,6 +103,9 @@ function achievementProgress(records, sections = Object.keys(ACHIEVEMENT_SECTION
   }
   if (sections.includes('streak')) {
     counts.streak = records.collection.reduce((best, row) => Math.max(best, row.bestStreak ?? 0), 0);
+  }
+  if (sections.includes('tournament')) {
+    for (const [key, value] of Object.entries(records.tournamentTotals ?? {})) counts[`tournament-${key}`] = value;
   }
   return ACHIEVEMENTS.filter(({ section }) => sections.includes(section)).map(achievement => {
     const progress = counts[achievement.metric] ?? 0;

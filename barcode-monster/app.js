@@ -270,6 +270,14 @@ function loadPlayerRecords() {
     const saved = JSON.parse(localStorage.getItem(PLAYER_RECORDS_KEY));
     if (saved) {
       saved.activeTitle = migrateSpeciesTitle(saved.activeTitle);
+      const division = saved.tournament?.division;
+      if (division?.kind === 'species' && Object.hasOwn(legacySpeciesIds, division.value)) {
+        const species = speciesFor({ jan: saved.tournament.player });
+        if (legacySpeciesIds[division.value] === species.id) {
+          division.value = species.id;
+          division.label = `${species.name}統一戦`;
+        }
+      }
       return saved;
     }
     const collection = JSON.parse(localStorage.getItem(LEGACY_COLLECTION_KEY)) || [];
