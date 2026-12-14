@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff7df">
+<title>ふしぎなたまご</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="games.css">
+<main>
+<header>
+<h1><img src="icon.svg" alt="">ふしぎなたまご</h1>
+<button id="shop">おみせ</button>
+<button id="album">ずかん</button><button id="room">もようがえ</button>
+</header>
+<section id="scene">
+<div id="background"></div>
+<div id="message" role="status"></div>
+<div id="bonus" role="status"></div>
+<button id="pet"></button>
+<button id="profile" hidden></button>
+</section>
+<div id="meter"></div>
+<nav id="actions"></nav>
+<div id="daily" hidden></div>
+<div id="warning" role="alert"></div>
+</main>
+<dialog><form method="dialog"><button aria-label="とじる">×</button></form><div id="panel"></div></dialog>
+<script src="growth.js"></script>
+<script src="app.js"></script>
+<script src="games.js"></script>
+<script src="activities.js"></script>
+<script src="shop.js"></script>
+<script src="daily.js"></script>
+<script src="style-studio.js"></script>
+</html>

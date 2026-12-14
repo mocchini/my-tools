@@ -6,6 +6,7 @@
 
 | アプリ | GitHub Pages | 主な機能 | ドキュメント |
 | --- | --- | --- | --- |
+| [ふしぎなたまご](./tamago/) | [ふしぎなたまごを開く](https://mocchini.github.io/my-tools/tamago/) | お世話で分岐する進化、系譜図鑑、ミニゲーム10種、お買い物と模様替え | [遊び方](./tamago/README.md) |
 | [名刺管理](./meishi/) | [名刺管理を開く](https://mocchini.github.io/my-tools/meishi/) | 名刺写真の日本語・英語OCR、連絡先の登録・検索、vCard書き出し | [利用方法・データの保存先](./meishi/README.md) |
 | [天気予報](./weather/) | [天気予報を開く](https://mocchini.github.io/my-tools/weather/) | 指定地域の今日の天気をカード表示。1時間／3時間／6時間の表示切替、Open-Meteoから自動取得 | [利用方法・地域の指定方法](./weather/README.md) |
 | [乗り換え案内](./transit/) | [乗り換え案内を開く](https://mocchini.github.io/my-tools/transit/) | 日時・経由駅を指定した検索、お気に入りの帰り・終電検索 | [利用方法](./transit/README.md) |

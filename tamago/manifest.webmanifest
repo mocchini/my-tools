@@ -1,0 +1,11 @@
+{
+  "name": "ふしぎなたまご",
+  "short_name": "ふしぎなたまご",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#fff7df",
+  "background_color": "#fff7df",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]
+}
