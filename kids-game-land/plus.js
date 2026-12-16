@@ -146,7 +146,9 @@ function kick(el, c) {
     aim,
     flight
   area.insertAdjacentHTML('afterbegin', '<div class="net"></div>')
+  let style
   let done = rounds(c, 5 + 2 * d, () => {
+    style = varied('keeper' + d, [0, 1, 2, 3].slice(0, 2 + d))
     flight = null
     place(ball, 50, 84)
   })
@@ -158,7 +160,16 @@ function kick(el, c) {
   })
   c.update = (dt) => {
     if (flight >= 1) return
-    x = 50 + 36 * Math.sin(c.elapsed * [0.0012, 0.0021, 0.0032][d])
+    let u = c.elapsed * [0.0012, 0.0021, 0.0032][d]
+    x =
+      50 +
+      36 *
+        [
+          Math.sin(u),
+          -Math.sin(u * 0.82),
+          Math.sin(u + Math.sin(u * 1.7) * 0.48),
+          Math.cos(u) * Math.cos(u * 0.47),
+        ][style]
     place(keeper, x, 24)
     if (flight) {
       flight = Math.min(1, flight + dt * 2.6)
@@ -186,14 +197,14 @@ function keeper(el, c) {
     lock = false
     for (let b of cols) b.innerHTML = ''
     ball = document.createElement('span')
-    ball.textContent = '⚽'
+    showPicture(ball, '⚽')
     cols[target].append(ball)
   })
   taps(el, c, (i, b) => {
     if (lock) return
     lane = i
     el.querySelector('em')?.remove()
-    b.insertAdjacentHTML('beforeend', '<em>🧤</em>')
+    b.insertAdjacentHTML('beforeend', illustrate('<em>🧤</em>'))
   })
   c.update = (dt) => {
     if (lock) return
@@ -309,7 +320,7 @@ function bowl(el, c) {
       if (!p.gone && Math.abs(p.y - y) < 6 && Math.abs(p.x - x) < [20, 15, 12][d]) {
         p.gone = true
         remaining++
-        p.b.textContent = '✨'
+        showPicture(p.b, '✨')
         tone(460 + remaining * 25)
       }
     if (t === 1) {
@@ -329,14 +340,18 @@ function bowl(el, c) {
   }
 }
 function swim(el, c) {
+  let rival = varied('swim', ['🐳', '🦈', '🐢', '🐟', '🐋', '🦭'])
   let n = 16 + c.d * 8,
     pos = 0,
     next = 0
-  el.innerHTML =
-    '<div class="pool"><span>🐬</span><span>🐳</span></div><div class="row">' +
-    control('← ひだり', 0, 'active') +
-    control('みぎ →', 1) +
-    '</div>'
+  el.innerHTML = illustrate(
+    '<div class="pool"><span>🐬</span><span>' +
+      rival +
+      '</span></div><div class="row">' +
+      control('← ひだり', 0, 'active') +
+      control('みぎ →', 1) +
+      '</div>',
+  )
   let racers = el.querySelectorAll('.pool span')
   c.goal = n * 10
   c.progress('0 / ' + n)
@@ -391,7 +406,7 @@ function ski(el, c) {
       if (!r.done && r.y >= 81) {
         r.done = true
         c.award(lane === r.pass)
-        r.items[lane].textContent = lane === r.pass ? '✨' : '❄️'
+        showPicture(r.items[lane], lane === r.pass ? '✨' : '❄️')
       }
       if (r.y > 110) r.items.forEach((b) => b.remove())
     }
@@ -402,36 +417,24 @@ function ski(el, c) {
 // Studio games
 const palette = ['#ff6682', '#ffa63d', '#ffdd42', '#61cd82', '#3bb1ec', '#9373e4', '#eb85eb', '#fff']
 function paintGame(el, c) {
-  let n = [5, 8, 12][c.d],
-    color = 0,
+  let page = coloringPage(varied('paint', seq(8)), c.d)
+  let color = 0,
     filled = new Set()
-  let petals = draw(
-    n,
-    (i) =>
-      `<ellipse data-i="${i}" transform="rotate(${(i * 360) / n} 150 150)" cx="150" cy="72" rx="${Math.min(39, 220 / n)}" ry="59" fill="#fff" stroke="#526690" stroke-width="3"/>`,
-  )
-  el.innerHTML =
+  el.innerHTML = illustrate(
     '<div class="flower">' +
-    svg(
-      petals +
-        '<circle data-i="' +
-        n +
-        '" cx="150" cy="150" r="40" fill="white" stroke="#526690" stroke-width="3"/>' +
-        face(150, 150, 1.3),
-      300,
-      300,
-    ) +
-    '</div><div class="row paints">' +
-    palette
-      .slice(0, 5 + c.d)
-      .map((v, i) => control('<i style="background:' + v + '"></i>', i, i ? '' : 'selected'))
-      .join('') +
-    '</div>' +
-    control('かんせい！', 'done', 'primary')
+      svg(page.body, 300, 300) +
+      '</div><div class="row paints">' +
+      palette
+        .slice(0, 5 + c.d)
+        .map((v, i) => control('<i style="background:' + v + '"></i>', i, i ? '' : 'selected'))
+        .join('') +
+      '</div>' +
+      control('かんせい！', 'done', 'primary'),
+  )
   let goal = el.querySelector('.primary')
   goal.disabled = true
-  c.goal = 10 * (n + 1)
-  c.progress('いろを ぬろう')
+  c.goal = 10 * page.count
+  c.progress(page.name + ' ・ いろを ぬろう')
   keys(el, c, (k, b) => {
     if (k === 'done') return c.end()
     el.querySelector('.selected').classList.remove('selected')
@@ -444,8 +447,8 @@ function paintGame(el, c) {
       filled.add(i)
       c.award()
     }
-    goal.disabled = filled.size < n + 1
-    c.progress('あと ' + (n + 1 - filled.size) + 'こ')
+    goal.disabled = filled.size < page.count
+    c.progress('あと ' + (page.count - filled.size) + 'こ')
   })
 }
 function pixel(el, c) {
@@ -453,14 +456,18 @@ function pixel(el, c) {
     count = n * n,
     colors = c.d + 2,
     a = seq(count, () => 0)
-  let target = seq(count, () => rand(colors))
-  target[rand(count)] = 1
-  el.innerHTML =
+  const template = varied('pixel' + c.d, [...pixelArt[c.d], null])
+  let target = template
+    ? template.split('/').flatMap((row) => Array.from(row, Number))
+    : seq(count, (i) => (i === 0 ? 1 : rand(colors)))
+  if (rand(2)) target = seq(count, (i) => target[Math.floor(i / n) * n + n - 1 - (i % n)])
+  el.innerHTML = illustrate(
     '<div class="pixelSample" style="--n:' +
-    n +
-    '">' +
-    target.map((x) => '<i style="background:' + (!x ? 'white' : palette[x - 1]) + '"></i>').join('') +
-    '</div><div id="canvas"></div>'
+      n +
+      '">' +
+      target.map((x) => '<i style="background:' + (!x ? 'white' : palette[x - 1]) + '"></i>').join('') +
+      '</div><div id="canvas"></div>',
+  )
   let cells = grid(
     $('#canvas'),
     n,
@@ -486,22 +493,23 @@ function pixel(el, c) {
   })
 }
 function traceStars(el, c) {
-  let n = [5, 8, 12][c.d],
-    points = seq(n, (i) => {
-      let a = (Math.PI * 2 * i) / n,
-        r = i % 2 && c.d ? 28 : 42
-      return [50 + r * Math.sin(a), 50 - r * Math.cos(a)]
-    })
-  let order = n === 5 ? [0, 2, 4, 1, 3] : seq(n, (i) => (i + 1) % n)
-  let list = order.map((i) => points[i]),
+  let [name, points] = varied('stars' + c.d, outlines[c.d]),
+    list = points.slice(),
+    n = list.length,
     index = 0
+  if (rand(2)) list.reverse()
+  let start = rand(n)
+  list.push(...list.splice(0, start))
   c.goal = n * 10
   c.progress('１ から スタート')
-  el.innerHTML =
+  el.innerHTML = illustrate(
     '<div class="sky">' +
-    svg('<polyline fill="none" stroke="#ffdf5b" stroke-width="1.4"/>', 100, 100) +
-    list.map(([x, y], i) => `<button data-i="${i}" style="left:${x}%;top:${y}%">${i + 1}</button>`).join('') +
-    '</div>'
+      svg('<polyline fill="none" stroke="#ffdf5b" stroke-width="1.4"/>', 100, 100) +
+      list
+        .map(([x, y], i) => `<button data-i="${i}" style="left:${x}%;top:${y}%">${i + 1}</button>`)
+        .join('') +
+      '</div>',
+  )
   taps(el, c, (i, b) => {
     if (index === n) return
     if (i !== index) {
@@ -510,7 +518,7 @@ function traceStars(el, c) {
     }
     c.award()
     index++
-    b.textContent = '⭐'
+    showPicture(b, '⭐')
     b.disabled = true
     $('.sky polyline').setAttribute(
       'points',
@@ -519,8 +527,10 @@ function traceStars(el, c) {
         .concat(index === n ? [list[0]] : [])
         .join(' '),
     )
-    if (index === n) c.later(1150, c.end)
-    else c.progress('つぎは ' + (index + 1))
+    if (index === n) {
+      c.progress(name + ' が できた！')
+      c.later(1500, c.end)
+    } else c.progress('つぎは ' + (index + 1))
   })
 }
 function compose(el, c) {
@@ -530,20 +540,22 @@ function compose(el, c) {
     playing = false
   let names = ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ'],
     freq = [262, 294, 330, 349, 392, 440, 494]
-  el.innerHTML =
+  el.innerHTML = illustrate(
     '<div class="sheet"></div><div class="row keyboard">' +
-    draw(keysCount, (i) => control(names[i], i)) +
-    '</div><div class="row">' +
-    control('↶ もどす', 'undo') +
-    control('▶ きく', 'play') +
-    control('できた！', 'done', 'active') +
-    '</div>'
+      draw(keysCount, (i) => control(names[i], i)) +
+      '</div><div class="row">' +
+      control('↶ もどす', 'undo') +
+      control('▶ きく', 'play') +
+      control('できた！', 'done', 'active') +
+      '</div>',
+  )
   let keysEls = [...el.querySelectorAll('.keyboard button')]
   keysEls.forEach((b, i) => (b.style.borderTop = '12px solid ' + palette[i]))
   function paint() {
-    $('.sheet').innerHTML =
+    $('.sheet').innerHTML = illustrate(
       song.map((i) => '<b style="background:' + palette[i] + '">' + names[i] + '</b>').join('') ||
-      '♪ すきな おとを ならそう'
+        '♪ すきな おとを ならそう',
+    )
     c.progress(song.length + ' / ' + n)
     el.querySelector('[data-key=done]').disabled = song.length < n
   }
@@ -583,11 +595,13 @@ function compose(el, c) {
 }
 function dress(el, c) {
   let groups = [
-    ['🎩', '👒', '🧢', '👑'],
-    ['👕', '👗', '🥋', '🧥'],
-    ['👟', '👠', '🥾', '🩴'],
-    ['👜', '🎒', '💼', '👛'],
-  ].slice(0, c.d + 2)
+    ['🎩', '👒', '🧢', '👑', '🎓', '⛑️', '🪖', '🎀'],
+    ['👕', '👗', '🥋', '🧥', '👚', '👔', '🥼', '👘'],
+    ['👟', '👠', '🥾', '🩴', '👢', '👡', '🥿', '🩰'],
+    ['👜', '🎒', '💼', '👛', '🧳', '👝', '🛍️', '🎁'],
+  ]
+    .slice(0, c.d + 2)
+    .map((a) => mix(a).slice(0, 4))
   let selected, goal, lock
   let done = rounds(c, 3 + c.d, () => {
     lock = false
@@ -596,24 +610,25 @@ function dress(el, c) {
     paint()
   })
   function paint() {
-    el.innerHTML =
+    el.innerHTML = illustrate(
       '<div class="wish">おねがい　' +
-      goal.join(' ') +
-      '</div><div class="closet">' +
-      groups
-        .map(
-          (a, i) =>
-            '<div class="row">' +
-            control('◀', i + '-') +
-            '<span>' +
-            a[selected[i]] +
-            '</span>' +
-            control('▶', i + '+') +
-            '</div>',
-        )
-        .join('') +
-      '</div>' +
-      control('これで きまり！', 'ok', 'primary')
+        goal.join(' ') +
+        '</div><div class="closet">' +
+        groups
+          .map(
+            (a, i) =>
+              '<div class="row">' +
+              control('◀', i + '-') +
+              '<span>' +
+              a[selected[i]] +
+              '</span>' +
+              control('▶', i + '+') +
+              '</div>',
+          )
+          .join('') +
+        '</div>' +
+        control('これで きまり！', 'ok', 'primary'),
+    )
   }
   keys(el, c, (k) => {
     if (lock) return
@@ -631,20 +646,37 @@ function dress(el, c) {
   })
 }
 function cake(el, c) {
-  let toppings = ['🍓', '🍒', '🥝', '🍊', '🍫', '🫐'].slice(0, 4 + c.d),
-    recipe,
-    added,
-    lock
+  let toppings, recipe, added, lock
   let done = rounds(c, 3 + c.d, () => {
     lock = false
+    toppings = mix([
+      '🍓',
+      '🍒',
+      '🥝',
+      '🍊',
+      '🍫',
+      '🫐',
+      '🍌',
+      '🍇',
+      '🍍',
+      '🍑',
+      '🍋',
+      '🍪',
+      '🍬',
+      '🍎',
+      '🥭',
+      '🍐',
+    ]).slice(0, 4 + c.d)
     recipe = seq(3 + c.d * 2, () => pick(toppings))
     added = []
-    el.innerHTML =
+    el.style.setProperty('--icing', pick(['#ff8eaa', '#99614a', '#98c577', '#aa86e6', '#f7bc41']))
+    el.innerHTML = illustrate(
       '<div class="wish">' +
-      recipe.join(' ') +
-      '</div><div class="sponge"><span></span></div><div class="row toppings">' +
-      toppings.map((x, i) => control(x, i)).join('') +
-      '</div>'
+        recipe.join(' ') +
+        '</div><div class="sponge"><span></span></div><div class="row toppings">' +
+        toppings.map((x, i) => control(x, i)).join('') +
+        '</div>',
+    )
   })
   keys(el, c, (k) => {
     if (lock) return
@@ -653,7 +685,7 @@ function cake(el, c) {
       return
     }
     added.push(toppings[k])
-    $('.sponge span').textContent = added.join('')
+    showPicture($('.sponge span'), added.join(''))
     tone(350 + added.length * 70)
     if (added.length === recipe.length) {
       lock = true
@@ -704,7 +736,7 @@ function space(el, c) {
         let gap = Math.abs(y - o.center)
         if (gap <= [17, 12, 9][d]) {
           c.award(true, 15)
-          o.star.textContent = '✨'
+          showPicture(o.star, '✨')
         } else if (Math.abs(gap - (25 - d * 4)) < 10) c.award(false)
         else c.award(true, 5, 'セーフ！')
       }
@@ -732,7 +764,7 @@ function dig(el, c) {
     c.moves++
     b.disabled = true
     let dist = Math.abs((i % n) - (target % n)) + Math.abs(Math.floor(i / n) - Math.floor(target / n))
-    b.textContent = dist || '💎'
+    showPicture(b, dist || '💎')
     b.style.background = dist > 3 ? '#cae4ff' : dist > 1 ? '#ffdf8a' : '#ff9e8c'
     tone(660 - dist * 40)
     if (!dist) {
@@ -807,17 +839,17 @@ function pond(el, c) {
     seq(n * n, (i) => (path.has(i) || rand(4) === 0 ? '🍃' : '💧')),
     'pondGrid',
   )
-  cells[0].textContent = '🌷'
-  cells[at].textContent = '🐸'
+  showPicture(cells[0], '🌷')
+  showPicture(cells[at], '🐸')
   c.progress('🌷 まで いこう')
   taps(el, c, (i, b) => {
     if (!at || Math.abs((i % n) - (at % n)) + Math.abs(Math.floor(i / n) - Math.floor(at / n)) !== 1) return
-    if (b.textContent === '💧') {
+    if (b.querySelector('img')?.alt === '💧') {
       c.award(false, 0, 'はっぱに のろう！')
       return
     }
-    cells[at].textContent = '🍃'
-    b.textContent = '🐸'
+    showPicture(cells[at], '🍃')
+    showPicture(b, '🐸')
     at = i
     c.moves++
     tone(360 + c.moves * 20)
@@ -846,13 +878,13 @@ function lights(el, c) {
   if (a.every(Boolean)) toggle(0)
   function paint() {
     cells.forEach((b, i) => {
-      b.textContent = a[i] ? '💡' : '🌑'
+      showPicture(b, a[i] ? '💡' : '🌑')
       b.className = a[i] ? 'bright' : ''
     })
     c.progress('あと ' + a.filter((x) => !x).length + 'こ')
   }
   paint()
-  el.insertAdjacentHTML('beforeend', control('💡 ヒント', 'hint', 'mini'))
+  el.insertAdjacentHTML('beforeend', illustrate(control('💡 ヒント', 'hint', 'mini')))
   keys(el, c, () => {
     if (!finished) cells[[...path][0]].classList.add('selected')
   })
@@ -903,14 +935,15 @@ function pipes(el, c) {
     let wet = flow()
     cells.forEach((b, i) => {
       let color = wet.has(i) ? '#008dda' : '#8798a8'
-      b.innerHTML =
+      b.innerHTML = illustrate(
         svg(
           draw(4, (j) =>
             tiles[i] & dirs[j] ? group(30, 30, path('M0 0V-30', 'none', color, 11), 1, j * 90) : '',
           ) + oval(30, 30, 6, color),
           60,
           60,
-        ) + (i === 0 ? '<small>💧</small>' : i === at ? '<small>🌷</small>' : '')
+        ) + (i === 0 ? '<small>💧</small>' : i === at ? '<small>🌷</small>' : ''),
+      )
     })
     c.progress('💧 → 🌷')
     if (wet.has(at)) {
@@ -920,7 +953,7 @@ function pipes(el, c) {
     }
   }
   paint()
-  el.insertAdjacentHTML('beforeend', control('💡 ヒント', 'hint', 'mini'))
+  el.insertAdjacentHTML('beforeend', illustrate(control('💡 ヒント', 'hint', 'mini')))
   keys(el, c, () => {
     if (!done) {
       let i = masks.findIndex((x, i) => x && x !== tiles[i])
@@ -950,11 +983,12 @@ function shop(el, c) {
     lock = false
     items = mix(words.filter((x) => [0, 6].includes(x.type))).slice(0, n * 3)
     order = mix(items).slice(0, 2 + c.d)
-    el.innerHTML =
+    el.innerHTML = illustrate(
       '<div class="wish">📝 ' +
-      order.map((w) => w.pic).join(' ') +
-      '</div><div id="shelf"></div>' +
-      control('メモを みる', 'show', 'mini')
+        order.map((w) => w.pic).join(' ') +
+        '</div><div id="shelf"></div>' +
+        control('メモを みる', 'show', 'mini'),
+    )
     grid(
       $('#shelf'),
       n,
@@ -964,12 +998,12 @@ function shop(el, c) {
     let note = $('.wish')
     if (c.d)
       c.later(c.d === 1 ? 4000 : 2300, () => {
-        if (note.isConnected) note.textContent = '🛒 あと ' + order.length + 'こ'
+        if (note.isConnected) showPicture(note, '🛒 あと ' + order.length + 'こ')
       })
   })
   keys(el, c, () => {
     if (!lock) {
-      $('.wish').textContent = '📝 ' + order.map((w) => w.pic).join(' ')
+      showPicture($('.wish'), '📝 ' + order.map((w) => w.pic).join(' '))
       c.moves++
     }
   })
@@ -980,12 +1014,13 @@ function shop(el, c) {
       return
     }
     b.disabled = true
-    b.textContent = '🛒'
+    showPicture(b, '🛒')
     order.splice(order.indexOf(items[i]), 1)
     tone(600)
-    $('.wish').textContent = c.d
-      ? '🛒 あと ' + order.length + 'こ'
-      : '📝 ' + order.map((w) => w.pic).join(' ')
+    showPicture(
+      $('.wish'),
+      c.d ? '🛒 あと ' + order.length + 'こ' : '📝 ' + order.map((w) => w.pic).join(' '),
+    )
     if (!order.length) {
       lock = true
       done(true, 'そろった！')
@@ -1008,15 +1043,16 @@ function cash(el, c) {
     lock = false
     total = 0
     price = 1 + rand([15, 150, 890][c.d])
-    el.innerHTML =
+    el.innerHTML = illustrate(
       '<div class="big">' +
-      pick(['🍞', '🎁', '🍪', '🧁']) +
-      '</div><h2>' +
-      price +
-      ' えん</h2><div class="amount"></div><div class="row coins">' +
-      coins.map((n) => control(n, n)).join('') +
-      '</div>' +
-      control('↻ やりなおす', 'reset', 'mini')
+        pick(['🍞', '🎁', '🍪', '🧁']) +
+        '</div><h2>' +
+        price +
+        ' えん</h2><div class="amount"></div><div class="row coins">' +
+        coins.map((n) => control(n, n)).join('') +
+        '</div>' +
+        control('↻ やりなおす', 'reset', 'mini'),
+    )
     paint()
   })
   keys(el, c, (k) => {
@@ -1046,26 +1082,28 @@ function garden(el, c) {
     selected = 0,
     goal = 3 + c.d
   c.goal = n * goal * 10
-  el.innerHTML =
+  el.innerHTML = illustrate(
     '<div class="row plants">' +
-    draw(n, (i) => control('', i)) +
-    '</div><div class="row gear">' +
-    tools.map((x, i) => control(x, i + 'g', i === 0 ? 'selected' : '')).join('') +
-    '</div>'
+      draw(n, (i) => control('', i)) +
+      '</div><div class="row gear">' +
+      tools.map((x, i) => control(x, i + 'g', i === 0 ? 'selected' : '')).join('') +
+      '</div>',
+  )
   let pots = [...el.querySelectorAll('.plants button')]
   function paint() {
     pots.forEach((b, i) => {
       b.disabled = stage[i] === goal
-      b.innerHTML =
+      b.innerHTML = illustrate(
         '<small>' +
-        (b.disabled ? '✨' : tools[needs[i]]) +
-        '</small><br>' +
-        (b.disabled ? ['🌻', '🌷', '🌹', '🌼'][i] : stage[i] === 0 ? '🪴' : stage[i] === 1 ? '🌱' : '🌿') +
-        '<br><small>' +
-        stage[i] +
-        '/' +
-        goal +
-        '</small>'
+          (b.disabled ? '✨' : tools[needs[i]]) +
+          '</small><br>' +
+          (b.disabled ? ['🌻', '🌷', '🌹', '🌼'][i] : stage[i] === 0 ? '🪴' : stage[i] === 1 ? '🌱' : '🌿') +
+          '<br><small>' +
+          stage[i] +
+          '/' +
+          goal +
+          '</small>',
+      )
     })
     c.progress('おせわ ' + c.hits + ' / ' + n * goal)
   }
@@ -1135,23 +1173,25 @@ function cleanSea(el, c) {
   })
 }
 function cook(el, c) {
-  let side, t, lock, quality
-  el.innerHTML =
+  let side, t, lock, quality, heat
+  el.innerHTML = illustrate(
     '<div class="pan"><div>🥞</div></div><div class="heat"><i></i></div>' +
-    control('かえす', 'flip', 'primary')
+      control('かえす', 'flip', 'primary'),
+  )
   let done = rounds(c, 3 + c.d, () => {
     side = 0
     t = 0
     quality = 0
+    heat = varied('heat', [0.82, 0.94, 1, 1.12, 1.2])
     lock = false
     el.querySelector('button').textContent = 'かえす'
   })
   c.update = (dt) => {
     if (lock) return
-    t += dt / [3.1, 2.45, 1.95][c.d]
+    t += (dt * heat) / [3.1, 2.45, 1.95][c.d]
     let value = Math.min(t, 1)
     $('.pan div').style.background = 'hsl(34 85% ' + (94 - value * 69) + '%)'
-    $('.pan div').textContent = t < 0.51 ? '🥚' : t < 0.82 ? '😋' : '😮'
+    showPicture($('.pan div'), t < 0.51 ? '🥚' : t < 0.82 ? '😋' : '😮')
     $('.heat i').style.left = value * 97 + '%'
   }
   keys(el, c, (k, b) => {
@@ -1164,7 +1204,7 @@ function cook(el, c) {
       tone(600)
     } else {
       lock = true
-      $('.pan div').textContent = '🥞'
+      showPicture($('.pan div'), '🥞')
       done(quality > 0, ['つぎこそ！', 'いいね！', 'ふわふわ！'][quality], quality * 6)
     }
   })
@@ -1189,7 +1229,7 @@ function train(el, c) {
   function paint() {
     cells.forEach((b, i) => {
       let j = stops.indexOf(i)
-      b.textContent = i === at ? '🚂' : j >= index ? j + 1 : ''
+      showPicture(b, i === at ? '🚂' : j >= index ? j + 1 : '')
       b.className = j === index && index < stopCount ? 'station' : distance(i, at) === 1 ? 'near' : ''
     })
     c.progress(index === stopCount ? 'しゅうてん！' : 'つぎは ' + (index + 1) + ' ばんえき')

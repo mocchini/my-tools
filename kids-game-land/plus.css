@@ -417,7 +417,7 @@ nav {
 }
 #board .sponge {
   max-width: 310px;
-  background: repeating-linear-gradient(#f1ab62 0 30px, #ff8eaa 30px 45px, #fff 45px 57px);
+  background: repeating-linear-gradient(#f1ab62 0 30px, var(--icing, #ff8eaa) 30px 45px, #fff 45px 57px);
   height: min(24dvh, 190px);
   margin: 40px auto 15px;
   border-radius: 20px;
@@ -596,4 +596,107 @@ nav {
 }
 .closeup .focus > path {
   stroke-width: 0.8;
+}
+/* Local SVG illustrations replace platform-specific pictograms. */
+.pic {
+  width: 1.22em;
+  height: 1.22em;
+  vertical-align: -0.24em;
+  pointer-events: none;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.grid .pic,
+.sky .pic,
+.maze .pic,
+.sprite .pic,
+.pool .pic,
+.closet .pic,
+.lanes .pic,
+.pan .pic {
+  vertical-align: middle;
+}
+.sprite .pic {
+  display: block;
+  margin: auto;
+}
+.mark .pic {
+  width: 100%;
+  height: 100%;
+}
+.big .pic {
+  width: 1.32em;
+  height: 1.32em;
+}
+.grid.diff .pic,
+.grid.find .pic,
+.grid.rail .pic,
+.grid.pondGrid .pic {
+  width: 1.13em;
+  height: 1.13em;
+}
+.grid.diff small {
+  font-size: 0.56em;
+  bottom: 6%;
+  right: 4%;
+}
+.wish .pic {
+  width: 1.1em;
+  height: 1.1em;
+}
+.flower [data-i] {
+  pointer-events: all;
+}
+.sky button {
+  width: 13.3%;
+}
+.plus .sheet .pic {
+  width: 1em;
+  height: 1em;
+}
+nav .pic {
+  width: 1.36em;
+  height: 1.36em;
+  vertical-align: -0.32em;
+}
+.pads .pic {
+  width: 1.26em;
+  height: 1.26em;
+}
+.pairs .pic {
+  width: 1.26em;
+  height: 1.26em;
+}
+.grid.holes .pic {
+  width: 1.29em;
+  height: 1.29em;
+}
+@media (max-width: 420px) {
+  .toppings button {
+    padding: 4px;
+  }
+  .toppings .pic {
+    width: 1.18em;
+    height: 1.18em;
+  }
+  .rail .pic,
+  .pondGrid .pic {
+    max-width: 100%;
+  }
+}
+
+.hud .round .pic,
+.tools .round .pic,
+#progress .pic,
+.wish .pic,
+.toppings .pic,
+.maze .pic,
+.grid.find .pic,
+.grid.diff .pic,
+.grid.shelf .pic {
+  transform: scale(1.16);
+}
+.shade .pic {
+  width: 1.04em;
+  height: 1.04em;
 }

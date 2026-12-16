@@ -132,9 +132,10 @@ function resetView(name) {
 function home(back = false) {
   resetView('home')
   let total = games.reduce((s, g) => s + (record(g)?.stars || 0), 0)
-  app.innerHTML = `<header><div class="park">${park()}</div><div class="tools"><button class="album" data-do="album" aria-label="シールちょう">⭐ ${total} <small>/ ${games.length * 3}</small> <span>シールちょう</span> ›</button><div>${button('sound', state.sound ? '🔊' : '🔇', 'round', 'aria-label="おと"')}${button('settings', '⚙️', 'round', 'aria-label="せってい"')}</div></div><h1 aria-label="わくわくゲームランド">${logo()}</h1></header>
+  app.innerHTML =
+    illustrate(`<header><div class="park">${park()}</div><div class="tools"><button class="album" data-do="album" aria-label="シールちょう">⭐ ${total} <small>/ ${games.length * 3}</small> <span>シールちょう</span> ›</button><div>${button('sound', state.sound ? '🔊' : '🔇', 'round', 'aria-label="おと"')}${button('settings', '⚙️', 'round', 'aria-label="せってい"')}</div></div><h1 aria-label="わくわくゲームランド">${logo()}</h1></header>
 <section class="library"><div class="bar">${difficulty()}${button('random', '🎲 おまかせで あそぶ', 'random')}</div>
-<nav>${labels.map((l, i) => button('filter ' + i, symbols[i] + ' ' + l, filter === i ? 'active' : '')).join('')}</nav><div id="cards"></div></section>`
+<nav>${labels.map((l, i) => button('filter ' + i, symbols[i] + ' ' + l, filter === i ? 'active' : '')).join('')}</nav><div id="cards"></div></section>`)
   cards()
   if (back) window.scrollTo(0, scroll)
 }
@@ -143,7 +144,7 @@ function cards() {
     filter > 9
       ? state[filter === 10 ? 'fav' : 'recent'].map(getGame)
       : games.filter((g) => !filter || g.cat === filter)
-  $('#cards').innerHTML =
+  $('#cards').innerHTML = illustrate(
     list
       .map((g) => {
         let r = record(g),
@@ -151,7 +152,8 @@ function cards() {
         return `<article>${button('open ' + g.id, `<div class="art">${art(g)}</div><b>${g.title}</b><small><span class="cat c${g.cat}">${labels[g.cat]}</span></small><footer>${stars(r?.stars || 0)}<small>${r ? '🏆 ' + r.score + 'てん' : 'ベスト —'}</small></footer>`, 'card')}${button('fav ' + g.id, liked ? '♥' : '♡', 'heart ' + (liked ? 'liked' : ''), `aria-label="${g.title} おきにいり" aria-pressed="${liked}"`)}</article>`
       })
       .join('') ||
-    `<div class="empty">${filter === 10 ? '♡ を おすと ここに ならぶよ' : 'あそんだ ゲームが ここに ならぶよ'}<br>${button('filter 0', 'ぜんぶ みる', 'primary')}</div>`
+      `<div class="empty">${filter === 10 ? '♡ を おすと ここに ならぶよ' : 'あそんだ ゲームが ここに ならぶよ'}<br>${button('filter 0', 'ぜんぶ みる', 'primary')}</div>`,
+  )
 }
 const genres = seq(9, (i) => i + 1)
 const collection = (cat) => games.filter((g) => g.cat === cat)
@@ -164,30 +166,31 @@ function sticker(index, title) {
 }
 function album() {
   let count = games.filter(record).length + genres.filter(genreReady).length
-  modal.innerHTML =
+  modal.innerHTML = illustrate(
     `<div class="albumHead"><h2>シールちょう　${count} / ${games.length + genres.length}</h2>${names[levels.indexOf(state.level)]}　${button('close', 'とじる', 'mini')}</div><p>あそぶと１まい。ほし３つで きんいろ！<br>おなじ ジャンルで ３しゅるい<br>（おぼえるは ２しゅるい）で おまけ！</p>` +
-    genres
-      .map((cat) => {
-        let list = collection(cat),
-          owned = list.filter(record).length
-        return (
-          `<section class="page"><div class="genre">${button('genre ' + cat, sticker(49 + cat, labels[cat]) + '<b>' + labels[cat] + '　' + owned + ' / ' + list.length + '</b><small>' + (genreReady(cat) ? 'おまけ ゲット！' : 'あと ' + (Math.min(list.length, 3) - owned) + 'しゅるい') + '</small>', genreReady(cat) ? 'unlocked' : '')}</div><div class="stickers">` +
-          list
-            .map((g) =>
-              button(
-                'open ' + g.id,
-                sticker(g.i, g.title),
-                record(g)?.stars === 3 ? 'golden' : record(g) ? 'owned' : 'locked',
-                'title="' + g.title + '"',
-              ),
-            )
-            .join('') +
-          '</div></section>'
-        )
-      })
-      .join('') +
-    '<small>シール素材 © OpenMoji · CC BY-SA 4.0</small>' +
-    button('close', 'とじる', 'primary')
+      genres
+        .map((cat) => {
+          let list = collection(cat),
+            owned = list.filter(record).length
+          return (
+            `<section class="page"><div class="genre">${button('genre ' + cat, sticker(49 + cat, labels[cat]) + '<b>' + labels[cat] + '　' + owned + ' / ' + list.length + '</b><small>' + (genreReady(cat) ? 'おまけ ゲット！' : 'あと ' + (Math.min(list.length, 3) - owned) + 'しゅるい') + '</small>', genreReady(cat) ? 'unlocked' : '')}</div><div class="stickers">` +
+            list
+              .map((g) =>
+                button(
+                  'open ' + g.id,
+                  sticker(g.i, g.title),
+                  record(g)?.stars === 3 ? 'golden' : record(g) ? 'owned' : 'locked',
+                  'title="' + g.title + '"',
+                ),
+              )
+              .join('') +
+            '</div></section>'
+          )
+        })
+        .join('') +
+      '<small>シール素材 © OpenMoji · CC BY-SA 4.0</small>' +
+      button('close', 'とじる', 'primary'),
+  )
   modal.showModal()
   modal.scrollTop = 0
 }
@@ -196,34 +199,37 @@ function intro(g) {
   resetView('intro')
   chosen = g
   let r = record(g)
-  app.innerHTML = `<section class="panel"><div class="cover">${art(g)}</div><h2>${g.title}</h2><p>${g.description}<br>👆 ${g.howTo}</p>${tip(g, levels.indexOf(state.level))}${button('read', '🔊 あそびかた', 'mini')}<div class="selectLevel">${difficulty()}</div>🏆 ${r ? r.score + 'てん ・ ' + r.time + 'びょう ・ ' + r.plays + 'かい' : 'ベスト —'} ${stars(r?.stars || 0)}
-${button('start', '▶ スタート', 'primary')}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`
+  app.innerHTML =
+    illustrate(`<section class="panel"><div class="cover">${art(g)}</div><h2>${g.title}</h2><p>${g.description}<br>👆 ${g.howTo}</p>${tip(g, levels.indexOf(state.level))}${button('read', '🔊 あそびかた', 'mini')}<div class="selectLevel">${difficulty()}</div>🏆 ${r ? r.score + 'てん ・ ' + r.time + 'びょう ・ ' + r.plays + 'かい' : 'ベスト —'} ${stars(r?.stars || 0)}
+${button('start', '▶ スタート', 'primary')}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`)
 }
 function settings() {
-  modal.innerHTML =
+  modal.innerHTML = illustrate(
     '<h2>せってい</h2>' +
-    [
-      ['sound', '🔔 おと'],
-      ['voice', '🗣 よみあげ'],
-      ...('vibrate' in navigator ? [['buzz', '📳 しんどう']] : []),
-    ]
-      .map(([k, l]) =>
-        button('toggle ' + k, l + '　' + (state[k] ? 'オン' : 'オフ'), state[k] ? 'secondary' : 'plain'),
-      )
-      .join('') +
-    '<small>シール・イラスト © OpenMoji<br>CC BY-SA 4.0 ・ openmoji.org</small>' +
-    button('reset', 'きろくをけす（おとな用）', 'plain') +
-    button('close', 'とじる', 'primary')
+      [
+        ['sound', '🔔 おと'],
+        ['voice', '🗣 よみあげ'],
+        ...('vibrate' in navigator ? [['buzz', '📳 しんどう']] : []),
+      ]
+        .map(([k, l]) =>
+          button('toggle ' + k, l + '　' + (state[k] ? 'オン' : 'オフ'), state[k] ? 'secondary' : 'plain'),
+        )
+        .join('') +
+      '<small>シール・イラスト © OpenMoji<br>CC BY-SA 4.0 ・ openmoji.org</small>' +
+      button('reset', 'きろくをけす（おとな用）', 'plain') +
+      button('close', 'とじる', 'primary'),
+  )
   modal.showModal()
 }
 function pause() {
   if (!run || run.paused) return
   run.paused = true
   stopSound()
-  modal.innerHTML =
+  modal.innerHTML = illustrate(
     '<h2>ひとやすみ</h2>' +
-    button('resume', '▶ つづける', 'primary') +
-    button('home', '🏠 ホームにもどる', 'secondary')
+      button('resume', '▶ つづける', 'primary') +
+      button('home', '🏠 ホームにもどる', 'secondary'),
+  )
   modal.showModal()
 }
 function finish(c) {
@@ -244,7 +250,9 @@ function finish(c) {
   }
   save()
   resetView('result')
-  app.innerHTML = `<section class="panel"><div class="celebrate">${svg(group(120, 73, bunny()) + star(48, 41, 21, gold, -12) + star(198, 68, 16, gold, 15))}</div>${stars(rating)}<h2>${best ? 'ベストこうしん！' : 'よくがんばったね！'}</h2>${'<div class="reward">' + sticker(chosen.i, chosen.title) + (!before && genreReady(chosen.cat) ? sticker(49 + chosen.cat, labels[chosen.cat]) + 'おまけも ゲット！' : !prev ? 'シールを ゲット！' : prev.stars < 3 && rating === 3 ? 'きんの シール！' : chosen.title) + '</div>'}<h2>${c.score} てん</h2><p>⭕ ${c.hits}かい　⏱ ${seconds}びょう${c.moves ? '　' + c.moves + 'て' : ''}${chosen.id === 'map' ? '　おてつき ' + c.miss : ''}</p>${button('again', '↻ もういちど', 'primary')}${button('random', '🎲 つぎのゲーム', 'secondary')}${button('home', '🏠 ホーム', 'plain')}</section>`
+  app.innerHTML = illustrate(
+    `<section class="panel"><div class="celebrate">${svg(group(120, 73, bunny()) + star(48, 41, 21, gold, -12) + star(198, 68, 16, gold, 15))}</div>${stars(rating)}<h2>${best ? 'ベストこうしん！' : 'よくがんばったね！'}</h2>${'<div class="reward">' + sticker(chosen.i, chosen.title) + (!before && genreReady(chosen.cat) ? sticker(49 + chosen.cat, labels[chosen.cat]) + 'おまけも ゲット！' : !prev ? 'シールを ゲット！' : prev.stars < 3 && rating === 3 ? 'きんの シール！' : chosen.title) + '</div>'}<h2>${c.score} てん</h2><p>⭕ ${c.hits}かい　⏱ ${seconds}びょう${c.moves ? '　' + c.moves + 'て' : ''}${chosen.id === 'map' ? '　おてつき ' + c.miss : ''}</p>${button('again', '↻ もういちど', 'primary')}${button('random', '🎲 つぎのゲーム', 'secondary')}${button('home', '🏠 ホーム', 'plain')}</section>`,
+  )
   ;[523, 659, 784, 1047].forEach((n, i) => tone(n, 0.3, i * 0.105))
 }
 // One pausable clock owns every game delay and frame.
@@ -252,7 +260,9 @@ function start(all = false) {
   resetView('play')
   state.recent = [chosen.id, ...state.recent.filter((id) => id !== chosen.id)].slice(0, 8)
   save()
-  app.innerHTML = `<section class="stage"><div class="hud">${button('pause', '🏠', 'round')}<b>${chosen.title}</b>${button('pause', 'Ⅱ', 'round')}</div><div class="status"><strong id="score">⭐ 0</strong><span id="progress"></span><span id="clock"></span></div><div id="board"></div><div id="pop"></div></section>`
+  app.innerHTML = illustrate(
+    `<section class="stage"><div class="hud">${button('pause', '🏠', 'round')}<b>${chosen.title}</b>${button('pause', 'Ⅱ', 'round')}</div><div class="status"><strong id="score">⭐ 0</strong><span id="progress"></span><span id="clock"></span></div><div id="board"></div><div id="pop"></div></section>`,
+  )
   let jobs = [],
     frame,
     last = performance.now(),
@@ -281,7 +291,9 @@ function start(all = false) {
       jobs.push({ at: c.elapsed + ms, fn })
     },
     progress(t) {
-      $('#progress').innerHTML = t
+      if (c.lastProgress === t) return
+      c.lastProgress = t
+      $('#progress').innerHTML = illustrate(t)
     },
     award(ok = true, amount = 10, msg = '') {
       if (ok) {
@@ -297,13 +309,13 @@ function start(all = false) {
       if (ok && c.streak % 5 === 0) {
         let burst = document.createElement('div')
         burst.className = 'burst'
-        burst.innerHTML = draw(7, (i) => '<i style="--i:' + i + '">⭐</i>')
+        burst.innerHTML = illustrate(draw(7, (i) => '<i style="--i:' + i + '">⭐</i>'))
         $('#board').append(burst)
         c.later(850, () => burst.remove())
       }
-      $('#score').textContent = '⭐ ' + c.score
+      showPicture($('#score'), '⭐ ' + c.score)
       let p = $('#pop')
-      p.textContent = msg || (ok ? (c.streak >= 3 ? c.streak + ' れんぞく！' : '⭕') : 'おしい！')
+      showPicture(p, msg || (ok ? (c.streak >= 3 ? c.streak + ' れんぞく！' : '⭕') : 'おしい！'))
       p.className = ''
       void p.offsetWidth
       p.className = 'pop'
@@ -331,7 +343,7 @@ function start(all = false) {
       if (run === c) c.update?.(dt / 1000)
       if (run !== c) return
       let t = c.limit ? Math.max(0, Math.ceil(c.limit - c.elapsed / 1000)) : Math.floor(c.elapsed / 1000)
-      if ($('#clock').textContent !== '⏱ ' + t) $('#clock').textContent = '⏱ ' + t
+      showPicture($('#clock'), '⏱ ' + t)
       if (c.limit && t === 0) return c.end()
     }
     frame = requestAnimationFrame(tick)
@@ -397,10 +409,11 @@ document.addEventListener('click', (e) => {
       home()
       return settings()
     case 'reset':
-      modal.innerHTML =
+      modal.innerHTML = illustrate(
         '<p>すべての きろくを けす？</p><label>17 ＋ 26 ＝ <input inputmode="numeric" size="4"></label>' +
-        button('erase', 'けす', 'secondary') +
-        button('close', 'やめる', 'primary')
+          button('erase', 'けす', 'secondary') +
+          button('close', 'やめる', 'primary'),
+      )
       return
     case 'erase':
       if ($('input').value.trim() === '43') {

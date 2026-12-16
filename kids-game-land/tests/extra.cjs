@@ -110,7 +110,9 @@ const { chromium } = require('playwright-core'),
     start()
   })
   let road = await p.locator('.road').first().boundingBox()
-  let dir = await p.evaluate(() => [...$('.maze').children].findIndex((b) => b.innerText === '🔸') === 1)
+  let dir = await p.evaluate(
+    () => [...$('.maze').children].findIndex((b) => b.dataset.picture === '🔸') === 1,
+  )
   await p.mouse.move(road.x + 10, road.y + 10)
   await p.mouse.down()
   await p.mouse.move(road.x + 10 + (dir ? 20 : 0), road.y + 10 + (dir ? 0 : 20))

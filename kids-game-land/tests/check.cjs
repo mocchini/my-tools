@@ -37,7 +37,7 @@ fs.mkdirSync(dest, { recursive: true })
     for (let [a, n, keys] of [
       [prefs, 47, ['name', 'kana', 'city', 'id']],
       [flags, 42, ['ja', 'en', 'city', 'code']],
-      [words, 80, ['en']],
+      [words, 120, ['en']],
       [alphabet, 26, []],
     ]) {
       check(a.length === n, 'count ' + a.length)
@@ -134,6 +134,8 @@ fs.mkdirSync(dest, { recursive: true })
       return b
     }
     window.checkSize = (name) => {
+      const raw = document.getElementById('app').textContent.match(/\p{Emoji_Presentation}/u)
+      if (raw) throw Error('Raw pictogram ' + name + ' ' + raw[0])
       let w = document.documentElement.scrollWidth,
         h = document.documentElement.scrollHeight
       if (w > innerWidth || (screen !== 'home' && h > innerHeight + 1)) window.layout.push([name, w, h])
@@ -154,6 +156,9 @@ fs.mkdirSync(dest, { recursive: true })
       doClick('[data-do="start"]')
       advance(650)
       checkSize(name)
+      function pictureText(el) {
+        return [...el.childNodes].map((x) => x.alt ?? x.textContent).join('')
+      }
       let buttons = () => [...document.querySelectorAll('[data-i]')]
       let tap = (i) => doClick('[data-i="' + i + '"]')
       let hit = (b) =>
@@ -217,9 +222,9 @@ fs.mkdirSync(dest, { recursive: true })
           break
         case 'dress':
           multiple(3 + d, () => {
-            let items = $('.wish').textContent.split('　')[1].split(' ')
+            let items = pictureText($('.wish')).split('　')[1].split(' ')
             items.forEach((x, i) => {
-              for (let k = 0; k < 4 && document.querySelectorAll('.closet span')[i].textContent !== x; k++)
+              for (let k = 0; k < 4 && pictureText(document.querySelectorAll('.closet span')[i]) !== x; k++)
                 keyTap(i + '+')
             })
             keyTap('ok')
@@ -227,8 +232,8 @@ fs.mkdirSync(dest, { recursive: true })
           break
         case 'cake':
           multiple(3 + d, () => {
-            for (let x of $('.wish').textContent.split(' '))
-              [...document.querySelectorAll('.toppings button')].find((b) => b.textContent === x).click()
+            for (let x of pictureText($('.wish')).split(' '))
+              [...document.querySelectorAll('.toppings button')].find((b) => pictureText(b) === x).click()
           })
           break
         case 'space':
@@ -249,7 +254,7 @@ fs.mkdirSync(dest, { recursive: true })
           function find(i) {
             if (i === 0) return []
             for (let k of [i - 1, i - n])
-              if (k >= 0 && Math.abs((k % n) - (i % n)) < 2 && buttons()[k].textContent !== '💧') {
+              if (k >= 0 && Math.abs((k % n) - (i % n)) < 2 && pictureText(buttons()[k]) !== '💧') {
                 let a = find(k)
                 if (a) return [k, ...a]
               }
@@ -274,9 +279,9 @@ fs.mkdirSync(dest, { recursive: true })
         case 'shop':
           multiple(3 + d, () => {
             keyTap('show')
-            for (let x of $('.wish').textContent.split(' ').slice(1))
+            for (let x of pictureText($('.wish')).split(' ').slice(1))
               buttons()
-                .find((b) => b.textContent === x)
+                .find((b) => pictureText(b) === x)
                 .click()
           })
           break
@@ -293,14 +298,14 @@ fs.mkdirSync(dest, { recursive: true })
         case 'garden':
           for (let i = 0; i < 2 + d; i++)
             for (let t = 0; t < 3 + d; t++) {
-              let icon = document.querySelectorAll('.plants small')[i * 2].textContent
-              ;[...document.querySelectorAll('.gear button')].find((b) => b.textContent === icon).click()
+              let icon = pictureText(document.querySelectorAll('.plants small')[i * 2])
+              ;[...document.querySelectorAll('.gear button')].find((b) => pictureText(b) === icon).click()
               keyTap(i)
             }
           break
         case 'clean':
           for (let b of [...document.querySelectorAll('.sprite')])
-            if (['🥫', '🛍️', '🧴', '🥤'].includes(b.textContent)) hit(b)
+            if (['🥫', '🛍️', '🧴', '🥤'].includes(pictureText(b))) hit(b)
           break
         case 'cook':
           multiple(3 + d, () => {
@@ -364,8 +369,8 @@ fs.mkdirSync(dest, { recursive: true })
           let cells = [...$('.maze').children],
             n = Math.sqrt(cells.length)
           for (let j = 0; j < 200; j++) {
-            let from = cells.findIndex((x) => x.textContent === '🐇'),
-              to = cells.findIndex((x) => x.textContent === '🔸')
+            let from = cells.findIndex((x) => pictureText(x) === '🐇'),
+              to = cells.findIndex((x) => pictureText(x) === '🔸')
             if (from === cells.length - 1) break
             if (to < 0) to = cells.length - 1
             tap([-1, -n, n, 1].indexOf(to - from))
@@ -390,7 +395,7 @@ fs.mkdirSync(dest, { recursive: true })
         }
         case 'sort':
           for (let j = 0; j < 4 * (d + 2); j++)
-            tap([0, 1, 4, 2].indexOf(words.find((w) => w.pic === $('#thing').textContent).type))
+            tap([0, 1, 4, 2].indexOf(words.find((w) => w.pic === pictureText($('#thing'))).type))
           break
         case 'pairs':
           for (let x of new Set(deck)) {
@@ -432,7 +437,7 @@ fs.mkdirSync(dest, { recursive: true })
             if (q.tiles)
               for (let x of q.tiles)
                 buttons()
-                  .find((b) => !b.disabled && b.textContent === x && b.closest('#options'))
+                  .find((b) => !b.disabled && pictureText(b) === x && b.closest('#options'))
                   .click()
             else doClick('#options [data-i="' + q.options.indexOf(q.answer) + '"]')
             checkSize(name + 'ans' + j)

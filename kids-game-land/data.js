@@ -146,11 +146,63 @@ seven なな 7️⃣ 7
 eight はち 8️⃣ 7
 nine きゅう 9️⃣ 7
 ten じゅう 🔟 7
+dolphin イルカ 🐬 1
+penguin ペンギン 🐧 1
+turtle かめ 🐢 1
+snail かたつむり 🐌 1
+butterfly ちょうちょ 🦋 1
+bee はち 🐝 1
+owl ふくろう 🦉 1
+crab かに 🦀 1
+giraffe きりん 🦒 1
+bear くま 🐻 1
+fox きつね 🦊 1
+shark サメ 🦈 1
+watermelon すいか 🍉 0
+cherries さくらんぼ 🍒 0
+potato じゃがいも 🥔 0
+corn とうもろこし 🌽 0
+pineapple パイナップル 🍍 0
+cheese チーズ 🧀 0
+cookie クッキー 🍪 0
+pizza ピザ 🍕 0
+honey はちみつ 🍯 0
+pear なし 🍐 0
+cloud くも ☁️ 2
+volcano かざん 🌋 2
+wave なみ 🌊 2
+leaf はっぱ 🍃 2
+rocket ロケット 🚀 4
+helicopter ヘリコプター 🚁 4
+tractor トラクター 🚜 4
+taxi タクシー 🚕 4
+purple むらさき 🟣 5
+orange オレンジいろ 🟠 5
+guitar ギター 🎸 6
+drum たいこ 🥁 6
+pencil えんぴつ ✏️ 6
+chair いす 🪑 6
+clock とけい 🕰️ 6
+bed ベッド 🛏️ 6
+key かぎ 🔑 6
+camera カメラ 📷 6
 `).map(([en, ja, pic, type]) => ({ en: en.replace('_', ' '), ja, pic, type: +type }))
 const alphabet = words.slice(0, 26).map((w) => w.en[0].toUpperCase())
 const types = ['たべもの・のみもの', 'いきもの', 'しぜん', 'からだ', 'のりもの', 'いろ', 'くらし', 'かず']
 const phrases = [
   [
+    ['I am happy!', 'うれしい！', '😄'],
+    ['Yes!', 'はい', '👍'],
+    ['No!', 'いいえ', '🙅'],
+    ['I love you!', 'だいすき', '❤️'],
+    ['Green', 'みどり', '🟢'],
+    ['Yellow', 'きいろ', '🟡'],
+    ['Purple', 'むらさき', '🟣'],
+    ['One', 'いち', '1️⃣'],
+    ['Four', 'よん', '4️⃣'],
+    ['Five', 'ご', '5️⃣'],
+    ['Dog', 'いぬ', '🐶'],
+    ['Cat', 'ねこ', '🐱'],
     ['Hello!', 'こんにちは', '👋'],
     ['Thank you!', 'ありがとう', '🙏'],
     ['Good night!', 'おやすみ', '😴'],
@@ -161,6 +213,18 @@ const phrases = [
     ['Three', 'さん', '3️⃣'],
   ],
   [
+    ['I play soccer.', 'サッカーをする', '⚽'],
+    ['I play the guitar.', 'ギターをひく', '🎸'],
+    ['I ride a bike.', 'じてんしゃにのる', '🚲'],
+    ['I see a rainbow.', 'にじがみえる', '🌈'],
+    ['It is snowing.', 'ゆきがふっている', '❄️'],
+    ['I like pizza.', 'ピザがすき', '🍕'],
+    ['I drink milk.', 'ぎゅうにゅうをのむ', '🥛'],
+    ['I read a book.', 'ほんをよむ', '📕'],
+    ['I have a rabbit.', 'うさぎをかっている', '🐰'],
+    ['I see a bird.', 'とりがみえる', '🐦'],
+    ['I have a camera.', 'カメラをもっている', '📷'],
+    ['I wear a hat.', 'ぼうしをかぶる', '🎩'],
     ['I like apples.', 'りんごがすき', '🍎'],
     ['I like bananas.', 'バナナがすき', '🍌'],
     ['I have a dog.', 'いぬをかっている', '🐶'],
@@ -171,6 +235,13 @@ const phrases = [
     ['I am at home.', 'いえにいる', '🏠'],
   ],
   [
+    ['What do bees make?', 'はちがつくるものは？', 'Honey.'],
+    ['What is two plus three?', '２たす３は？', 'Five.'],
+    ['What animal says meow?', 'ニャーとなくのは？', 'A cat.'],
+    ['What day comes after Monday?', 'げつようびのつぎは？', 'Tuesday.'],
+    ['What do you use to take photos?', 'しゃしんをとるどうぐは？', 'A camera.'],
+    ['Which fruit is long and yellow?', 'ながくてきいろいくだものは？', 'A banana.'],
+    ['What do you use to hear?', 'なにできくの？', 'My ears.'],
     ['How old are you?', 'なんさい？', "I'm eight."],
     ['Where are you?', 'どこにいるの？', "I'm at school."],
     ['What color is the sky on a clear day?', 'はれたそらのいろは？', 'Blue.'],

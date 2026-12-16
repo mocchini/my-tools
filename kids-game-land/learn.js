@@ -65,8 +65,9 @@ function mapGame(el, c) {
     reviewing = false,
     total = list.length
   c.goal = total * 10
-  el.innerHTML =
-    '<div id="atlas"></div><div id="caption"></div><div class="pieces"><button id="piece"></button><button id="hint">💡</button><button id="hear">🔊</button></div>'
+  el.innerHTML = illustrate(
+    '<div id="atlas"></div><div id="caption"></div><div class="pieces"><button id="piece"></button><button id="hint">💡</button><button id="hear">🔊</button></div>',
+  )
   let piece = $('#piece'),
     caption = $('#caption')
   function mark() {
@@ -80,19 +81,19 @@ function mapGame(el, c) {
     current = list[0]
     active = false
     piece.className = ''
-    $('#atlas').innerHTML = japan(list)
+    $('#atlas').innerHTML = illustrate(japan(list))
     if (current && !c.d) mark()
     c.progress((reviewing ? 'おさらい ' : '') + (total - list.length) + ' / ' + total)
     if (current) {
       piece.innerHTML = prefLabel(current)
       if (!caption.innerHTML) caption.textContent = 'ピースを タッチ または ドラッグ'
     } else {
-      $('.pieces').innerHTML = '<button id="done" class="primary">ゴール！</button>'
+      $('.pieces').innerHTML = illustrate('<button id="done" class="primary">ゴール！</button>')
       c.on($('#done'), 'click', () => {
         c.rating = c.miss <= c.goal * 0.015 ? 3 : c.miss <= c.goal * 0.06 ? 2 : 1
         c.end()
       })
-      caption.innerHTML = 'できた！ ちずを タッチしてね'
+      caption.innerHTML = illustrate('できた！ ちずを タッチしてね')
     }
   }
   paint()
@@ -121,14 +122,14 @@ function mapGame(el, c) {
   function drop(i) {
     let p = prefs[i]
     if (!current) {
-      caption.innerHTML = about(p)
+      caption.innerHTML = illustrate(about(p))
       say(p.kana + '、' + p.reading)
       return
     }
     if (p === current) {
       list.shift()
       c.award(true, reviewing ? 0 : 10)
-      caption.innerHTML = '⭕ ' + about(p)
+      caption.innerHTML = illustrate('⭕ ' + about(p))
       if (!list.length && wrong.size && !reviewing) {
         reviewing = true
         list = mix([...wrong])
@@ -138,8 +139,9 @@ function mapGame(el, c) {
     } else {
       c.award(false)
       wrong.add(current)
-      caption.innerHTML =
-        'ここは ' + prefLabel(p) + '。<br>' + prefLabel(current) + ' は ' + regionLabel(current)
+      caption.innerHTML = illustrate(
+        'ここは ' + prefLabel(p) + '。<br>' + prefLabel(current) + ' は ' + regionLabel(current),
+      )
       zoom(current.id === 46 ? 9 : current.r + 1)
       mark()
     }
@@ -148,10 +150,12 @@ function mapGame(el, c) {
   c.on(piece, 'click', () => {
     active = true
     piece.className = 'selected'
-    caption.innerHTML = 'どこかな？ ' + (!c.d ? prefLabel(current) : '')
+    caption.innerHTML = illustrate('どこかな？ ' + (!c.d ? prefLabel(current) : ''))
   })
   c.on($('#hint'), 'click', () => {
-    caption.innerHTML = c.d === 2 ? 'とどうふけんちょう　' + cityLabel(current) : regionLabel(current)
+    caption.innerHTML = illustrate(
+      c.d === 2 ? 'とどうふけんちょう　' + cityLabel(current) : regionLabel(current),
+    )
     zoom(current.id === 46 ? 9 : current.r + 1)
     if (c.d < 2) mark()
   })
@@ -203,12 +207,8 @@ const numPool = (a, min = 0, max = 200) => seq(11, (i) => a + i - 5).filter((x) 
 function basic(id, d, k) {
   let n = d ? 4 : 3
   if (id === 'shadow') {
-    let a = pick([
-      ['🦒', '🐘', '🐊', '🐫', '🐎', '🐄'],
-      ['🚲', '🚙', '🛵', '🚚', '🚜', '🛻'],
-      ['🍌', '🍍', '🍐', '🍇', '🍎', '🍑'],
-    ])
-    if (!d) a = ['🐘', '🍌', '🚲', '🚀']
+    let a = varied('silhouettes', silhouettes)
+    if (!d) a = mix(silhouettes).slice(0, 3).map(pick)
     let target = pick(a)
     return question(
       big(
@@ -225,19 +225,23 @@ function basic(id, d, k) {
     )
   }
   if (id === 'pattern') {
-    let a = mix(['🟣', '🔺', '🟢', '🟦', '☀️', '🌸'])
+    let a = mix(varied('repeat', [['🟣', '🔺', '🟢', '🟦', '☀️', '🌸'], ...themes]))
     let pattern = !d
       ? [0, 1]
       : d === 1
         ? pick([
             [0, 0, 1],
             [0, 1, 2],
+            [0, 1, 1],
+            [0, 1, 0, 2],
+            [0, 0, 1, 1],
           ])
         : [0, 1, 1, 2]
     let items = seq(pattern.length * 2, (i) => a[pattern[i % pattern.length]])
     if (d === 2 && k % 2 === 0) {
       let x = rand(15),
-        step = rand(6) + 2
+        step = (rand(6) + 2) * pick([-1, 1])
+      if (step < 0) x += -step * 4 + 5
       items = seq(5, (i) => x + step * i)
       a = numPool(items.at(-1))
     }
@@ -255,7 +259,7 @@ function basic(id, d, k) {
   }
   if (id === 'count') {
     let amount = [1 + rand(5), 1 + rand(20), 10 + rand(41)][d],
-      icon = pick(['🍓', '🍊', '🌸', '🐥', '🍏'])
+      icon = varied('count', themes.flat())
     let grouped = d === 2 && k % 2
     let items = seq(amount, () => icon)
     if (d === 2 && !grouped) items = mix(items.concat(seq(Math.min(6, 50 - amount), () => '')))
@@ -312,7 +316,28 @@ function basic(id, d, k) {
     if (d === 2 && k % 3 !== 0) {
       let bank =
         k % 3 === 1
-          ? { 山: 'やま', 川: 'かわ', 水: 'みず', 花: 'はな', 空: 'そら', 雨: 'あめ', 木: 'き' }
+          ? {
+              山: 'やま',
+              川: 'かわ',
+              水: 'みず',
+              花: 'はな',
+              空: 'そら',
+              雨: 'あめ',
+              木: 'き',
+              海: 'うみ',
+              鳥: 'とり',
+              車: 'くるま',
+              月: 'つき',
+              犬: 'いぬ',
+              雪: 'ゆき',
+              星: 'ほし',
+              耳: 'みみ',
+              目: 'め',
+              手: 'て',
+              赤: 'あか',
+              白: 'しろ',
+              青: 'あお',
+            }
           : {
               おおきい: 'ちいさい',
               うえ: 'した',
@@ -320,6 +345,14 @@ function basic(id, d, k) {
               ながい: 'みじかい',
               あつい: 'つめたい',
               はやい: 'おそい',
+              ひろい: 'せまい',
+              おもい: 'かるい',
+              たかい: 'ひくい',
+              あかるい: 'くらい',
+              まえ: 'うしろ',
+              なか: 'そと',
+              とおい: 'ちかい',
+              ふとい: 'ほそい',
             }
       let q = pick(Object.keys(bank))
       return question(
@@ -508,18 +541,47 @@ function language(id, d, k) {
     }
     if (k % 4 === 2) {
       let [x, y, meaning] = pick([
+        ['day', 'night', 'ひる ↔ よる'],
+        ['open', 'closed', 'あいている ↔ しまっている'],
+        ['high', 'low', 'たかい ↔ ひくい'],
+        ['fast', 'slow', 'はやい ↔ おそい'],
+        ['new', 'old', 'あたらしい ↔ ふるい'],
+        ['left', 'right', 'ひだり ↔ みぎ'],
+        ['happy', 'sad', 'うれしい ↔ かなしい'],
+        ['light', 'heavy', 'かるい ↔ おもい'],
         ['big', 'small', 'おおきい ↔ ちいさい'],
         ['hot', 'cold', 'あつい ↔ つめたい'],
         ['up', 'down', 'うえ ↔ した'],
         ['long', 'short', 'ながい ↔ みじかい'],
       ])
-      return question(x + ' の はんたいは？', y, ['small', 'cold', 'down', 'short'], 4, {
-        en: x + ', ' + y,
-        info: meaning,
-      })
+      return question(
+        x + ' の はんたいは？',
+        y,
+        ['small', 'cold', 'down', 'short', 'night', 'closed', 'low', 'slow', 'old', 'right', 'sad', 'heavy'],
+        4,
+        {
+          en: x + ', ' + y,
+          info: meaning,
+        },
+      )
     }
     let food = pick(
-      words.filter((x) => ['milk', 'bread', 'rice', 'juice', 'grapes', 'ice cream', 'cake'].includes(x.en)),
+      words.filter((x) =>
+        [
+          'milk',
+          'bread',
+          'rice',
+          'juice',
+          'grapes',
+          'ice cream',
+          'cake',
+          'pizza',
+          'honey',
+          'cheese',
+          'cherries',
+          'corn',
+        ].includes(x.en),
+      ),
     )
     return question(
       big(food.pic) + 'I like ___.',
@@ -542,6 +604,12 @@ function language(id, d, k) {
   if (d === 2 && k % 3 === 2) {
     let pair = pick([
         ['ship', 'sheep'],
+        ['hat', 'hot'],
+        ['bed', 'bad'],
+        ['fan', 'fun'],
+        ['rock', 'lock'],
+        ['bag', 'bug'],
+        ['cap', 'cup'],
         ['rice', 'lice'],
         ['cat', 'cut'],
         ['pen', 'pan'],
@@ -549,6 +617,18 @@ function language(id, d, k) {
       target = pick(pair)
     let meaning = {
       ship: 'ふね',
+      hat: 'ぼうし',
+      hot: 'あつい',
+      bed: 'ベッド',
+      bad: 'わるい',
+      fan: 'せんぷうき',
+      fun: 'たのしみ',
+      rock: 'いわ',
+      lock: 'じょうまえ',
+      bag: 'かばん',
+      bug: 'むし',
+      cap: 'ぼうし',
+      cup: 'カップ',
       sheep: 'ひつじ',
       rice: 'こめ',
       lice: 'しらみ',
@@ -564,7 +644,7 @@ function language(id, d, k) {
       hidden: true,
     })
   }
-  let [en, ja, answer] = pick(phrases[d])
+  let [en, ja, answer] = varied('phrase' + d, phrases[d])
   return question(
     d === 2 ? 'なんて こたえる？' : 'どの えかな？',
     answer,
@@ -606,16 +686,17 @@ function quiz(el, c) {
     locked = false
     parts = []
     c.progress(retry ? 'おさらい！' : index + ' / ' + total)
-    el.innerHTML =
+    el.innerHTML = illustrate(
       '<div class="question">' +
-      q.prompt +
-      '</div>' +
-      (q.listen
-        ? '<button class="mini" id="playVoice">🔊 きく</button> <span id="transcript"></span>' +
-          (q.hidden ? '<button class="mini" id="showText">ABC</button>' : '')
-        : '') +
-      (q.tiles ? '<div id="spelling"></div><button class="mini" id="undo">↶ もどす</button>' : '') +
-      '<div id="options"></div>'
+        q.prompt +
+        '</div>' +
+        (q.listen
+          ? '<button class="mini" id="playVoice">🔊 きく</button> <span id="transcript"></span>' +
+            (q.hidden ? '<button class="mini" id="showText">ABC</button>' : '')
+          : '') +
+        (q.tiles ? '<div id="spelling"></div><button class="mini" id="undo">↶ もどす</button>' : '') +
+        '<div id="options"></div>',
+    )
     grid(
       $('#options'),
       q.tiles ? Math.min(q.options.length, 5) : q.options.length === 3 && q.pics ? 3 : 2,
@@ -664,7 +745,9 @@ function quiz(el, c) {
     if (!ok && !q.review) review.push({ ...q, review: true, options: mix(q.options) })
     c.award(ok, q.review ? 0 : 10)
     let solution = q.flagOptions ? '' : q.answer
-    el.innerHTML = `<h2>${ok ? '⭕ できた！' : 'おしい！'}</h2><div class="answer">${solution}</div><p class="info">${q.info || ''}</p>${q.ja ? '<button id="ja" class="mini">🔊 にほんご</button>' : ''}${q.en ? '<button id="en" class="mini">🔊 えいご</button>' : ''}<button id="next" class="primary">${index === total && !review.length ? 'ゴール！' : 'つぎへ ▶'}</button>`
+    el.innerHTML = illustrate(
+      `<h2>${ok ? '⭕ できた！' : 'おしい！'}</h2><div class="answer">${solution}</div><p class="info">${q.info || ''}</p>${q.ja ? '<button id="ja" class="mini">🔊 にほんご</button>' : ''}${q.en ? '<button id="en" class="mini">🔊 えいご</button>' : ''}<button id="next" class="primary">${index === total && !review.length ? 'ゴール！' : 'つぎへ ▶'}</button>`,
+    )
     if (q.en) $('#en').onclick = () => say(q.en, 'en-US')
     if (q.ja) $('#ja').onclick = () => say(q.ja)
     $('#next').onclick = () => {
