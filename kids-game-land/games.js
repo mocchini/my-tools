@@ -1,0 +1,759 @@
+const pick = (a) => a[Math.floor(Math.random() * a.length)]
+const rand = (n) => Math.floor(Math.random() * n)
+function mix(a) {
+  let b = [...a]
+  for (let i = b.length - 1; i; i--) {
+    let j = rand(i + 1)
+    ;[b[i], b[j]] = [b[j], b[i]]
+  }
+  return b
+}
+const games = [
+  ['fruit', '🍓', 'くだものキャッチ', 'くだものを あつめよう！', 'かごを よこに うごかすよ', moving],
+  ['balloon', '🎈', 'ふうせんポンポン', 'ふうせんを わろう！', 'ねらって タッチ！', moving],
+  ['mole', '🐹', 'もぐらたたき', 'もぐらを つかまえよう！', 'うさぎは おともだちだよ', moles],
+  ['fish', '🐟', 'さかなつり', 'うみで おさかなを つろう！', 'さかなを タッチ！', moving],
+  ['run', '🏃', 'ジャンプランナー', 'いわを よけて コインを とろう！', 'タッチで ジャンプ！', runner],
+  ['stop', '🎯', 'ストップタイミング', 'ほしを まんなかで とめよう！', 'みどりの ところで タッチ', timing],
+  ['beat', '🥁', 'リズムタップ', 'おんぷに あわせて たたこう！', 'わっかに きたら タッチ', rhythm],
+  ['swap', '🧩', 'スワップパズル', 'ばらばらの えを もどそう！', '２まい タッチで いれかえ', swap],
+  ['maze', '🌀', 'めいろ', 'にんじんまで いこう！', 'みちを なぞるか やじるしを おそう', maze],
+  ['search', '🔍', 'さがしもの', 'おなじ えは どれかな？', 'みつけたら タッチ', search],
+  ['diff', '👀', 'まちがいさがし', 'ふたつの えを くらべよう！', 'ちがう ところを タッチ', difference],
+  ['shadow', '🐾', 'かげあわせ', 'この かげは なあに？', 'おなじ かたちを えらぼう', quiz],
+  ['sort', '🧺', 'なかまわけ', 'なかまを あつめよう！', 'あう はこに いれよう', sortGame],
+  ['pattern', '🔺', 'パターンつづき', 'つぎに くるのは なあに？', 'ならびを みて えらぼう', quiz],
+  ['count', '🔢', 'かずかぞえ', 'ぜんぶで いくつ？', 'かぞえたら タッチで しるし', quiz],
+  ['math', '➕', 'けいさんチャレンジ', 'けいさんしてみよう！', 'こたえを えらぼう', quiz],
+  ['kana', '🔤', 'もじあそび', 'ことばで あそぼう！', 'あう もじを えらぼう', quiz],
+  ['clock', '⏰', 'とけいクイズ', 'なんじ かな？', 'はりを みて えらぼう', quiz],
+  ['pairs', '🐰', 'カードあわせ', 'おなじ えを みつけよう！', '２まいずつ めくるよ', pairs],
+  [
+    'echo',
+    '🎵',
+    'おとまね・いろまね',
+    'ひかる じゅんばんを おぼえよう！',
+    'おなじ じゅんに タッチ',
+    echoGame,
+  ],
+  ['map', '🗾', 'とどうふけんパズル', 'にほんちずを つくろう！', 'ピースを おして ちずに おこう', mapGame],
+  ['pref', '🏯', 'とどうふけんクイズ', 'にほんを たびしよう！', 'ばしょや なまえを あてよう', quiz],
+  ['flag', '🚩', 'こっきあてゲーム', 'せかいを たびしよう！', 'こっきや くにを あてよう', quiz],
+  ['abc', '🔠', 'アルファベットあそび', 'ABCで あそぼう！', 'もじを みて えらぼう', quiz],
+  ['english', '🍎', 'えいごことばクイズ', 'えいごで なんていう？', 'きいたり ならべたり しよう', quiz],
+  ['listen', '🎧', 'えいごリスニング＆フレーズ', 'えいごを きいてみよう！', 'おとや もじで えらぼう', quiz],
+].map(([id, emoji, title, description, howTo, fn], i) => ({
+  id,
+  emoji,
+  title,
+  description,
+  howTo,
+  i,
+  cat: i < 7 ? 1 : i < 14 ? 2 : i < 18 ? 3 : i < 20 ? 4 : 5,
+  mount(el, c) {
+    c.id = id
+    fn(el, c)
+    return () => el.replaceChildren()
+  },
+}))
+function grid(el, n, items, cls = '') {
+  el.innerHTML = `<div class="grid ${cls}" style="--n:${n}">${items.map((item, i) => `<button data-i="${i}">${item}</button>`).join('')}</div>`
+  return [...el.querySelectorAll('[data-i]')]
+}
+function taps(el, c, fn) {
+  c.on(el, 'click', (e) => {
+    let b = e.target.closest('[data-i]')
+    if (b) fn(+b.dataset.i, b)
+  })
+}
+function field(el, cls = '') {
+  el.innerHTML = '<div class="field ' + cls + '"></div>'
+  el.firstChild.innerHTML = backdrop(cls)
+  return el.firstChild
+}
+function sprite(area, html, size) {
+  let b = document.createElement('button')
+  b.innerHTML = html
+  b.className = 'sprite'
+  b.style.fontSize = size + 'px'
+  area.append(b)
+  return b
+}
+function place(b, x, y) {
+  b.style.left = x + '%'
+  b.style.top = y + '%'
+}
+function moving(el, c) {
+  let { id, d } = c,
+    fruit = id === 'fruit',
+    fishMode = id === 'fish'
+  let area = field(el, fishMode ? 'ocean' : ''),
+    items = [],
+    next = 0,
+    change = 0,
+    target = 0,
+    basket,
+    x = 50
+  let icons = fruit
+    ? ['🍐', '🍓', '🍎', '🍊', '🍇']
+    : fishMode
+      ? ['🐠', '🐟', '🐡']
+      : ['🔴', '🔵', '🟡', '🟠']
+  c.limit = !d && id === 'balloon' ? 30 : 45
+  c.goal = (fruit ? [14, 21, 30] : [16, 18, 24])[d] * 10
+  if (fruit) {
+    basket = sprite(area, '🧺', 64)
+    place(basket, x, 90)
+    let drag = (e) => {
+      let box = area.getBoundingClientRect()
+      x = Math.max(6, Math.min(94, (100 * (e.clientX - box.left)) / box.width))
+      place(basket, x, 90)
+    }
+    c.on(area, 'pointerdown', (e) => {
+      area.setPointerCapture(e.pointerId)
+      drag(e)
+    })
+    c.on(area, 'pointermove', (e) => {
+      if (e.buttons) drag(e)
+    })
+    c.on(document, 'keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        x = Math.max(6, Math.min(94, x + (e.key === 'ArrowLeft' ? -9 : 9)))
+        place(basket, x, 90)
+      }
+    })
+    c.progress(d ? '🌶️ は よけよう' : '🍓 あつめよう')
+  } else
+    c.on(area, 'pointerdown', (e) => {
+      let it = items.find((o) => o.b.contains(e.target))
+      if (!it || it.gone) return
+      it.gone = true
+      c.award(!d || it.i === target, fishMode && it.small ? 20 : 10)
+      it.b.textContent = '✨'
+      c.later(170, () => it.b.remove())
+    })
+  c.update = (dt) => {
+    if (!fruit && c.elapsed >= change) {
+      target = (target + 1 + rand(icons.length - 1)) % icons.length
+      change = d === 2 ? c.elapsed + 9000 : Infinity
+      c.progress(d ? icons[target] + ' を タッチ！' : 'ぜんぶ OK！')
+    }
+    if (c.elapsed >= next) {
+      next = c.elapsed + (fruit ? [1650, 1060, 740] : [1280, 820, 570])[d]
+      let i = fruit && rand(10) < d * 1.5 ? -1 : !fruit && rand(2) ? target : rand(icons.length)
+      let small = fishMode && d && rand(2),
+        dir = fishMode && d === 2 && rand(2) ? 1 : -1
+      if (fruit && i >= 0 && rand(8) === 0) i = icons.length
+      let icon = i < 0 ? '🌶️' : icons[i] || '⭐'
+      let b = sprite(
+        area,
+        id === 'balloon'
+          ? svg(group(40, 39, balloon(['#ff425b', '#3b83ff', '#ffcb1f', '#ff8528'][i])), 80, 112)
+          : icon,
+        small ? 37 : fruit ? 46 : [62, 52, 45][d],
+      )
+      if (dir === 1) b.style.transform = 'translate(-50%,-50%) scaleX(-1)'
+      items.push({
+        b,
+        i,
+        x: fishMode ? (dir === 1 ? -6 : 106) : 10 + rand(81),
+        y: fruit ? -3 : fishMode ? 16 + rand(69) : 106,
+        dir,
+        small,
+      })
+    }
+    items = items.filter((o) => {
+      if (o.gone) return false
+      let v = [23, 34, 48][d] * dt
+      if (fishMode) o.x += v * o.dir
+      else o.y += fruit ? v : -v
+      place(o.b, o.x, o.y + (fishMode && d === 2 ? Math.sin(o.x / 12) * 8 : 0))
+      if (fruit && o.y >= 82 && o.y < 94 && Math.abs(x - o.x) < [17, 14, 12][d]) {
+        c.award(o.i !== -1, o.i === icons.length ? 30 : 10, o.i === icons.length ? '⭐ +30！' : '')
+        o.b.remove()
+        return false
+      }
+      if (o.y > 112 || o.y < -12 || o.x < -12 || o.x > 112) {
+        if (fruit && o.i !== -1) c.streak = 0
+        o.b.remove()
+        return false
+      }
+      return true
+    })
+  }
+}
+function moles(el, c) {
+  let d = c.d,
+    n = d === 2 ? 4 : 3,
+    buttons = grid(
+      el,
+      n,
+      seq(n * 3, () => ''),
+      'holes',
+    )
+  c.limit = d ? 45 : 30
+  c.goal = [130, 230, 370][d]
+  c.progress(d === 2 ? '⭐ 30てん' : d ? '🐰 は おやすみ' : 'もぐらを タッチ')
+  function show() {
+    let b = pick(buttons.filter((b) => !b.innerHTML))
+    if (b) {
+      let type = rand(10),
+        friend = d && type < 2,
+        bonus = d === 2 && type === 9
+      b.innerHTML = friend ? '🐰' : svg(group(60, 53, mole()) + (bonus ? star(60, 18, 17) : ''), 120, 100)
+      b.dataset.points = friend ? 0 : bonus ? 30 : 10
+      c.later([2100, 1280, 910][d], () => {
+        if (+b.dataset.points) c.streak = 0
+        b.innerHTML = ''
+        delete b.dataset.points
+      })
+    }
+    c.later([1250, 740, 480][d], show)
+  }
+  taps(el, c, (i, b) => {
+    if (b.dataset.points === undefined) return
+    c.award(+b.dataset.points > 0, +b.dataset.points)
+    delete b.dataset.points
+    b.textContent = '✨'
+  })
+  show()
+}
+function runner(el, c) {
+  const d = c.d,
+    area = field(el, 'track'),
+    hero = sprite(area, '🐇', 43)
+  hero.style.transform = 'translate(-50%,-50%) scaleX(-1)'
+  let h = 0,
+    v = 0,
+    jumps = 0,
+    dist = 0,
+    next = 88,
+    objects = [],
+    slow = 0,
+    lives = 3
+  c.goal = [80, 130, 200][d]
+  function jump() {
+    if (jumps < (d === 2 ? 2 : 1)) {
+      v = 116
+      jumps++
+      tone(440)
+    }
+  }
+  c.on(area, 'pointerdown', jump)
+  c.on(document, 'keydown', (e) => {
+    if (e.code === 'Space' && !e.repeat) jump()
+  })
+  c.update = (dt) => {
+    let dx = [34, 50, 67][d] * dt * (slow > c.elapsed ? 0.55 : 1)
+    dist += dx
+    v -= 245 * dt
+    h = Math.max(0, h + v * dt)
+    if (!h) v = jumps = 0
+    place(hero, 16, 75 - h)
+    if (next < dist + 105) {
+      for (let coin of [true, false])
+        objects.push({
+          b: sprite(area, coin ? '🪙' : '🪨', coin ? 28 : 39),
+          x: next - dist + (coin ? 0 : 3),
+          coin,
+          y: coin ? (d === 2 && rand(2) ? 42 : 23) : 0,
+        })
+      next += [81, 85, 78][d] + rand(25)
+    }
+    for (let o of objects) {
+      o.x -= dx
+      place(o.b, o.x, 75 - o.y)
+      if (o.done) continue
+      if (Math.abs(o.x - 16) < 8 && Math.abs(o.y - h) < (o.coin ? 12 : 9)) {
+        o.done = true
+        o.b.remove()
+        if (o.coin) c.award()
+        else {
+          slow = c.elapsed + 700
+          if (d) lives--
+          c.award(false, 0, d ? 'あと ' + lives + ' かい' : 'ゆっくり')
+        }
+      } else if (o.x < 6) {
+        if (!o.coin) c.award(true, 5, 'ジャンプ！')
+        o.done = true
+        o.b.remove()
+      }
+    }
+    objects = objects.filter((o) => !o.done)
+    c.progress((d ? '❤️'.repeat(lives) : '🏁') + ' ' + Math.floor(dist / 15) + '%')
+    if (!lives || dist >= 1500) {
+      if (!lives) c.rating = dist >= 750 ? 2 : 1
+      c.end()
+    }
+  }
+}
+function timing(el, c) {
+  let d = c.d,
+    total = [5, 8, 10][d],
+    count = 0,
+    x = 0,
+    center,
+    width,
+    locked = false,
+    t = 0
+  c.goal = total * 10
+  el.innerHTML =
+    '<h2>みどりで とめよう！</h2><div class="meter"><i></i><b>⭐</b></div><button class="primary">ストップ！</button>'
+  function reset() {
+    center = d === 2 ? 18 + rand(65) : 50
+    width = [40, 27 - count, 14][d]
+    $('.meter i').style.cssText = 'left:' + (center - width / 2) + '%;width:' + width + '%'
+    c.progress(count + 1 + ' / ' + total)
+    locked = false
+    t = 0
+  }
+  reset()
+  c.update = (dt) => {
+    if (!locked) {
+      t += dt * [1.4, 2 + count * 0.16, 3.7][d]
+      x = 50 - 47 * Math.cos(t)
+      $('.meter b').style.left = x + '%'
+    }
+  }
+  c.on(el, 'pointerdown', () => {
+    if (locked) return
+    locked = true
+    let a = Math.abs(x - center)
+    c.award(a <= width / 2, d === 2 && a < 3 ? 15 : 10)
+    c.later(680, ++count === total ? c.end : reset)
+  })
+}
+function rhythm(el, c) {
+  let d = c.d,
+    area = field(el, 'music'),
+    beats = [],
+    time = 2200,
+    n = [24, 40, 46][d],
+    windowMs = [340, 205, 145][d]
+  area.innerHTML += '<div class="ring"></div><strong>ここで タップ！</strong>'
+  c.goal = n * 10
+  c.progress('🎵 ' + n + 'こ')
+  for (let i = 0; i < n; i++) {
+    let b = sprite(area, '🎵', 40)
+    place(b, 50, -15)
+    beats.push({ time, b, pitch: [392, 494, 587, 659, 587, 494, 440, 330][i % 8] })
+    time += d === 2 ? pick([350, 700, 1050]) : d ? 750 : 1250
+  }
+  c.limit = Math.ceil(time / 1000) + 1
+  c.update = () => {
+    for (let beat of beats) {
+      let delta = beat.time - c.elapsed
+      place(beat.b, 50, 73 - delta / [25, 19, 14][d])
+      if (!beat.played && delta <= 0) {
+        beat.played = true
+        tone(beat.pitch, 0.18)
+      }
+      if (delta < -windowMs) {
+        beat.b.remove()
+        c.streak = 0
+      }
+    }
+    beats = beats.filter((b) => b.b.isConnected)
+  }
+  c.on(area, 'pointerdown', () => {
+    let b = beats[0]
+    if (!b) return
+    let a = Math.abs(b.time - c.elapsed)
+    if (a <= windowMs) {
+      if (!b.played) tone(b.pitch, 0.18)
+      b.b.remove()
+      beats.shift()
+      c.award(true, a < 80 ? 15 : 10, a < 80 ? 'ぴったり！' : 'いいね！')
+    } else c.award(false, 0, 'もうすこし')
+  })
+}
+
+// Finish puzzles with a small efficiency bonus.
+function cleared(c, par) {
+  let extra = Math.max(0, c.moves - par)
+  c.score += Math.max(0, 50 - extra * 3 - Math.floor(c.elapsed / 4000))
+  c.rating = extra <= par * 0.5 ? 3 : extra <= par * 1.5 ? 2 : 1
+  c.later(650, c.end)
+}
+function swap(el, c) {
+  let n = c.d + 2,
+    arr = mix(seq(n * n)),
+    from = null,
+    done = false
+  if (arr.every((x, i) => x === i)) arr.reverse()
+  let mascot = pick([bunny(), berry(), fish(), mole()])
+  let scene = svg(
+    '<rect width="240" height="240" fill="#9feafa"/>' +
+      puff(46, 47) +
+      puff(180, 79) +
+      oval(120, 240, 180, '#88da71', 73) +
+      group(119, 126, mascot, 1.74) +
+      puff(191, 134, 0.6) +
+      group(43, 181, apple(), 0.6) +
+      star(205, 42, 23) +
+      star(196, 195, 25) +
+      star(31, 110, 14),
+    240,
+    240,
+  )
+  el.innerHTML = '<div class="sample">' + scene + '</div><div id="tiles"></div>'
+  let buttons = grid($('#tiles'), n, arr, 'tiles')
+  el.insertAdjacentHTML('beforeend', '<button id="numbers" class="mini">💡 ばんごう</button>')
+  c.on($('#numbers'), 'click', () => $('.tiles').classList.toggle('numbered'))
+  function paint() {
+    buttons.forEach((b, i) => {
+      b.innerHTML = scene.replace(
+        '0 0 240 240',
+        [((arr[i] % n) * 240) / n, (Math.floor(arr[i] / n) * 240) / n, 240 / n, 240 / n].join(' '),
+      )
+      b.dataset.order = arr[i] + 1
+      b.className = i === from ? 'selected' : arr[i] === i ? 'placed' : ''
+    })
+    c.progress(c.moves + ' て')
+  }
+  paint()
+  taps(el, c, (i) => {
+    if (done) return
+    if (from === null) from = i
+    else {
+      if (i !== from) {
+        ;[arr[i], arr[from]] = [arr[from], arr[i]]
+        c.moves++
+        tone(420)
+        if (arr[i] === i || arr[from] === from) c.award()
+      }
+      from = null
+    }
+    paint()
+    if (arr.every((x, j) => x === j)) {
+      done = true
+      c.score = 100
+      cleared(c, n * n - 1)
+    }
+  })
+}
+function maze(el, c) {
+  let n = [5, 9, 13][c.d],
+    size = n * n,
+    at = 0,
+    goal = size - 1,
+    open = new Set([0]),
+    hint = !c.d
+  function adjacent(i, step) {
+    return [i - step, i + step, i - step * n, i + step * n].filter(
+      (j) => j >= 0 && j < size && Math.abs((i % n) - (j % n)) <= step,
+    )
+  }
+  function carve(i) {
+    for (let j of mix(adjacent(i, 2)))
+      if (!open.has(j)) {
+        open.add(j)
+        open.add((i + j) / 2)
+        carve(j)
+      }
+  }
+  carve(0)
+  let route = { [goal]: goal },
+    queue = [goal]
+  for (let i of queue)
+    for (let j of adjacent(i, 1))
+      if (open.has(j) && !(j in route)) {
+        route[j] = i
+        queue.push(j)
+      }
+  let par = 0
+  for (let i = 0; i !== goal; i = route[i]) par++
+  el.innerHTML =
+    '<div class="maze" style="--n:' +
+    n +
+    '">' +
+    draw(size, (i) => '<div class="' + (open.has(i) ? 'road' : '') + '"></div>') +
+    '</div><div class="arrows">' +
+    ['←', '↑', '↓', '→', '💡'].map((s, i) => '<button data-i="' + i + '">' + s + '</button>').join('') +
+    '</div>'
+  let cells = [...$('.maze').children]
+  function paint() {
+    cells.forEach(
+      (b, i) => (b.textContent = i === at ? '🐇' : i === goal ? '🥕' : hint && i === route[at] ? '🔸' : ''),
+    )
+    c.progress(c.moves + ' ぽ')
+  }
+  function move(j) {
+    if (at === goal || !open.has(j) || !adjacent(at, 1).includes(j)) return
+    at = j
+    c.moves++
+    tone(410, 0.06)
+    paint()
+    if (at === goal) {
+      c.award(true, 100)
+      cleared(c, par)
+    }
+  }
+  paint()
+  function step(i) {
+    if (i === 4) {
+      hint = !hint
+      paint()
+    } else move(at + [-1, -n, n, 1][i])
+  }
+  taps(el, c, step)
+  c.on(document, 'keydown', (e) => step(['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'].indexOf(e.key)))
+  let start
+  function trace(e) {
+    let i = cells.indexOf(document.elementFromPoint(e.clientX, e.clientY))
+    if (i >= 0) move(i)
+  }
+  c.on($('.maze'), 'pointerdown', (e) => {
+    start = [e.clientX, e.clientY, at]
+    trace(e)
+  })
+  c.on($('.maze'), 'pointermove', (e) => {
+    if (e.buttons) trace(e)
+  })
+  c.on($('.maze'), 'pointerup', (e) => {
+    if (!start || start[2] !== at) return
+    let x = e.clientX - start[0],
+      y = e.clientY - start[1]
+    if (Math.max(Math.abs(x), Math.abs(y)) > 15)
+      step(Math.abs(x) > Math.abs(y) ? (x > 0 ? 3 : 0) : y > 0 ? 2 : 1)
+  })
+}
+const animals = ['🐶', '🐼', '🐭', '🐱', '🐷', '🐸', '🐵', '🐯', '🐥', '🦁', '🐨', '🐻']
+function search(el, c) {
+  let n = 3 + c.d,
+    round = 0,
+    locked = false,
+    goal
+  c.goal = [5, 8, 10][c.d] * 10
+  function next() {
+    let [a, b] = pick([
+      ['🍋', '🍊'],
+      ['😃', '😄'],
+      ['🐵', '🙉'],
+      ['🍎', '🍅'],
+      ['🌝', '🌞'],
+    ])
+    goal = rand(n * n)
+    locked = false
+    if (c.d === 2) {
+      b = pick(['🐠', '🐕', '🐘', '🚗', '🐌', '🐇', '🐢', '🐳'])
+      a = '<span style="display:inline-block;transform:scaleX(-1)">' + b + '</span>'
+    }
+    c.progress(++round + ' / ' + c.goal / 10 + '　' + a + ' は？')
+    grid(
+      el,
+      n,
+      seq(n * n, (i) =>
+        i === goal
+          ? a
+          : !c.d
+            ? pick(animals.filter((x) => x !== a))
+            : c.d === 2
+              ? b
+              : pick([b, b, '🍑', '🙃']),
+      ),
+      'find',
+    )
+  }
+  next()
+  taps(el, c, (i, b) => {
+    if (locked) return
+    c.award(i === goal)
+    b.textContent = i === goal ? '⭕' : '・'
+    if (i === goal) {
+      locked = true
+      c.later(450, round * 10 === c.goal ? c.end : next)
+    }
+  })
+}
+function difference(el, c) {
+  let n = c.d + 3,
+    num = [1, 3, 5][c.d],
+    left = new Set(mix(seq(n * 3)).slice(0, num))
+  let a = seq(n * 3, () => pick(animals)),
+    b = a.map((x, i) =>
+      left.has(i)
+        ? c.d === 2
+          ? x + pick(['🌱', '🌸', '🎀'])
+          : c.d
+            ? pick(animals.filter((y) => y !== x))
+            : '🍓'
+        : x,
+    )
+  c.goal = num * 10
+  c.progress('あと ' + num + 'こ')
+  el.innerHTML = '<div id="top"></div><hr><div id="bottom"></div>'
+  let one = grid($('#top'), n, a, 'diff'),
+    two = grid($('#bottom'), n, b, 'diff')
+  if (c.d === 2)
+    for (let i of left) two[i].innerHTML = a[i] + '<small>' + b[i].slice(a[i].length) + '</small>'
+  taps(el, c, (i) => {
+    if (one[i].disabled) return
+    c.award(left.delete(i))
+    if (!left.has(i) && a[i] !== b[i]) {
+      one[i].disabled = two[i].disabled = true
+      c.progress('あと ' + left.size + 'こ')
+      if (!left.size) {
+        c.rating = c.miss === 0 ? 3 : c.miss < 4 ? 2 : 1
+        c.later(700, c.end)
+      }
+    }
+  })
+}
+function sortGame(el, c) {
+  let n = c.d + 2,
+    groups = [0, 1, 4, 2].slice(0, n),
+    list = mix(groups.flatMap((t) => mix(words.filter((w) => w.type === t)).slice(0, 4)))
+  c.goal = list.length * 10
+  el.innerHTML = '<div id="thing" class="big"></div><div id="bins"></div>'
+  grid(
+    $('#bins'),
+    2,
+    groups.map((t, i) => ['🍙 たべもの・のみもの', '🐰 いきもの', '🚗 のりもの', '🌳 しぜん'][i]),
+    'bins',
+  )
+  function paint() {
+    $('#thing').textContent = list[0].pic
+    c.progress('あと ' + list.length + 'こ')
+  }
+  paint()
+  function drop(i) {
+    if (!list.length) return
+    let ok = groups[i] === list[0].type
+    c.award(ok)
+    if (ok) {
+      list.shift()
+      if (list.length) paint()
+      else c.later(500, c.end)
+    }
+  }
+  taps(el, c, drop)
+  dragTo($('#thing'), c, drop)
+}
+function dragTo(node, c, drop) {
+  let origin,
+    dragged = false
+  c.on(node, 'click', (e) => {
+    if (dragged && e.detail) {
+      e.stopImmediatePropagation()
+      dragged = false
+    }
+  })
+  c.on(node, 'pointerdown', (e) => {
+    node.setPointerCapture(e.pointerId)
+    origin = e
+    dragged = false
+  })
+  c.on(node, 'pointermove', (e) => {
+    if (!origin) return
+    node.style.transform =
+      'translate(' + (e.clientX - origin.clientX) + 'px,' + (e.clientY - origin.clientY) + 'px)'
+    node.style.pointerEvents = 'none'
+  })
+  function release(e) {
+    if (!origin) return
+    node.style.transform = ''
+    node.style.pointerEvents = ''
+    origin = null
+    let b = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-i]')
+    if (b && e.type === 'pointerup') {
+      dragged = true
+      drop(+b.dataset.i)
+    }
+  }
+  c.on(node, 'pointerup', release)
+  c.on(node, 'pointercancel', release)
+}
+function pairs(el, c) {
+  let n = [3, 6, 8][c.d],
+    deck = mix(animals).slice(0, n),
+    a = mix([...deck, ...deck]),
+    first,
+    locked = false
+  let buttons = grid(
+    el,
+    c.d ? 4 : 3,
+    a.map(() => '★'),
+    'pairs',
+  )
+  c.progress('0 / ' + n)
+  taps(el, c, (i, b) => {
+    if (locked || b.disabled) return
+    b.textContent = a[i]
+    b.disabled = true
+    if (first === undefined) {
+      first = i
+      tone(400)
+      return
+    }
+    c.moves++
+    let other = buttons[first],
+      ok = a[i] === a[first]
+    first = undefined
+    c.award(ok)
+    c.progress(c.hits + ' / ' + n)
+    if (ok) {
+      if (c.hits === n) cleared(c, n + Math.ceil(n / 2))
+    } else {
+      locked = true
+      c.later([1200, 930, 780][c.d], () => {
+        for (let x of [b, other]) {
+          x.disabled = false
+          x.textContent = '★'
+        }
+        locked = false
+      })
+    }
+  })
+}
+function echoGame(el, c) {
+  let d = c.d,
+    n = [3, 4, 6][d],
+    song = seq(d + 2, () => rand(n)),
+    pos,
+    delay = [880, 650, 470][d],
+    locked
+  let pads = grid(el, n === 4 ? 2 : 3, ['🐰', '🐵', '🐶', '🐥', '🐸', '🐳'].slice(0, n), 'pads')
+  el.insertAdjacentHTML('beforeend', '<button class="mini">↻ もういちど きく</button>')
+  c.goal = 50
+  function flash(i) {
+    let b = pads[i]
+    b.classList.add('lit')
+    tone([262, 294, 330, 392, 440, 523][i], 0.35)
+    c.later(delay * 0.58, () => b.classList.remove('lit'))
+  }
+  function show() {
+    locked = true
+    pos = 0
+    c.progress('みてね 👀 ' + song.length + 'こ')
+    song.forEach((i, j) => c.later(600 + j * delay, () => flash(i)))
+    c.later(600 + song.length * delay, () => {
+      locked = false
+      c.progress('まねしてね！')
+    })
+  }
+  show()
+  c.on($('.mini'), 'click', () => {
+    if (!locked) show()
+  })
+  taps(el, c, (i) => {
+    if (locked) return
+    flash(i)
+    if (song[pos++] !== i) {
+      c.award(false)
+      show()
+      return
+    }
+    if (pos === song.length) {
+      c.award()
+      locked = true
+      if (c.hits === 5) {
+        c.rating = c.miss === 0 ? 3 : c.miss < 4 ? 2 : 1
+        c.later(500, c.end)
+      } else {
+        song.push(rand(n))
+        c.later(600, show)
+      }
+    }
+  })
+}

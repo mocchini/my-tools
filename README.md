@@ -11,6 +11,7 @@
 | [天気予報](./weather/) | [天気予報を開く](https://mocchini.github.io/my-tools/weather/) | 指定地域の今日の天気をカード表示。1時間／3時間／6時間の表示切替、Open-Meteoから自動取得 | [利用方法・地域の指定方法](./weather/README.md) |
 | [乗り換え案内](./transit/) | [乗り換え案内を開く](https://mocchini.github.io/my-tools/transit/) | 日時・経由駅を指定した検索、お気に入りの帰り・終電検索 | [利用方法](./transit/README.md) |
 | [バーコードモンスター](./barcode-monster/) | [バーコードモンスターを開く](https://mocchini.github.io/my-tools/barcode-monster/) | JANコードでモンスターを召喚。図鑑、野生・仲間同士・QRコードでの対戦 | [遊び方・バトルのルール](./barcode-monster/README.md) |
+| [わくわくゲームランド](./kids-game-land/) | [わくわくゲームランドを開く](https://mocchini.github.io/my-tools/kids-game-land/) | 都道府県パズル、スポーツ、ぬりえなど9ジャンルのミニゲーム50種。難易度3段階とシール帳 | [遊び方・ゲーム一覧](./kids-game-land/README.md) |
 
 ## ローカルで起動する
 
@@ -22,6 +23,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 同じ端末のブラウザで <http://localhost:8000/meishi/> を開くと、名刺管理を利用できます。天気予報は <http://localhost:8000/weather/> です。
 バーコードモンスターは <http://localhost:8000/barcode-monster/> で遊べます。
+わくわくゲームランドは <http://localhost:8000/kids-game-land/> で遊べます。
 
 ## HTTPSで配信する
 
