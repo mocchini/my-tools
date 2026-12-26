@@ -12,6 +12,7 @@
 | [乗り換え案内](./transit/) | [乗り換え案内を開く](https://mocchini.github.io/my-tools/transit/) | 日時・経由駅を指定した検索、お気に入りの帰り・終電検索 | [利用方法](./transit/README.md) |
 | [バーコードモンスター](./barcode-monster/) | [バーコードモンスターを開く](https://mocchini.github.io/my-tools/barcode-monster/) | JANコードでモンスターを召喚。図鑑、野生・仲間同士・QRコードでの対戦 | [遊び方・バトルのルール](./barcode-monster/README.md) |
 | [わくわくゲームランド](./kids-game-land/) | [わくわくゲームランドを開く](https://mocchini.github.io/my-tools/kids-game-land/) | 都道府県パズル、スポーツ、ぬりえなど9ジャンルのミニゲーム50種。難易度3段階とシール帳 | [遊び方・ゲーム一覧](./kids-game-land/README.md) |
+| [ピクセル発掘団](./pixels/) | [ピクセル発掘団を開く](https://mocchini.github.io/my-tools/pixels/) | 1,000万ピクセルを掘り尽くすPC向けゲーム。パーツ24種を組み合わせるボール作り、全6種のマップ | [遊び方](./pixels/README.md) |
 
 ## ローカルで起動する
 
@@ -24,6 +25,7 @@ python -m http.server 8000 --bind 127.0.0.1
 同じ端末のブラウザで <http://localhost:8000/meishi/> を開くと、名刺管理を利用できます。天気予報は <http://localhost:8000/weather/> です。
 バーコードモンスターは <http://localhost:8000/barcode-monster/> で遊べます。
 わくわくゲームランドは <http://localhost:8000/kids-game-land/> で遊べます。
+ピクセル発掘団は <http://localhost:8000/pixels/> で遊べます。
 
 ## HTTPSで配信する
 
