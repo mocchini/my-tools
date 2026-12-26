@@ -37,7 +37,7 @@ function layerFn(type, rng, w, h) {
   }
   if (type === 1) return (x, y) => {
     const band = Math.floor((y - cy + 70 * Math.sin(x * 0.004 + p) + 50 * n(x / 90, y / 90) + 5000) / 95)
-    const far = Math.abs(y - cy) / cy
+    const far = Math.abs(band * 95 + 47 - 5000) / cy // 帯ごとに決め、境目を波に沿わせる
     return 1 + ((band * 7) % 3) + (far > 0.35) + (far > 0.7)
   }
   if (type === 2) {
