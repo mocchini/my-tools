@@ -1,10 +1,10 @@
 import { TILE, MIN_BALLS, MAX_BALLS, STEP } from './config.js'
 import { Game, newProgress } from './game.js'
 import { Clock } from './clock.js'
-import { openStore, loadGame, saveGame, snapshot, encode, decode } from './storage.js'
+import { openStore, loadGame, Saver, snapshot, encode, decode } from './storage.js'
 import { compile, PART_IDS } from './parts.js'
 
-let game, store, clock = new Clock(), saving = false, canSave = false, bench = false, avg = 0, slow = 0, saveT = 0, busy = false, colors = true
+let game, saver = null, clock = new Clock(), canSave = false, bench = false, avg = 0, slow = 0, saveT = 0, busy = false, colors = true
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 const send = (m, t = []) => postMessage(m, t)
 
@@ -21,9 +21,9 @@ async function init(o) {
     return send({ type: 'ready', status: 'new' })
   }
   let r = { snap: null, status: 'new' }
-  try { store = await openStore(); r = await loadGame(store) } catch (e) { send({ type: 'error', message: '保存機能が使えません。このまま遊べますが、閉じると進行は消えます。' }) }
-  if (r.status === 'broken') return send({ type: 'ready', status: 'broken' })
-  start(r.snap); canSave = !!store; send({ type: 'ready', status: r.status })
+  try { const store = await openStore(); r = await loadGame(store); saver = new Saver(store) } catch { send({ type: 'error', message: '保存機能が使えません。このまま遊べますが、閉じると進行は消えます。' }) }
+  if (r.status === 'broken' || r.status === 'unreadable') return send({ type: 'ready', status: r.status })
+  start(r.snap); canSave = !!saver; send({ type: 'ready', status: r.status })
 }
 function start(snap) {
   game = new Game(snap ? { progress: merge(snap.progress), terrain: { mat: snap.mat, hp: snap.hp, remaining: 0 } } : { seed: seed() })
@@ -31,10 +31,9 @@ function start(snap) {
 }
 function merge(p) { const d = newProgress(); return { ...d, ...p, levels: { ...d.levels, ...p.levels }, total: { ...d.total, ...p.total }, map: { ...d.map, ...p.map } } }
 async function save(notify) {
-  if (!canSave || saving || !game) return
-  saving = true; saveT = 0
-  try { await saveGame(store, snapshot(game)); if (notify) send({ type: 'saved' }) } catch { send({ type: 'error', message: '保存に失敗しました。空き容量を確認してください。' }) }
-  saving = false
+  if (!canSave || !game) return
+  saveT = 0
+  try { if ((await saver.save(() => snapshot(game))) && notify) send({ type: 'saved' }) } catch { send({ type: 'error', message: '保存に失敗しました。空き容量を確認してください。' }) }
 }
 // 1マス1バイト: 下位5ビット=材質、上位3ビット=残り耐久
 function tilesOf(ids) {
@@ -64,17 +63,21 @@ function frame(m) {
     for (let i = 0; i < N && c < 3000; i++) { const p = s.prof[i]; if (!p.orbit) continue; const k = p.orbit.n, R = (9 + k) * p.area
       for (let q = 0; q < k; q++, c++) { const a = s.age[i] * 7 + (q * 6.2832) / k; list.push(s.x[i] + Math.cos(a) * R, s.y[i] + Math.sin(a) * R, p.kind, 1) } }
     sats = Float32Array.from(list) }
+  const events = game.takeEvents(); if (events.some((e) => e.type === 'clear' || e.type === 'gold')) save(false)
   const { fx, lines } = s.takeFx(), F = Float32Array.from(fx), L = Float32Array.from(lines), p = game.p
   saveT += m.paused ? 0 : m.elapsed; if (saveT > 30) save(false)
-  send({ type: 'frame', ids, tiles, balls, sats, ballCount: N, fx: F, lines: L, simMs: avg, density: Uint16Array.from(s.tiles), cannon: s.cannon, events: game.takeEvents(),
+  send({ type: 'frame', ids, tiles, balls, sats, ballCount: N, fx: F, lines: L, simMs: avg, density: Uint16Array.from(s.tiles), cannon: s.cannon, events,
     signal: s.signalT > 0, fever: s.feverT > 0, boost: game.boostT > 0, cool: { ...game.cool }, remaining: s.remaining, total: game.total, income: game.income, maxBalls: s.maxBalls,
     money: s.money, progress: { ...p } }, [tiles.buffer, balls.buffer, F.buffer, L.buffer])
 }
 onmessage = async ({ data: m }) => {
   if (m.type === 'init') return init(m)
   if (m.type === 'frame') return frame(m)
-  if (m.type === 'reset') { game = null; if (store) await store.replace(null); start(null); canSave = !!store; await save(false); return send({ type: 'ready', status: 'new' }) }
-  if (m.type === 'import') { try { const s = await decode(new Uint8Array(m.bytes)); start(s); canSave = !!store; if (store) await store.replace(new Uint8Array(m.bytes)); send({ type: 'ready', status: 'imported' }) } catch { send({ type: 'error', message: 'このファイルは読み込めませんでした。今の進行はそのままです。' }) } return }
+  if (m.type === 'reset') {
+    try { if (saver) await saver.replace(null) } catch { send({ type: 'error', message: 'データを消せませんでした。今の進行はそのままです。' }); return send({ type: 'ready', status: game ? 'kept' : 'broken' }) }
+    start(null); canSave = !!saver; save(false); return send({ type: 'ready', status: 'new' })
+  }
+  if (m.type === 'import') { try { const b = new Uint8Array(m.bytes), s = await decode(b); if (saver) await saver.replace(b); start(s); canSave = !!saver; send({ type: 'ready', status: 'imported' }) } catch { send({ type: 'error', message: 'このファイルは読み込めませんでした。今の進行はそのままです。' }) } return }
   if (!game) return
   if (m.type === 'buy') game.buy(m.key)
   else if (m.type === 'node') game.buyNode(m.id, m.ticket)

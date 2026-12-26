@@ -40,6 +40,17 @@ await check('お助け道具で最後の1マスを消すとクリアし、次へ
   const c = await p.ev(`(()=>{const c=pixelsDebug.cam,s=c.toScreen(3333.5,2000.5);return [s.x/devicePixelRatio,s.y/devicePixelRatio]})()`); await p.mouse('mouseMoved', c[0], c[1], { buttons: 0 }); await p.key('1'); await p.until(`${L}.progress.cleared&&${L}.remaining===0`); await p.until(`document.querySelector('.clear')`); await shot('clear')
   await p.ev(`document.querySelector('.clear button').click()`); await p.until(`${L}.progress.mapNo===2&&${L}.remaining>9.9e6`); await p.until(`document.querySelector('#cover').hidden`)
 })
+await check('クリア画面で道具を押しても、次へ進むボタンが残る', async () => {
+  await load({ nodes: { ...all } }, (g) => { const s = g.sim; s.mat.fill(0); s.hp.fill(0); s.mat[5] = 1; s.hp[5] = 255; s.recount(); s.damage(5, 0, 1, 1e9) }); await p.until(`document.querySelector('.clear')&&!document.querySelector('#overlay').hidden`)
+  await p.ev(`document.querySelectorAll('.tool')[2].click();document.querySelector('#openTree').click()`); await sleep(300); ok(await p.ev(`!!document.querySelector('.clear button')&&!document.querySelector('#overlay').hidden`))
+  await sleep(2500); await p.go(''); await start(); await p.until(`document.querySelector('.clear button')`)
+})
+await check('左を押したまま右ドラッグしても撃ちっぱなしにならない・Lは自動発射の解放後だけ', async () => {
+  await load({}); await p.mouse('mouseMoved', 900, 200, { buttons: 0 }); await p.mouse('mousePressed', 900, 200); await p.mouse('mousePressed', 900, 200, { button: 'right', buttons: 3 }); await p.mouse('mouseReleased', 900, 200, { button: 'left', buttons: 2 }); await p.mouse('mouseReleased', 900, 200, { button: 'right', buttons: 0 })
+  await sleep(300); const n = await p.ev(`${L}.progress.total.fired`); await sleep(1600); ok((await p.ev(`${L}.progress.total.fired`)) - n <= 1, '撃ち続けています')
+  await p.key('l'); await sleep(300); ok(!(await p.ev(`document.querySelector('#lock').classList.contains('on')`)), '固定されました')
+  await p.ev(`(()=>{const b=document.querySelector('#openTree');b.focus();b.click()})()`); ok(await p.ev(`document.activeElement!==document.querySelector('#openTree')`), 'フォーカスが残ります'); await p.key('Escape')
+})
 await check('GPUの描画が失われても戻る', async () => {
   const lit = `(()=>{const g=document.querySelector('#view').getContext('webgl2');return new Promise(r=>requestAnimationFrame(()=>{const p=new Uint8Array(4);g.readPixels(300,300,1,1,g.RGBA,g.UNSIGNED_BYTE,p);r(p[0]+p[1]+p[2])}))})()`
   await p.ev(`(()=>{const e=document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context');e.loseContext();setTimeout(()=>e.restoreContext(),300)})()`); await sleep(1500); ok((await p.ev(lit)) > 60, '暗いままです')

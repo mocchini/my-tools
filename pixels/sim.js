@@ -260,6 +260,7 @@ export class Sim {
   }
   // 区画内の残り1マスを返す（見つけた場所は覚えておく）
   cellIn(t) {
+    if (!this.tiles[t]) return -1
     const { w, h, TX } = this
     let c = this.cell[t]
     if (c >= 0 && this.mat[c]) return c
@@ -332,7 +333,7 @@ export class Sim {
     this.vx[i] = vx * c - vy * e; this.vy[i] = vx * e + vy * c
     if (p.pierce) this.pierceN[i] = p.pierce.n
     if (p.bouncy) {
-      this.boost[i] = Math.min(p.bouncy.cap, this.boost[i] * 1.12)
+      this.boost[i] = Math.max(this.boost[i], Math.min(p.bouncy.cap, this.boost[i] * 1.12))
       if (p.evo.bouncy && this.age[i] < 30) this.life[i] += 0.12
     }
   }
@@ -343,7 +344,7 @@ export class Sim {
       this.drillN[i]--
       if (this.drillN[i] % 4 === 0) {
         const x = this.x[i] + this.vx[i] * 2, y = this.y[i] + this.vy[i] * 2, ix = Math.floor(x), iy = Math.floor(y)
-        if (p.evo.drill) this.boost[i] = Math.min(8, this.boost[i] * 1.05)
+        if (p.evo.drill) this.boost[i] = Math.max(this.boost[i], Math.min(8, this.boost[i] * 1.05))
         if (this.solid(ix, iy)) {
           this.hit(i, ix, iy, 0.8, true)
         } else { this.x[i] = x; this.y[i] = y }

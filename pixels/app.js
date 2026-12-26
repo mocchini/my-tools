@@ -17,7 +17,7 @@ try { Object.assign(opt, JSON.parse(localStorage.getItem('pixels-settings') || '
 let gfx, worker, last = null, busy = false, prev = performance.now(), firing = false, paused = false, page = null, bulk = 1, armed = null, lockAim = false, aim = { x: W / 2, y: 0 }, mouse = { x: 0, y: 0 }
 let selNode = 'blast', selBall = 0, selSlot = 0, near = null, radarT = 0, uiT = 0, dug = 0, sounded = 0, booted = false, clearShown = false, autoCam = true, fps = { n: 0, t: 0, v: 0 }, sig = ''
 const post = (m) => worker.postMessage(m), P = () => last.progress
-const applyOpt = () => { snd.volume = opt.volume; snd.music = opt.music; snd.apply(); if (gfx) { gfx.shakeOn = opt.shake ? 1 : 0; gfx.light = opt.light } localStorage.setItem('pixels-settings', JSON.stringify(opt)) }
+const applyOpt = () => { snd.volume = opt.volume; snd.music = opt.music; snd.apply(); if (gfx) { gfx.shakeOn = opt.shake ? 1 : 0; gfx.light = opt.light } try { localStorage.setItem('pixels-settings', JSON.stringify(opt)) } catch { /* 設定を保存できなくても遊べる */ } }
 
 function toast(text, cls = '') { const e = h('div', { className: `toast ${cls}`, textContent: text }); $('toasts').append(e); setTimeout(() => e.remove(), cls === 'err' ? 9000 : 4200); while ($('toasts').children.length > 6) $('toasts').firstChild.remove() }
 function cover(text, buttons = []) { $('cover').hidden = false; $('coverText').textContent = text; $('coverButtons').replaceChildren(...buttons.map(([t, f]) => h('button', { textContent: t, onclick: f }))) }
@@ -33,6 +33,7 @@ function boot() {
 const handlers = {
   ready(m) {
     busy = false; if (window.pixelsDebug) window.pixelsDebug.ready = (window.pixelsDebug.ready || 0) + 1
+    if (m.status === 'unreadable') return cover('保存データを読み取れませんでした。データはそのまま残っています。', [['もう一度読み込む', () => location.reload()]])
     if (m.status === 'broken') return cover('保存データを読み込めませんでした。データは消さずに残してあります。', [['もう一度読み込む', () => location.reload()], ['バックアップから復元', pickFile], ['最初から遊ぶ（データは消えます）', () => { if (confirm('壊れた保存データを消して、最初から始めますか？')) post({ type: 'reset' }) }]])
     if (m.status === 'recovered') toast('最新の保存が壊れていたため、1つ前の保存から再開しました', 'err')
     if (m.status === 'imported') toast('バックアップを読み込みました', 'gold')
@@ -69,7 +70,7 @@ function event(e) {
 function finale() {
   snd.clear(); autoCam = false; cam.zoom = cam.fit; cam.x = W / 2; cam.y = H / 2
   for (let k = 0; k < 16; k++) setTimeout(() => { gfx.burst(400 + Math.random() * 3200, 300 + Math.random() * 1800, 160, Math.floor(Math.random() * 11), 700, 2, 14); snd.boom(0.4, 0.2, 1200) }, k * 260)
-  setTimeout(() => openPage('clear'), 2600)
+  setTimeout(() => { if (P().cleared && clearShown) openPage('clear') }, 2600)
 }
 
 // ---- 毎フレーム ----
@@ -147,11 +148,11 @@ function structure() {
 }
 const AIMED = new Set(['sniper', 'bomb', 'cannon'])
 function useTool(id, click) {
-  if (!last || !P().nodes[id] || id === 'minimap' || (last.cool[id] || 0) > 0) return
+  if (!last || page === 'clear' || P().cleared || !P().nodes[id] || id === 'minimap' || (last.cool[id] || 0) > 0) return
   if (AIMED.has(id)) { if (click) { armed = armed === id ? null : id; if (page) closePage() } else { const w = cam.toWorld(mouse.x, mouse.y); post({ type: 'use', id, x: w.x, y: w.y }) } } else { const w = cam.toWorld(cam.cx, cam.h / 2); if (page) closePage(); post({ type: 'use', id, x: w.x, y: w.y }) }
 }
 // ---- 画面（ツリー・工房・記録・クリア） ----
-function openPage(n) { if (!last || (page === 'clear' && P().cleared)) return; page = n; armed = null; firing = false; $('overlay').hidden = false; $('close').hidden = n === 'clear'; render() }
+function openPage(n) { if (!last || (n !== 'clear' && clearShown)) return; page = n; armed = null; firing = false; $('overlay').hidden = false; $('close').hidden = n === 'clear'; render() }
 function closePage() { page = null; trial = null; $('overlay').hidden = true }
 function render() { const c = $('content'), keep = c.firstChild?.scrollTop || 0; ({ tree: treePage, shop: shopPage, menu: menuPage, clear: clearPage })[page](c); if (c.firstChild) c.firstChild.scrollTop = keep }
 let nodeEls = {}
@@ -230,9 +231,9 @@ function pickFile() { const i = h('input', { type: 'file', accept: '.save' }); i
 // ---- 入力 ----
 const at = (e) => { const d = devicePixelRatio || 1; mouse = { x: e.clientX * d, y: e.clientY * d } }
 view.onpointerdown = (e) => { at(e); snd.start(); if (e.button === 2 && armed) { armed = null; return } if (e.button === 0) { if (armed) { const w = cam.toWorld(mouse.x, mouse.y); post({ type: 'use', id: armed, x: w.x, y: w.y }); armed = null; return } firing = true } view.setPointerCapture(e.pointerId) }
-addEventListener('pointermove', (e) => { at(e); if (e.target === view && e.buttons & 6) { autoCam = false; const d = (devicePixelRatio || 1) / cam.zoom; cam.pan(-e.movementX * d, -e.movementY * d) } })
+addEventListener('pointermove', (e) => { at(e); if (firing && !(e.buttons & 1)) firing = false; else if (!firing && !armed && e.target === view && e.button === 0 && e.buttons & 1) firing = true; if (e.target === view && e.buttons & 6) { autoCam = false; const d = (devicePixelRatio || 1) / cam.zoom; cam.pan(-e.movementX * d, -e.movementY * d) } })
 const stop = () => { firing = false }
-for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, (e) => { if (n !== 'pointerup' || e.button === 0) stop() })
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, (e) => { if (n !== 'pointerup' || !(e.buttons & 1)) stop() })
 view.oncontextmenu = (e) => e.preventDefault()
 view.addEventListener('wheel', (e) => { e.preventDefault(); at(e); autoCam = false; cam.zoomAt(mouse.x, mouse.y, Math.exp(-e.deltaY * 0.0015)) }, { passive: false })
 const miniMove = (e) => { if (!e.buttons) return; autoCam = false; const r = $('mini').getBoundingClientRect(); if (cam.zoom <= cam.fit * 1.001) cam.zoom = cam.fit * 4; cam.x = ((e.clientX - r.left) / r.width) * W; cam.y = ((e.clientY - r.top) / r.height) * H }
@@ -245,9 +246,11 @@ addEventListener('keydown', (e) => {
   if (!last || !$('cover').hidden || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return; const k = e.key.toLowerCase()
   if (page === 'clear') return
   if (k === 'escape') armed ? (armed = null) : page ? closePage() : openPage('menu'); else if (k === 't') toggle('tree'); else if (k === 'b') toggle('shop'); else if (k === 'p') paused = !paused
-  else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); mode(!P().auto, P().omni) } else if (k === 'o') mode(P().auto, !P().omni); else if (k === 'l') lockAim = !lockAim; else if (k === 'f') { autoCam = !autoCam; if (!autoCam) cam.zoom = cam.fit; if (!autoCam) { cam.x = W / 2; cam.y = H / 2 } }
+  else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); mode(!P().auto, P().omni) } else if (k === 'o') mode(P().auto, !P().omni); else if (k === 'l' && P().nodes.auto) lockAim = !lockAim; else if (k === 'f') { autoCam = !autoCam; if (!autoCam) cam.zoom = cam.fit; if (!autoCam) { cam.x = W / 2; cam.y = H / 2 } }
   else if (!page) { const t = Object.keys(TOOLS).find((i) => TOOLS[i].key === k && k); if (t) useTool(t, false) }
 })
+// 押したボタンに焦点を残さない（Spaceで再び押されるのを防ぐ）
+addEventListener('click', (e) => e.target.closest?.('button')?.blur())
 addEventListener('resize', () => gfx && resize())
 document.addEventListener('visibilitychange', () => { if (document.hidden && booted && last) { stop(); post({ type: 'save' }) } })
 addEventListener('pagehide', () => { if (booted && last) post({ type: 'save' }) })

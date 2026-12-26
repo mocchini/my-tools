@@ -19,9 +19,22 @@ export async function decode(bytes) {
   if (!p || left !== p.remaining || !num(p.money) || !(p.mapNo >= 1) || !p.levels || !Object.values(p.levels).every(num) || !p.nodes || !Array.isArray(p.balls)) throw Error('進行データが壊れています')
   return { version: h.version, progress: p, mat, hp }
 }
+// 保存と置き換えを順番に行う。置き換え後に、古い進行の保存が割り込まないようにする
+export class Saver {
+  constructor(store) { this.store = store; this.chain = Promise.resolve(); this.gen = 0; this.queued = null }
+  run(f) { const p = this.chain.then(f); this.chain = p.catch(() => {}); return p }
+  save(take) {
+    if (this.queued) return this.queued
+    const gen = this.gen
+    const p = this.run(async () => { if (this.queued === p) this.queued = null; if (gen !== this.gen) return false; const b = await encode(take()); if (gen !== this.gen) return false; await this.store.rotate(b); return true })
+    return (this.queued = p)
+  }
+  replace(bytes) { this.gen++; this.queued = null; return this.run(() => this.store.replace(bytes)) }
+}
 export const saveGame = async (store, snap) => store.rotate(await encode(snap))
 export async function loadGame(store) {
-  const cur = await store.get('current'), prev = await store.get('previous')
+  let cur, prev
+  try { cur = await store.get('current'); prev = await store.get('previous') } catch { return { snap: null, status: 'unreadable' } }
   if (!cur && !prev) return { snap: null, status: 'new' }
   for (const [b, status] of [[cur, 'ok'], [prev, 'recovered']]) if (b) try { return { snap: await decode(b), status } } catch { /* 次の世代へ */ }
   return { snap: null, status: 'broken' }
