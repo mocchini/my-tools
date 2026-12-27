@@ -42,7 +42,7 @@
 | `data-*.js` | 札・熟語・文具・敵・出来事・物語 |
 | `battle.js` `run.js` `meta.js` | 戦闘、1回の挑戦、挑戦をまたぐ記録と保存 |
 | `text.js` | データから説明文を作る |
-| `glyph.js` `sprites.js` `scene.js` | 漢字のドット化、登場人物、戦闘の舞台と演出 |
+| `glyph.js` `heroes.js` `sprites.js` `scene.js` | 漢字のドット化、登場人物、敵、戦闘の舞台と演出 |
 | `audio.js` | 効果音と曲（その場で合成） |
 | `app.js` | 画面と操作 |
 

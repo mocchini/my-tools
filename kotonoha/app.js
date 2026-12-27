@@ -9,7 +9,8 @@ import * as B from './battle.js'
 import * as M from './meta.js'
 import { cardText, cardName, cardNum, relicText, idiomText, traitText, moveText, STATUS } from './text.js'
 import { FONT, glyphURL, glyph, canvas, clearGlyphs } from './glyph.js'
-import { drawEnemy, heroURL } from './sprites.js'
+import { drawEnemy } from './sprites.js'
+import { heroURL } from './heroes.js'
 import { Scene } from './scene.js'
 import { Sound } from './audio.js'
 
@@ -172,9 +173,9 @@ function end(clearedRun) {
 function cleared() { view.innerHTML = `<div class="scroll pad"><div class="art">${img('結', 44, 'y')}</div><h1>最後の頁に、たどり着いた</h1><div class="prose">机の灯りが、待っている。書き手のもとへ、言葉を返しにいこう。</div><button class="btn go" data-a="finish">言葉を返して、帰る</button><button class="opt" data-a="endless">まだ先へ進む<small>無限書庫。敵は強くなり続ける。倒れるまでの部屋数を記録する</small></button></div>`; music() }
 function results() {
   const r = result, t = TALKS[r.hero][Math.min(15, r.talk) - 1]
-  view.innerHTML = `<div class="scroll pad"><div class="art"><img src="${heroURL(r.hero, { pose: r.cleared ? 'cast' : 'hurt' })}" alt="" style="width:168px"></div><div class="big">${r.cleared ? '言葉を、取り戻した' : r.line}</div>${r.cleared || !r.killer ? '' : `<div class="sub" style="text-align:center">「${r.killer}」に倒された。${ENEMY[r.killer].note}</div>`}
+  view.innerHTML = `<div class="scroll pad"><div class="art"><img src="${heroURL(r.hero, { pose: r.cleared ? 'cast' : 'down' })}" alt="" style="width:240px"></div><div class="big">${r.cleared ? '言葉を、取り戻した' : r.line}</div>${r.cleared || !r.killer ? '' : `<div class="sub" style="text-align:center">「${r.killer}」に倒された。${ENEMY[r.killer].note}</div>`}
   <div class="stats"><span>進んだ部屋</span><span>${r.rooms}</span><span>一番大きな一手</span><span>${r.best}${r.bestWord ? `（${r.bestWord}）` : ''}</span><span>見つけた熟語</span><span>${r.found.length}</span><span>もらった言霊</span><span>+${r.pts}</span></div>
-  ${r.found.length ? `<div class="gold">${r.found.join('　')}</div>` : ''}${r.heroes.map((h) => `<div class="row hint"><img src="${heroURL(h)}" alt="" style="width:84px"><div><span class="t">${h}が仲間になった</span><br>${HERO[h].text}</div></div>`).join('')}
+  ${r.found.length ? `<div class="gold">${r.found.join('　')}</div>` : ''}${r.heroes.map((h) => `<div class="row hint"><img src="${heroURL(h)}" alt="" style="width:120px"><div><span class="t">${h}が仲間になった</span><br>${HERO[h].text}</div></div>`).join('')}
   ${r.unlocked.length ? `<h2>新しく出るようになった札</h2><div class="grid">${r.unlocked.map((c) => card({ c, u: 0 }, { a: `see:${c}:0` })).join('')}</div>` : ''}${r.newRelics.length ? `<h2>新しく出るようになった文具</h2><div class="sub">${r.newRelics.join('、')}</div>` : ''}</div><div class="foot"><button class="btn" data-a="power">強さを割り振る</button><button class="btn go" data-a="home">戻る</button></div>`; music()
   if (!r.told && t) { r.told = 1; const n = meta.story[r.hero]; if (!r.ending && (n < 15 || !meta['told' + r.hero])) { if (n >= 15) meta['told' + r.hero] = 1; setTimeout(() => page === 'result' && !layers.length && talk(t), 900) } }
 }
