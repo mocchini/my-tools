@@ -38,16 +38,17 @@ void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);vec2 w=cam+(f-mid)/
  ivec2 b=ivec2(floor(w));int n=int(clamp(ceil(1./z),1.,3.));vec3 s=vec3(0);float k=0.;
  for(int y=0;y<n;y++)for(int x=0;x<n;x++){ivec2 i=b+ivec2(x,y);uint v=at(i);if((v&31u)>0u){s+=cell(i,v);k++;}}
  float d=length(w-gun);vec3 bg=vec3(.030,.034,.058)+vec3(.05,.07,.13)*exp(-d/420.)+step(.9985,hash(floor(w/6.)))*.10*step(z,1.2);
- int e=max(2,int(3./z));float near=0.;
+ int e=z>4.?1:max(2,int(3./z));float near=0.;
  if(k<.5){for(int q=1;q<=3;q++){int r=e*q;near+=float((at(b+ivec2(r,0))&31u)>0u)+float((at(b-ivec2(r,0))&31u)>0u)+float((at(b+ivec2(0,r))&31u)>0u)+float((at(b-ivec2(0,r))&31u)>0u);}bg+=vec3(.10,.13,.22)*near/12.;o=vec4(bg,1);return;}
  float cover=k/float(n*n);vec3 c=s/k;
  bool up=(at(b-ivec2(0,e))&31u)==0u,dn=(at(b+ivec2(0,e))&31u)==0u,lf=(at(b-ivec2(e,0))&31u)==0u,rt=(at(b+ivec2(e,0))&31u)==0u;
  if(up||lf||rt||dn)c=c*1.18+.10;if(dn&&!up)c*=.82;
+ if(z>4.){vec2 q=fract(w)*z;float g=smoothstep(4.,9.,z),l=max(1.,z*.05);if(q.x>z-l||q.y>z-l)c*=1.-.5*g;else if(q.x<l||q.y<l)c*=1.+.22*g;}
  if(radar>0.)c=mix(c,vec3(1.,.95,.6),.45*radar*(.6+.4*sin(time*9.)));
  o=vec4(mix(bg,c,max(.55,cover)),1);}`)
-    this.ball = this.prog(POS + `layout(location=0)in vec2 p;layout(location=1)in vec2 k;uniform vec3 col[4];uniform float fade;out vec3 c;out float core;
-void main(){gl_Position=place(p);float r=max(1.3,k.y*z);gl_PointSize=min(180.,r*(fade<1.?2.*fade:5.));core=fade<1.?1.:.4;c=col[int(k.x)]*fade;}`,
-      `in vec3 c;in float core;out vec4 o;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=d<core?1.:.35*pow(1.-(d-core)/(1.001-core),2.);o=vec4(d<core?mix(c,vec3(1),.35*(1.-d/core)):c*a,1);}`)
+    this.ball = this.prog(POS + `layout(location=0)in vec2 p;layout(location=1)in vec2 k;uniform vec3 col[4];uniform float fade;out vec3 c;out float core;flat out float sq;
+void main(){gl_Position=place(p);float r=max(1.3,k.y*z);sq=k.y<.75&&fade==1.?1.:0.;gl_PointSize=min(1000.,r*(fade<1.?2.*fade:5.));core=fade<1.?1.:.4;c=col[int(k.x)]*fade;}`,
+      `in vec3 c;in float core;flat in float sq;out vec4 o;void main(){vec2 u=abs(gl_PointCoord-.5)*2.;float d=length(u);if(sq>.5&&max(u.x,u.y)<core){o=vec4(mix(c,vec3(1),.3),1);return;}if(d>1.)discard;if(sq>.5)d=max(d,core);float a=d<core?1.:.35*pow(1.-(d-core)/(1.001-core),2.);o=vec4(d<core?mix(c,vec3(1),.35*(1.-d/core)):c*a,1);}`)
     this.sprite = this.prog(POS + `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec2 s;uniform vec3 pal[5];out float a;out vec3 c;flat out float ring;
 void main(){float t=(time-q.x)/q.y;if(t<0.||t>1.){gl_Position=vec4(9);gl_PointSize=0.;return;}
  float age=time-q.x;vec2 v=p.xy+p.zw*age*(1.-.4*t);ring=s.x;a=1.-t;float sz=q.z;

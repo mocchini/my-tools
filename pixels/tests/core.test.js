@@ -18,9 +18,9 @@ for (let type = 0; type < MAP_TYPES.length; type++) test(`地形${type + 1}の�
 })
 test('小さい地形も作れる', () => assert.ok(generateMap(3, 300, 180).remaining > 0))
 test('基本強化', () => {
-  assert.deepEqual(stats(newLevels()), { power: 1, count: 1, interval: .5, life: 8 })
+  assert.deepEqual(stats(newLevels()), { power: 1, count: 1, interval: .5, life: 25 })
   const s = stats({ power: 2, count: 49, rate: 45, life: 24 })
-  assert.ok(Math.abs(s.power - 1.3225) < 1e-9); assert.equal(s.count, 50); assert.equal(s.interval, .05); assert.equal(s.life, 20)
+  assert.ok(Math.abs(s.power - 1.3225) < 1e-9); assert.equal(s.count, 50); assert.equal(s.interval, .05); assert.equal(s.life, 61)
   assert.equal(cost('power', 0), UPGRADES.power.base); assert.ok(cost('power', 1) > cost('power', 0)); assert.equal(cost('count', 49), Infinity)
 })
 test('数の表示', () => assert.deepEqual([0, 999, 1000, 12400, 3.2e6, 1e9, 1e12, 1e15].map(formatNumber), ['0', '999', '1.0K', '12.4K', '3.2M', '1.0B', '1.0T', '1.0e15']))

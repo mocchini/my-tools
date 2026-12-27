@@ -6,6 +6,7 @@
 <canvas id="view"></canvas>
 <header id="top">
   <div class="money"><span class="coin"></span><b id="money">0</b><small id="income"></small></div>
+  <div class="count" title="いま存在しているボールの数（画面の外や、分裂した子ボールも含む）">ボール <b id="ballCount">0</b>個</div>
   <div class="map"><div id="mapName"></div><div class="bar"><i id="bar"></i></div><div id="left"></div></div>
   <div id="buffs"></div><button id="menu" title="記録と設定（Esc）">☰ メニュー</button>
 </header>
@@ -20,6 +21,7 @@
   <button id="openShop" class="big">🔧 ボール工房 <kbd>B</kbd></button><div id="balls"></div>
   <div id="modes" hidden><button id="auto">自動 <kbd>Space</kbd></button><button id="omni">全方位 <kbd>O</kbd></button><button id="lock">狙い固定 <kbd>L</kbd></button></div>
 </footer>
+<div id="zoom"><button id="zoomIn" title="拡大（ホイール、＋）">＋</button><span id="zoomVal" title="1マスを何画素で表示しているか"></span><button id="zoomOut" title="縮小（ホイール、−）">−</button><button id="zoomMax" title="1マスずつ見える大きさまで拡大（Z）">🔍</button></div>
 <div id="hint"></div><div id="arrow" hidden>➤</div><div id="toasts" aria-live="polite"></div>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true"><button id="close" title="閉じる（Esc）">✕</button><div id="content"></div></section></div>
 <div id="cover"><div><h1>ピクセル発掘団</h1><p id="coverText">地形をつくっています…</p><div id="coverButtons"></div></div></div>

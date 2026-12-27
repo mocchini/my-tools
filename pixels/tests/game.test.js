@@ -41,6 +41,6 @@ test('壊れた保存は1つ前、両方だめなら消さずに知らせる', a
 test('食い違うデータは拒否', async () => { const s = snapshot(mk()); s.progress.remaining--; await assert.rejects(async () => decode(await encode(s))); const t = snapshot(mk()); t.progress.money = -1; await assert.rejects(async () => decode(await encode(t))) })
 test('カメラ', () => {
   const c = new Camera(); c.resize(1900, 980, 300); const a = c.toWorld(300, 200); c.zoomAt(300, 200, 3); const b = c.toWorld(300, 200); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6)
-  const q = c.toScreen(b.x, b.y); assert.ok(Math.abs(q.x - 300) < 1e-6); c.zoomAt(5, 5, 1e4); assert.equal(c.zoom, 24); c.pan(1e6, 1e6); assert.ok(c.x <= 4000 && c.y <= 2500); c.zoomAt(5, 5, 1e-6); assert.equal(c.zoom, c.fit)
+  const q = c.toScreen(b.x, b.y); assert.ok(Math.abs(q.x - 300) < 1e-6); c.zoomAt(5, 5, 1e4); assert.equal(c.zoom, 96); c.pan(1e6, 1e6); assert.ok(c.x <= 4000 && c.y <= 2500); c.zoomAt(5, 5, 1e-6); assert.equal(c.zoom, c.fit)
 })
 test('実績はすべて判定できる', () => { const g = mk(); for (const [n, d, f] of Object.values(ACHIEVEMENTS)) { assert.ok(n && d); assert.equal(typeof f(g.p), 'boolean') } })

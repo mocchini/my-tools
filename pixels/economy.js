@@ -4,7 +4,7 @@ export const stats = (l) => ({
   power: 1.15 ** l.power,
   count: 1 + l.count,
   interval: Math.max(0.05, 0.5 * 0.95 ** l.rate),
-  life: 8 + 0.5 * l.life,
+  life: 25 + 1.5 * l.life,
 })
 export function cost(key, level) {
   const u = UPGRADES[key]

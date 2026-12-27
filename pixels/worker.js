@@ -1,4 +1,4 @@
-import { TILE, MIN_BALLS, MAX_BALLS, STEP } from './config.js'
+import { TILE, MIN_BALLS, MAX_BALLS, STEP, BALL_R } from './config.js'
 import { Game, newProgress } from './game.js'
 import { Clock } from './clock.js'
 import { openStore, loadGame, Saver, snapshot, encode, decode } from './storage.js'
@@ -57,7 +57,7 @@ function frame(m) {
   const ids = s.takeDirty(), tiles = tilesOf(ids)
   let extra = 0; for (const p of s.profiles) if (p.orbit) extra = 1
   const list = [], N = s.ballCount, balls = new Float32Array(N * 4)
-  for (let i = 0; i < N; i++) { const p = s.prof[i]; balls[4 * i] = s.x[i]; balls[4 * i + 1] = s.y[i]; balls[4 * i + 2] = p.kind; balls[4 * i + 3] = (p.radius + s.grow[i]) * (p.isChild ? 0.7 : 1) }
+  for (let i = 0; i < N; i++) { const p = s.prof[i]; balls[4 * i] = s.x[i]; balls[4 * i + 1] = s.y[i]; balls[4 * i + 2] = p.kind; balls[4 * i + 3] = Math.max(BALL_R, (p.radius + s.grow[i]) * (p.isChild ? 0.7 : 1)) }
   let sats = null
   if (extra) { let c = 0
     for (let i = 0; i < N && c < 3000; i++) { const p = s.prof[i]; if (!p.orbit) continue; const k = p.orbit.n, R = (9 + k) * p.area

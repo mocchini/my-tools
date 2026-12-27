@@ -1,3 +1,4 @@
+import { BALL_R } from './config.js'
 // パーツ24種。u = 差した数 × (Lv+1)/2 を「強さ」として全効果を計算する
 const pct = (x) => `${Math.round(x * 100)}%`, f1 = (x) => (Math.round(x * 10) / 10).toString()
 export const GROUPS = {
@@ -18,7 +19,7 @@ export const PARTS = {
   cross: { name: '十字砲', icon: '➕', group: 'break', about: '当たると縦横に細長く削る', evo: '斜めにも伸びて8方向になる',
     val: (u) => ({ len: 14 * u ** 0.55, p: 0.45 }), text: (v) => `長さ ${f1(v.len)}` },
   speed: { name: '加速', icon: '⚡', group: 'move', about: '弾がとにかく速くなる', evo: '速い弾ほど威力も上がる',
-    val: (u) => ({ m: 1 + 0.6 * u ** 0.8 }), text: (v) => `速さ ×${v.m.toFixed(2)}` },
+    val: (u) => ({ m: 1 + u ** 0.8 }), text: (v) => `速さ ×${v.m.toFixed(2)}` },
   bouncy: { name: '弾み', icon: '🏀', group: 'move', about: '跳ね返るたびに速く、強くなる', evo: '跳ね返ると寿命も延びる',
     val: (u) => ({ cap: 1 + 1.2 * u }), text: (v) => `最大 ×${f1(v.cap)}` },
   homing: { name: '追尾', icon: '🎯', group: 'move', about: '鉱脈へ向かって曲がり、鉱脈をよく削る', evo: '鉱脈への威力がさらに2倍',
@@ -26,7 +27,7 @@ export const PARTS = {
   spin: { name: '回転', icon: '🌪️', group: 'move', about: '渦を描いて飛び、壁をえぐる', evo: '飛びながら渦の周りも削る',
     val: (u) => ({ m: 1 + 0.8 * u, r: 0.4 * u ** 0.6 }), text: (v) => `威力 ×${v.m.toFixed(2)} / 半径 +${f1(v.r)}` },
   warp: { name: 'ワープ', icon: '🚪', group: 'move', about: 'まだ掘っていない壁際へ瞬間移動する', evo: '出た先で爆発する',
-    val: (u) => ({ t: 0.35 / u ** 0.6 }), text: (v) => `${v.t.toFixed(2)}秒ごと` },
+    val: (u) => ({ t: 1.2 / u ** 0.6 }), text: (v) => `${v.t.toFixed(2)}秒ごと` },
   split: { name: '分裂', icon: '🎆', group: 'multi', about: '最初に当たると小さな弾に分かれる', evo: '小弾がもう一度分裂する',
     val: (u) => ({ n: 1 + Math.round(u), p: 0.6 }), text: (v) => `小弾 ${v.n}発（威力60%）` },
   clone: { name: '分身', icon: '👥', group: 'multi', about: '一度に撃つ弾が増える', evo: '10%の確率で、さらに倍になる',
@@ -46,11 +47,11 @@ export const PARTS = {
   luck: { name: '金運', icon: '🍀', group: 'special', about: 'この弾で掘ったお金が増える', evo: '1%の確率でお金50倍',
     val: (u) => ({ m: 1 + 0.7 * u }), text: (v) => `お金 ×${f1(v.m)}` },
   mine: { name: '時限爆弾', icon: '💣', group: 'special', about: '壁に爆弾を残し、少し後に大爆発', evo: '爆発が4つの小爆発を呼ぶ',
-    val: (u) => ({ r: 11 * u ** 0.4, p: 0.4 + 0.08 * u, cd: 1.4 }), text: (v) => `半径 ${f1(v.r)} / 威力 ${pct(v.p)}` },
+    val: (u) => ({ r: 11 * u ** 0.4, p: 0.4 + 0.08 * u, cd: 4.5 }), text: (v) => `半径 ${f1(v.r)} / 威力 ${pct(v.p)}` },
   gravity: { name: '重力', icon: '🕳️', group: 'special', about: '周りの弾を引き寄せ、広い範囲を押しつぶす', evo: '引き寄せられた弾の威力1.5倍',
     val: (u) => ({ r: 13 * u ** 0.4, p: 0.1 * u ** 0.4 }), text: (v) => `半径 ${f1(v.r)} / 威力 ${pct(v.p)}` },
   laser: { name: 'レーザー', icon: '🔦', group: 'special', about: '飛びながら前方へ壁を貫く光線を放つ', evo: '後ろと左右にも放つ',
-    val: (u) => ({ t: 0.6, len: 70 * u ** 0.5, p: 0.7 }), text: (v) => `長さ ${f1(v.len)}` },
+    val: (u) => ({ t: 2, len: 70 * u ** 0.5, p: 0.7 }), text: (v) => `長さ ${f1(v.len)}` },
   chorus: { name: '共鳴', icon: '🎵', group: 'special', about: '画面の弾が多いほど威力が上がる', evo: '弾の速さも上がる',
     val: (u) => ({ k: 0.35 * u }), text: (v) => `弾が2倍になるごとに +${pct(v.k)}` },
 }
@@ -72,7 +73,7 @@ export function compile(parts, levels, kind = 0) {
   for (const id of parts) if (id && levels[id] > 0) n[id] = (n[id] || 0) + 1
   const combos = COMBOS.filter((c) => n[c.a] && n[c.b])
   const build = (ids, isChild) => {
-    const p = { kind, isChild, base: COMBO_POWER ** combos.length, radius: 1.2, area: 1, velocity: 1, gold: 1, evo: {}, child: null }
+    const p = { kind, isChild, base: COMBO_POWER ** combos.length, radius: BALL_R, area: 1, velocity: 1, gold: 1, evo: {}, child: null }
     for (const id of ids) { p[id] = partValue(id, levels[id], n[id]); p.evo[id] = levels[id] >= EVO_LEVEL }
     if (p.heavy) p.base *= p.heavy.m
     if (p.homing) p.base *= p.homing.m

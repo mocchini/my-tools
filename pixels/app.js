@@ -1,10 +1,10 @@
-import { UPGRADES, mapHardness, W, H } from './config.js'
+import { UPGRADES, mapHardness, W, H, CAVITY } from './config.js'
 import { cost, stats, formatNumber as fmt } from './economy.js'
 import { PARTS, PART_IDS, GROUPS, COMBOS, COMBO_POWER, EVO_LEVEL, MAX_LEVEL, partValue, compile } from './parts.js'
 import { NODES, NODE_IDS, nodeCost, visible, TOOLS } from './tree.js'
 import { slotCount, ballKinds, ACHIEVEMENTS, ACH_BONUS } from './game.js'
 import { MAP_TYPES, mapType } from './terrain.js'
-import { Camera } from './camera.js'
+import { Camera, MAX_ZOOM } from './camera.js'
 import { Renderer, BALL_COLORS } from './renderer.js'
 import { Sound } from './audio.js'
 import { Sim } from './sim.js'
@@ -43,7 +43,7 @@ const handlers = {
   },
   frame(m) {
     busy = false; const first = !last || last.progress.mapNo !== m.progress.mapNo; const before = last?.remaining ?? m.remaining; last = m
-    if (first) { autoCam = true; cam.zoom = cam.fit * 6 }
+    if (first) { autoCam = true; cam.zoom = 5 }
     if (first) gfx.setPalette(MAP_TYPES[mapType(m.progress.mapNo)].colors)
     gfx.update(m); dug += Math.max(0, before - m.remaining)
     for (const e of m.events) event(e)
@@ -58,7 +58,7 @@ const handlers = {
     if (!m.ok) { if (m.id === 'cannon') toast('砲台は、掘って空いた場所にだけ置けます'); return }
     snd.get()
     if (m.id === 'radar' && m.result) { radarT = 5; near = m.result.nearest; const p = m.result.points; for (let i = 0; i < p.length; i += 2) for (let k = 0; k < 4; k++) gfx.add(p[i], p[i + 1], 0, 0, 1.1, 14 / cam.zoom, 1, 10, k * 1.2) }
-    if (m.id === 'jump' && m.result?.nearest) { const n = m.result.nearest; autoCam = false; cam.zoom = Math.max(cam.zoom, 6); cam.x = n.x; cam.y = n.y; for (let k = 0; k < 3; k++) gfx.add(n.x, n.y, 0, 0, 0.9, 22, 1, 10, k * 0.4) }
+    if (m.id === 'jump' && m.result?.nearest) { const n = m.result.nearest; autoCam = false; cam.zoom = Math.max(cam.zoom, 12); cam.x = n.x; cam.y = n.y; for (let k = 0; k < 3; k++) gfx.add(n.x, n.y, 0, 0, 0.9, 22, 1, 10, k * 0.4) }
   },
 }
 function event(e) {
@@ -88,7 +88,7 @@ loop.rest = 0
 // 掘った広さに合わせて、少しずつ引いていく
 function follow() {
   if (!autoCam || !last || !$('cover').hidden) return
-  const r = Math.sqrt((last.total - last.remaining) / Math.PI) * 1.25 + 130, z = Math.max(cam.fit, Math.min(4, (cam.h * 0.42) / r)), k = 0.03
+  const r = Math.sqrt((last.total - last.remaining) / Math.PI + CAVITY ** 2) * 1.15 + 10, z = Math.max(cam.fit, Math.min(8, (cam.h * 0.42) / r)), k = 0.03
   cam.zoom += (z - cam.zoom) * k; if (z === cam.fit && cam.zoom < cam.fit * 1.01) { cam.zoom = cam.fit; cam.x = W / 2; cam.y = H / 2 } else { cam.x += (last.cannon.x - cam.x) * k; cam.y += (last.cannon.y - cam.y) * k }
 }
 function arrow() {
@@ -103,6 +103,8 @@ const fmt1 = (v) => (v < 100 ? v.toFixed(2) : fmt(v))
 function hud() {
   const p = P(), m = last
   $('money').textContent = fmt(m.money); $('income').textContent = `+${fmt(m.income)}/秒`; $('mapName').textContent = `マップ${p.mapNo} ${MAP_TYPES[mapType(p.mapNo)].name}`
+  $('zoomVal').textContent = `×${cam.zoom < 10 ? cam.zoom.toFixed(1) : Math.round(cam.zoom)}`; $('zoomIn').disabled = cam.zoom >= MAX_ZOOM; $('zoomOut').disabled = cam.zoom <= cam.fit * 1.001
+  $('ballCount').textContent = m.ballCount.toLocaleString()
   const r = m.remaining / m.total; $('bar').style.width = `${(1 - r) * 100}%`; $('left').textContent = `残り ${m.remaining.toLocaleString()}（${r > 0 && r < 0.0001 ? '0.01%未満' : (Math.ceil(r * 1e4) / 100).toFixed(2) + '%'}）`
   const buffs = [m.fever && '🎉 フィーバー', m.boost && '🎁 お金2倍', m.signal && '🧲 誘導中', paused && '⏸ 一時停止中（P）'].filter(Boolean).join('|')
   if ($('buffs').dataset.s !== buffs) { $('buffs').dataset.s = buffs; $('buffs').replaceChildren(...(buffs ? buffs.split('|') : []).map((t) => h('span', { textContent: t }))) }
@@ -206,7 +208,7 @@ function trialStep() {
   const { fx, lines } = s.takeFx(), FC = ['#ff9a40', '#8ce6ff', '#8ce6ff', '#ff6020', '#8f5', '#ff5030', '#96f', '#96f', '#fe8', '#fe8', '#fa5', '#8f5']
   for (let i = 0; i < fx.length; i += 5) if (fx[i] < 20) { ctx.strokeStyle = FC[fx[i]]; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(fx[i + 1], fx[i + 2], fx[i + 3], 0, 7); ctx.stroke() }
   ctx.globalAlpha = 0.8; for (let i = 0; i < lines.length; i += 5) { ctx.strokeStyle = ['#cbf', '#f57', '#fc6', '#ffc'][lines[i + 4]]; ctx.beginPath(); ctx.moveTo(lines[i], lines[i + 1]); ctx.lineTo(lines[i + 2], lines[i + 3]); ctx.stroke() }
-  ctx.globalAlpha = 1; ctx.fillStyle = BALL_COLORS[trial.prof.kind]; for (let i = 0; i < s.ballCount; i++) { const r = Math.max(1.5, s.prof[i].radius); ctx.beginPath(); ctx.arc(s.x[i], s.y[i], r, 0, 7); ctx.fill(); const q = s.prof[i].orbit; if (q) for (let k = 0; k < q.n; k++) { const a = s.age[i] * 7 + (k * 6.2832) / q.n, R = (9 + q.n) * s.prof[i].area; ctx.fillRect(s.x[i] + Math.cos(a) * R - 1, s.y[i] + Math.sin(a) * R - 1, 2, 2) } }
+  ctx.globalAlpha = 1; ctx.fillStyle = BALL_COLORS[trial.prof.kind]; for (let i = 0; i < s.ballCount; i++) { const r = Math.max(0.8, s.prof[i].radius); ctx.beginPath(); ctx.arc(s.x[i], s.y[i], r, 0, 7); ctx.fill(); const q = s.prof[i].orbit; if (q) for (let k = 0; k < q.n; k++) { const a = s.age[i] * 7 + (k * 6.2832) / q.n, R = (9 + q.n) * s.prof[i].area; ctx.fillRect(s.x[i] + Math.cos(a) * R - 1, s.y[i] + Math.sin(a) * R - 1, 2, 2) } }
   ctx.globalCompositeOperation = 'source-over'
 }
 const time = (s) => `${s >= 3600 ? Math.floor(s / 3600) + '時間' : ''}${Math.floor((s % 3600) / 60)}分${Math.floor(s % 60)}秒`
@@ -218,7 +220,7 @@ function menuPage(c) {
     h('h2', { textContent: '記録' }), h('div', { className: 'grid' }, card(time(t.time), '遊んだ時間'), card(t.dug.toLocaleString(), '掘ったマス'), card(fmt(t.earned), '稼いだお金'), card(t.maxBalls.toLocaleString(), '同時に出した最大の弾数'), card(fmt(t.fired), '撃った弾'), card(`${t.gold} / ${t.chests}`, '金のピクセル / 宝箱')),
     h('h2', { textContent: `コンボ図鑑 ${Object.keys(p.combos).length} / ${COMBOS.length}` }), h('small', { textContent: '相性のいい2つを同じボールに差すと見つかり、威力が上がります' }), h('div', { className: 'grid', style: 'margin-top:8px' }, ...COMBOS.map((q) => (p.combos[q.id] ? card(`💡 ${q.name}`, `${PARTS[q.a].icon}${PARTS[q.a].name} ＋ ${PARTS[q.b].icon}${PARTS[q.b].name}`, 'ok') : card('？？？', `ヒント: ${GROUPS[PARTS[q.a].group].name} ＋ ${GROUPS[PARTS[q.b].group].name}`, 'no')))),
     h('h2', { textContent: `実績 ${Object.keys(p.achievements).length} / ${Object.keys(ACHIEVEMENTS).length}（1つにつきお金+${ACH_BONUS * 100}%）` }), h('div', { className: 'grid' }, ...Object.entries(ACHIEVEMENTS).map(([id, [n, d]]) => card(`${p.achievements[id] ? '🏆 ' : ''}${n}`, d, p.achievements[id] ? 'ok' : 'no'))),
-    h('h2', { textContent: '操作' }), h('p', { textContent: '左長押し: 発射 / 右ドラッグ: 移動 / ホイール: 拡大縮小 / Space: 自動発射 / O: 全方位 / L: 狙い固定 / T: ツリー / B: 工房 / P: 一時停止 / F: 自動カメラと全体表示の切り替え / 1〜7: お助け道具（カーソルの場所へ）' })))
+    h('h2', { textContent: '操作' }), h('p', { textContent: '左長押し: 発射 / 右ドラッグ: 移動 / ホイールか ＋／−: 拡大縮小 / Z: カーソルの場所を大きく拡大 / Space: 自動発射 / O: 全方位 / L: 狙い固定 / T: ツリー / B: 工房 / P: 一時停止 / F: 自動カメラと全体表示の切り替え / 1〜7: お助け道具（カーソルの場所へ）' })))
 }
 function clearPage(c) {
   const p = P(), m = p.map, best = m.dug.indexOf(Math.max(...m.dug)), next = p.mapNo + 1
@@ -236,6 +238,9 @@ const stop = () => { firing = false }
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, (e) => { if (n !== 'pointerup' || !(e.buttons & 1)) stop() })
 view.oncontextmenu = (e) => e.preventDefault()
 view.addEventListener('wheel', (e) => { e.preventDefault(); at(e); autoCam = false; cam.zoomAt(mouse.x, mouse.y, Math.exp(-e.deltaY * 0.0015)) }, { passive: false })
+// 拡大の中心: ボタンは画面中央、キーはカーソルの場所
+const zoomBy = (f, x = cam.cx, y = cam.h / 2) => { autoCam = false; cam.zoomAt(x, y, f) }
+$('zoomIn').onclick = () => zoomBy(1.6); $('zoomOut').onclick = () => zoomBy(1 / 1.6); $('zoomMax').onclick = () => zoomBy(32 / cam.zoom)
 const miniMove = (e) => { if (!e.buttons) return; autoCam = false; const r = $('mini').getBoundingClientRect(); if (cam.zoom <= cam.fit * 1.001) cam.zoom = cam.fit * 4; cam.x = ((e.clientX - r.left) / r.width) * W; cam.y = ((e.clientY - r.top) / r.height) * H }
 $('mini').onpointerdown = $('mini').onpointermove = miniMove
 const mode = (a, o) => post({ type: 'mode', auto: a, omni: o }), toggle = (n) => (page === n ? closePage() : openPage(n))
@@ -247,6 +252,7 @@ addEventListener('keydown', (e) => {
   if (page === 'clear') return
   if (k === 'escape') armed ? (armed = null) : page ? closePage() : openPage('menu'); else if (k === 't') toggle('tree'); else if (k === 'b') toggle('shop'); else if (k === 'p') paused = !paused
   else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); mode(!P().auto, P().omni) } else if (k === 'o') mode(P().auto, !P().omni); else if (k === 'l' && P().nodes.auto) lockAim = !lockAim; else if (k === 'f') { autoCam = !autoCam; if (!autoCam) cam.zoom = cam.fit; if (!autoCam) { cam.x = W / 2; cam.y = H / 2 } }
+  else if (!page && (k === '+' || k === ';' || k === '=')) zoomBy(1.6, mouse.x, mouse.y); else if (!page && k === '-') zoomBy(1 / 1.6, mouse.x, mouse.y); else if (!page && k === 'z') zoomBy(32 / cam.zoom, mouse.x, mouse.y)
   else if (!page) { const t = Object.keys(TOOLS).find((i) => TOOLS[i].key === k && k); if (t) useTool(t, false) }
 })
 // 押したボタンに焦点を残さない（Spaceで再び押されるのを防ぐ）

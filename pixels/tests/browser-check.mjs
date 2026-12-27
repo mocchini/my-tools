@@ -13,12 +13,17 @@ const load = async (o, dig, steps) => { const s = await makeSave(o, dig, steps),
 const all = Object.fromEntries(NODE_IDS.map((k) => [k, NODES[k].max]))
 await check('起動して残り数が出る', async () => { await start(); await p.until(`document.querySelector('#left').textContent.includes('残り')`); ok(await p.ev(`${L}.remaining>9.9e6`)) })
 await check('長押しで撃ち、離すと止まる', async () => {
-  await p.mouse('mouseMoved', 900, 200, { buttons: 0 }); await p.mouse('mousePressed', 900, 200); await p.until(`${L}.ballCount>=3&&${L}.money>0`); await shot('start'); await p.mouse('mouseReleased', 900, 200)
+  await p.mouse('mouseMoved', 900, 200, { buttons: 0 }); await p.mouse('mousePressed', 900, 200); await p.until(`${L}.ballCount>=3&&${L}.money>0`); await shot('start');
+  ok(await p.ev(`(()=>{hudN=Number(document.querySelector('#ballCount').textContent.replace(/,/g,''));return hudN>0&&Math.abs(hudN-${L}.ballCount)<=20})()`), 'ボール数の表示が合いません'); await p.mouse('mouseReleased', 900, 200)
   await sleep(200); const n = await p.ev(`${L}.progress.total.fired`); await sleep(1300); ok((await p.ev(`${L}.progress.total.fired`)) - n <= 1, '撃ち続けています')
 })
-await check('お金が足りると強化できる', async () => { await p.mouse('mousePressed', 900, 200); await p.until(`${L}.money>1500`, 25000); await p.mouse('mouseReleased', 900, 200); await sleep(200); await p.ev(`document.querySelector('.up').click()`); await p.until(`${L}.progress.levels.power===1`) })
+await check('1マスずつ見える大きさまで拡大でき、自動カメラに戻せる', async () => {
+  await p.mouse('mouseMoved', 900, 200, { buttons: 0 }); await p.ev(`document.querySelector('#zoomMax').click()`); ok(await p.ev(`Math.abs(pixelsDebug.cam.zoom-32)<.01`)); await p.ev(`pixelsDebug.cam.y-=55`); await sleep(500); await shot('zoom')
+  for (let i = 0; i < 6; i++) await p.ev(`document.querySelector('#zoomIn').click()`); await sleep(200); ok(await p.ev(`pixelsDebug.cam.zoom===96&&document.querySelector('#zoomIn').disabled`)); await p.key('f'); await p.until(`pixelsDebug.cam.zoom<8`, 8000)
+})
+await check('お金が足りると強化できる', async () => { await p.mouse('mousePressed', 900, 200); await p.until(`${L}.money>450`, 40000); await p.mouse('mouseReleased', 900, 200); await sleep(200); await p.ev(`document.querySelector('.up').click()`); await p.until(`${L}.progress.levels.power===1`) })
 await check('保存して再読み込みすると続きから', async () => {
-  await sleep(9000); await p.ev(`pixelsDebug.post({type:'save',notify:true})`); await p.until(`document.querySelector('#toasts').textContent.includes('保存しました')`); const a = await p.ev(`[${L}.remaining,${L}.money,${L}.progress.levels.power].join()`)
+  await p.until(`${L}.ballCount===0`, 40000); await sleep(300); await p.ev(`pixelsDebug.post({type:'save',notify:true})`); await p.until(`document.querySelector('#toasts').textContent.includes('保存しました')`); const a = await p.ev(`[${L}.remaining,${L}.money,${L}.progress.levels.power].join()`)
   await p.go(''); await start(); ok((await p.ev(`[${L}.remaining,${L}.money,${L}.progress.levels.power].join()`)) === a, '値が違います')
 })
 await check('2つ目のタブは遊べない', async () => { const q = await b.open(''); await q.until(`document.querySelector('#coverText').textContent.includes('別のタブ')`); ok(!(await q.ev(L))); await q.close() })

@@ -1,5 +1,5 @@
 // 弾・破壊・パーツ効果の計算。画面には依存しない
-import { W, H, TILE, STEP, SPEED, MAX_SPEED, MAX_BALLS, MAX_SITES, HARDNESS, VALUE, VEIN, GOLD, CHEST } from './config.js'
+import { W, H, TILE, STEP, SPEED, PACE, DIRECT, MAX_SPEED, MAX_BALLS, MAX_SITES, HARDNESS, VALUE, VEIN, GOLD, CHEST } from './config.js'
 import { createRng } from './rng.js'
 import { compile } from './parts.js'
 import { stats, newLevels } from './economy.js'
@@ -160,7 +160,7 @@ export class Sim {
     const l = Math.hypot(dx, dy); if (l > 1e-6) { dx /= l; dy /= l } else { dx = 0; dy = -1 }
     const i = this.ballCount++
     this.x[i] = x; this.y[i] = y; this.vx[i] = dx; this.vy[i] = dy; this.power[i] = power; this.life[i] = life
-    this.age[i] = 0; this.boost[i] = 1; this.timer[i] = 0; this.cool[i] = 0; this.grow[i] = 0; this.laserT[i] = this.rnd() * 0.8
+    this.age[i] = 0; this.boost[i] = 1; this.timer[i] = 0; this.cool[i] = 0; this.grow[i] = 0; this.laserT[i] = this.rnd() * 2.4
     this.pierceN[i] = prof.pierce ? prof.pierce.n : 0; this.drillN[i] = 0; this.flags[i] = 0; this.prof[i] = prof
     return i
   }
@@ -191,7 +191,7 @@ export class Sim {
   hit(i, ix, iy, s, main) {
     const p = this.prof[i], rnd = this.rnd
     let pw = this.power[i] * s * this.boost[i]
-    if (p.chorus) pw *= 1 + p.chorus.k * Math.log2(1 + this.ballCount / 10)
+    if (p.chorus) pw *= 1 + p.chorus.k * Math.log2(1 + this.ballCount / 30)
     if (p.evo.heavy && rnd() < 0.1) pw *= 5
     if (p.evo.pierce && main && this.pierceN[i] > 0) pw *= 1.5
     if (p.evo.gravity && (this.flags[i] & 2)) pw *= 1.5
@@ -199,7 +199,8 @@ export class Sim {
     // 威力が硬さを超えた分は、削る範囲に変わる
     const over = Math.max(1, (pw * this.scale[this.mat[iy * this.w + ix]]) / 255 || 1)
     const A = p.area * Math.min(2.5, over ** 0.12)
-    this.damage(ix, iy, main ? Math.min(36, (p.radius + this.grow[i]) * over ** 0.25) : 1.5 * A, pw, p)
+    // 直撃は狭いぶん威力が濃い。威力が余ると広がる
+    if (main) { const r = Math.max(over >= 2 ? 1 : 0, Math.min(36, (p.radius + 0.7 + this.grow[i]) * over ** 0.25 - 0.7)); this.damage(ix, iy, r, pw * (r < 1 ? DIRECT : Math.min(DIRECT, ((r + 1) / (r + 0.3)) ** 2)), p) } else this.damage(ix, iy, 1.5 * A, pw, p)
     if (p.evo.giant && main) this.grow[i] = Math.min(8, this.grow[i] + 0.12)
     if (p.blast) {
       const r = p.blast.r * A; this.damage(ix, iy, r, pw * p.blast.p, p); this.addFx(FX.BLAST, ix, iy, r)
@@ -223,7 +224,7 @@ export class Sim {
       let x = ix, y = iy
       for (let q = 0; q < p.bolt.n; q++) {
         let nx = -1, ny = -1
-        if (p.evo.bolt) { const t = this.tileAt(x, y); if (this.vn[t] > 3 && rnd() < 0.5) { const vx = this.vx_[t] / this.vn[t], vy = this.vy_[t] / this.vn[t]; if (Math.hypot(vx - x, vy - y) < 70) { nx = vx + rnd() * 8 - 4; ny = vy + rnd() * 8 - 4 } } }
+        if (p.evo.bolt) { const t = this.tileAt(x, y); if (this.vn[t] > 3 && rnd() < 0.5) { const vx = this.vx_[t] / this.vn[t], vy = this.vy_[t] / this.vn[t]; if (Math.hypot(vx - x, vy - y) < 70) { nx = vx + rnd() * 8 - 4; ny = vy + rnd() * 8 - 4; if (!this.mat[Math.floor(ny) * this.w + Math.floor(nx)]) nx = -1 } } }
         for (let g = 0; g < 4 && nx < 0; g++) {
           const a = rnd() * 6.2832, d = (8 + rnd() * 26) * A, tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d
           if (tx >= 0 && ty >= 0 && tx < this.w && ty < this.h && this.mat[(ty | 0) * this.w + (tx | 0)]) { nx = tx; ny = ty }
@@ -240,7 +241,7 @@ export class Sim {
       const a = Math.atan2(-this.vy[i], -this.vx[i])
       for (let q = 0; q < p.split.n; q++) {
         const t = a + (rnd() - 0.5) * 2.4
-        this.spawn(this.x[i], this.y[i], Math.cos(t), Math.sin(t), (this.power[i] / p.base) * p.child.base * p.split.p, Math.min(4, this.life[i]), p.child)
+        this.spawn(this.x[i], this.y[i], Math.cos(t), Math.sin(t), (this.power[i] / p.base) * p.child.base * p.split.p, Math.min(4 / PACE, this.life[i]), p.child)
       }
     }
   }
@@ -334,7 +335,7 @@ export class Sim {
     if (p.pierce) this.pierceN[i] = p.pierce.n
     if (p.bouncy) {
       this.boost[i] = Math.max(this.boost[i], Math.min(p.bouncy.cap, this.boost[i] * 1.12))
-      if (p.evo.bouncy && this.age[i] < 30) this.life[i] += 0.12
+      if (p.evo.bouncy && this.age[i] < 30 / PACE) this.life[i] += 0.12 / PACE
     }
   }
 
@@ -346,14 +347,15 @@ export class Sim {
         const x = this.x[i] + this.vx[i] * 2, y = this.y[i] + this.vy[i] * 2, ix = Math.floor(x), iy = Math.floor(y)
         if (p.evo.drill) this.boost[i] = Math.max(this.boost[i], Math.min(8, this.boost[i] * 1.05))
         if (this.solid(ix, iy)) {
-          this.hit(i, ix, iy, 0.8, true)
+          this.hit(i, ix, iy, 0.4, true)
         } else { this.x[i] = x; this.y[i] = y }
         if (this.drillN[i] === 0) this.bounce(i, this.x[i], this.y[i], Math.floor(this.x[i] + this.vx[i]), Math.floor(this.y[i] + this.vy[i]))
       }
       return
     }
     let sp = SPEED * p.velocity * (p.bouncy ? Math.min(3, Math.sqrt(this.boost[i])) : 1)
-    if (p.evo.chorus) sp *= 1 + 0.1 * Math.log2(1 + this.ballCount / 20)
+    if (p.evo.chorus) sp *= 1 + 0.1 * Math.log2(1 + this.ballCount / 60)
+    if (this.signalT > 0) sp = Math.max(400, sp) // 誘導信号の間は急いで集まる
     let left = Math.min(MAX_SPEED, sp) * STEP, hits = 0
     let px = this.x[i], py = this.y[i]
     while (left > 1e-4) {
@@ -405,10 +407,10 @@ export class Sim {
       const p = this.prof[i]
       this.age[i] += STEP; this.life[i] -= STEP
       if (this.life[i] <= 0) {
-        if (p.revive && rnd() < p.revive.c) { this.life[i] = 5; if (p.evo.revive) this.power[i] *= 1.4; this.addFx(FX.REVIVE, this.x[i], this.y[i], 10) } else { this.kill(i); continue }
+        if (p.revive && rnd() < p.revive.c) { this.life[i] = 5 / PACE; if (p.evo.revive) this.power[i] *= 1.4; this.addFx(FX.REVIVE, this.x[i], this.y[i], 10) } else { this.kill(i); continue }
       }
       if (this.cool[i] > 0) this.cool[i] -= STEP
-      if (p.spin) { const a = 4.5 * STEP / (0.6 + (this.age[i] % 2)), c = Math.cos(a), s = Math.sin(a), vx = this.vx[i]; this.vx[i] = vx * c - this.vy[i] * s; this.vy[i] = vx * s + this.vy[i] * c }
+      if (p.spin) { const a = 4.5 * PACE * STEP / (0.6 + ((this.age[i] * PACE) % 2)), c = Math.cos(a), s = Math.sin(a), vx = this.vx[i]; this.vx[i] = vx * c - this.vy[i] * s; this.vy[i] = vx * s + this.vy[i] * c }
       if (((i + this.tick) & 3) === 0) {
         const t = this.tileAt(this.x[i], this.y[i])
         if (this.signalT > 0) {
@@ -416,15 +418,15 @@ export class Sim {
           if (n >= 0) { const c = this.cellIn(n); if (c >= 0) this.steer(i, c % this.w + 0.5, (c / this.w | 0) + 0.5, 0.45) }
         } else if (p.homing) {
           const n = this.vn[t] ? t : this.nearVein[t]
-          if (n >= 0 && this.vn[n]) this.steer(i, this.vx_[n] / this.vn[n], this.vy_[n] / this.vn[n], p.homing.turn * 0.067)
+          if (n >= 0 && this.vn[n]) this.steer(i, this.vx_[n] / this.vn[n], this.vy_[n] / this.vn[n], p.homing.turn * 0.067 * PACE)
         }
         if (anyG) {
           let gx = 0, gy = 0, gn = 0
           const cx = t % TX, cy = t / TX | 0
           for (let y = Math.max(0, cy - 1); y <= Math.min(this.TY - 1, cy + 1); y++) for (let x = Math.max(0, cx - 1); x <= Math.min(TX - 1, cx + 1); x++) { const q = y * TX + x; gx += this.gx[q]; gy += this.gy[q]; gn += this.gn[q] }
-          if (gn > 1) { this.steer(i, gx / gn, gy / gn, 0.06); this.flags[i] |= 2 } else this.flags[i] &= ~2
+          if (gn > 1) { this.steer(i, gx / gn, gy / gn, 0.06 * PACE); this.flags[i] |= 2 } else this.flags[i] &= ~2
         }
-        if (p.evo.spin && ((i + this.tick) & 15) === 0) this.damage(this.x[i], this.y[i], 8 * p.area, this.power[i] * this.boost[i] * 0.3, p)
+        if (p.evo.spin && ((i + this.tick) & 63) === 0) this.damage(this.x[i], this.y[i], 8 * p.area, this.power[i] * this.boost[i] * 0.3, p)
       }
       if (p.warp) { this.timer[i] += STEP; if (this.timer[i] > p.warp.t) { this.timer[i] = 0; this.warp(i) } }
       if (p.laser && !p.isChild || p.laser && ((i & 3) === 0)) {
@@ -435,7 +437,7 @@ export class Sim {
           if (p.evo.laser) { this.line(this.x[i], this.y[i], -vx, -vy, L, pw, p, 1); this.line(this.x[i], this.y[i], -vy, vx, L, pw, p, 1); this.line(this.x[i], this.y[i], vy, -vx, L, pw, p, 1) }
         }
       }
-      if (p.orbit && ((i + this.tick) % 3) === 0) {
+      if (p.orbit && ((i + this.tick) % 10) === 0) {
         const n = p.orbit.n, R = (9 + n) * p.area
         for (let q = 0; q < n; q++) {
           const a = this.age[i] * 7 + (q * 6.2832) / n, x = Math.floor(this.x[i] + Math.cos(a) * R), y = Math.floor(this.y[i] + Math.sin(a) * R)

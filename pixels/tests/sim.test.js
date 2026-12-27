@@ -25,7 +25,15 @@ test('最高速でも薄い壁を抜けない', () => {
   for (let i = 0; i < 50; i++) s.spawn(50, 50, 1, i / 40 - .6, 1, 99, p)
   run(s, 300); for (let i = 0; i < 50; i++) assert.ok(s.x[i] < 150)
 })
-test('寿命8秒', () => { const s = simOf(100, 100, () => 0); s.fire(); run(s, 478); assert.equal(s.ballCount, 1); run(s, 4); assert.equal(s.ballCount, 0) })
+test('寿命25秒', () => { const s = simOf(100, 100, () => 0); s.fire(); run(s, 1498); assert.equal(s.ballCount, 1); run(s, 4); assert.equal(s.ballCount, 0) })
+test('通常のボールは1マスだけ削る。強くなると広がる', () => {
+  const dig = (pw) => { const s = simOf(100, 100, (x) => (x > 60 ? 1 : 0)); s.spawn(55, 50, 1, 0, pw, 99); while (!s.earned) s.step(); return 3900 - s.remaining }
+  assert.equal(compile([], {}).radius * 2, 1); assert.equal(dig(1), 1); assert.ok(dig(100) > 9)
+})
+test('通常は秒速120マス、加速パーツではっきり速くなる', () => {
+  const far = (p) => { const s = simOf(2000, 10, () => 0); s.spawn(5, 5, 1, 0, 1, 99, p); run(s, 60); return s.x[0] - 5 }
+  assert.ok(Math.abs(far() - 120) < 1); assert.ok(Math.abs(far(prof(['speed'])) - 240) < 2); assert.ok(far(prof(['speed'], 5)) > 380)
+})
 test('砲台の真上を狙うと上へ', () => { const s = simOf(100, 100, () => 0); s.aim(50, 50); s.fire(); assert.equal(s.vx[0], 0); assert.equal(s.vy[0], -1); s.aim(NaN, 1); s.fire(); assert.equal(s.vy[1], -1) })
 test('押している間だけ0.5秒ごと', () => { const s = simOf(100, 100, () => 0); s.setFiring(true); run(s, 59); assert.equal(s.ballCount, 2); s.setFiring(false); run(s, 60); assert.equal(s.ballCount, 2) })
 test('上限を超えた威力は足される', () => {
@@ -40,18 +48,19 @@ test('残り1マスを各道具が見つける', () => {
   assert.equal([...s.tiles].filter(Boolean).length, 1)
   s.signalT = 10; for (let i = 0; i < 20; i++) s.spawn(200, 150, Math.cos(i), Math.sin(i), 1, 30); run(s, 600); assert.ok(s.cleared, '誘導信号で消える')
 })
-const measure = (parts, lv) => {
-  const s = simOf(300, 300, (x, y) => (Math.hypot(x - 150, y - 150) < 40 ? 0 : 2 + (x % 40 === 0) * 7), { seed: 5 }), p = prof(parts, lv)
+const measure = (...a) => { const r = [5, 6, 7].map((seed) => once(seed, ...a)); return { dug: r.reduce((n, q) => n + q.dug, 0), money: r.reduce((n, q) => n + q.money, 0) } }
+const once = (seed, parts, lv, hardness = 10) => { // 弱い効果も測れるよう、マス数ではなく削った耐久の合計で比べる
+  const s = simOf(300, 300, (x, y) => (Math.hypot(x - 150, y - 150) < 40 ? 0 : 2 + (x % 40 === 0) * 7), { seed, hardness }), p = prof(parts, lv)
   s.setProfiles([p]); const n0 = count(s); s.omni = true
   for (let k = 0; k < 10; k++) s.fire()
-  run(s, 600)
+  run(s, 2000)
   assert.equal(s.remaining, count(s)); assert.equal(s.tiles.reduce((a, b) => a + b, 0), s.remaining); assert.ok(Number.isFinite(s.money))
   assert.ok(s.vn.reduce((a, b) => a + b, 0) === s.mat.reduce((n, v) => n + (v > 8 && v < 16), 0))
-  return { dug: n0 - s.remaining, money: s.money }
+  return { dug: 255 * n0 - s.hp.reduce((a, b) => a + b, 0), money: s.money }
 }
-const plain = measure([], 1)
+const plain = { dug: measure([], 1).dug, money: measure([], 1, 1).money }
 for (const id of PART_IDS) test(`${id}は効果があり、Lvと重ねで強くなる`, () => {
-  const k = id === 'luck' ? 'money' : 'dug', one = measure([id], 1)[k], up = measure([id], 5)[k], three = measure([id, id, id], 1)[k]
+  const k = id === 'luck' ? 'money' : 'dug', hd = id === 'luck' ? 1 : 10, one = measure([id], 1, hd)[k], up = measure([id], 5, hd)[k], three = measure([id, id, id], 1, hd)[k]
   assert.ok(one > plain[k] * 1.05, `Lv1 ${one} / 素 ${plain[k]}`); assert.ok(up > one * 1.05, `Lv5 ${up} / Lv1 ${one}`); assert.ok(three > one * 1.02, `3枚 ${three}`)
 })
 test('差す順番は結果に影響しない', () => { const l = { blast: 3, split: 3, fire: 2 }; const n = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort()) : v)); assert.equal(n(compile(['blast', 'split', 'fire'], l)), n(compile(['fire', 'blast', 'split'], l))) })

@@ -7,6 +7,6 @@ const root = fileURLToPath(new URL('../', import.meta.url)), src = readFileSync(
 test('配信ファイルが漏れなくキャッシュされる', () => { for (const f of files) assert.ok(existsSync(root + f), f); for (const f of readdirSync(root, { withFileTypes: true })) if (f.isFile() && !['sw.js', 'README.md'].includes(f.name)) assert.ok(files.includes('./' + f.name), f.name) })
 test('ほかのアプリのキャッシュを消さない', async () => {
   const on = {}, gone = []; let done
-  vm.runInNewContext(src, { self: { addEventListener: (n, f) => (on[n] = f), clients: { claim() {} } }, caches: { keys: async () => ['meishi-v1', 'pixels-pwa-v0', 'pixels-pwa-v1'], delete: async (k) => gone.push(k) }, URL, location: {} })
-  on.activate({ waitUntil: (p) => (done = p) }); await done; assert.deepEqual(gone, ['pixels-pwa-v0'])
+  vm.runInNewContext(src, { self: { addEventListener: (n, f) => (on[n] = f), clients: { claim() {} } }, caches: { keys: async () => ['meishi-v1', 'pixels-pwa-v1', 'pixels-pwa-v2'], delete: async (k) => gone.push(k) }, URL, location: {} })
+  on.activate({ waitUntil: (p) => (done = p) }); await done; assert.deepEqual(gone, ['pixels-pwa-v1'])
 })
