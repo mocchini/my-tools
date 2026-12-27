@@ -13,6 +13,7 @@
 | [バーコードモンスター](./barcode-monster/) | [バーコードモンスターを開く](https://mocchini.github.io/my-tools/barcode-monster/) | JANコードでモンスターを召喚。図鑑、野生・仲間同士・QRコードでの対戦 | [遊び方・バトルのルール](./barcode-monster/README.md) |
 | [わくわくゲームランド](./kids-game-land/) | [わくわくゲームランドを開く](https://mocchini.github.io/my-tools/kids-game-land/) | 都道府県パズル、スポーツ、ぬりえなど9ジャンルのミニゲーム50種。難易度3段階とシール帳 | [遊び方・ゲーム一覧](./kids-game-land/README.md) |
 | [ピクセル発掘団](./pixels/) | [ピクセル発掘団を開く](https://mocchini.github.io/my-tools/pixels/) | 1,000万ピクセルを掘り尽くすPC向けゲーム。パーツ24種を組み合わせるボール作り、全6種のマップ | [遊び方](./pixels/README.md) |
+| [ことのは](./kotonoha/) | [ことのはを開く](https://mocchini.github.io/my-tools/kotonoha/) | 漢字の札をつないで呪文にする、スマホ向けのターン制ローグライト | [遊び方](./kotonoha/README.md) |
 
 ## ローカルで起動する
 
@@ -26,6 +27,8 @@ python -m http.server 8000 --bind 127.0.0.1
 バーコードモンスターは <http://localhost:8000/barcode-monster/> で遊べます。
 わくわくゲームランドは <http://localhost:8000/kids-game-land/> で遊べます。
 ピクセル発掘団は <http://localhost:8000/pixels/> で遊べます。
+
+ことのはは <http://localhost:8000/kotonoha/> で遊べます。
 
 ## HTTPSで配信する
 

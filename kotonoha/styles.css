@@ -1,0 +1,77 @@
+@font-face { font-family: "Shippori Mincho Kotonoha"; src: url("./mincho.woff2") format("woff2"); font-weight: 700; font-display: block }
+@font-face { font-family: "Dot Kotonoha"; src: url("./dot.woff2") format("woff2"); font-display: block }
+:root { --night: #0c1430; --deep: #131f42; --card: #1b2a4d; --line: #6277a6; --dim: #a9b7da; --moon: #e9ecf5; --gold: #e2b04a; --gold2: #ffe3a0; --blood: #ee6a55; --leaf: #a6cc66; color-scheme: dark;
+  --cut: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)) }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100%; overflow: hidden; background: #070b1c }
+body { font: 16px/1.6 "Dot Kotonoha", "MS Gothic", monospace; color: var(--moon); -webkit-text-size-adjust: 100%; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+b, strong { font-weight: 400 }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold2); outline-offset: -4px }
+img, canvas { image-rendering: pixelated }
+#app { position: relative; height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; background: var(--night); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) }
+#stage { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+#view { min-height: 0 }
+.full #stage { display: none } .full #view { flex: 1 1 0; display: flex; flex-direction: column }
+.title #stage { flex: 1 1 0 }
+
+/* 上の帯 */
+#top:empty { display: none }
+#top { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 4px 0 12px; font-size: 14px; border-bottom: 2px solid #28406b; flex: none; white-space: nowrap }
+#top .sp { margin-left: auto } #top b { font-weight: 400; color: var(--gold2) } #top button { min-width: 44px; height: 44px; text-align: center; color: var(--dim) }
+
+/* 部品 */
+.btn { display: block; min-height: 48px; padding: 10px 14px; text-align: center; background: var(--card); box-shadow: inset 0 0 0 2px var(--line); clip-path: var(--cut) }
+.btn:active, .row:active, .opt:active { filter: brightness(1.3) }
+.btn.go { background: var(--gold); color: #1a1430; box-shadow: inset 0 -4px 0 #a8742c, inset 0 2px 0 var(--gold2) }
+.btn:disabled, .opt:disabled, .row:disabled { opacity: .45; cursor: default }
+.pad { padding: 16px; display: flex; flex-direction: column; gap: 12px } .scroll { overflow-y: auto; flex: 1 1 0; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3f5488 transparent }
+.pad > * { flex-shrink: 0 }
+.foot { padding: 10px 16px 14px; display: flex; gap: 10px; border-top: 2px solid #28406b; flex: none } .foot .btn { flex: 1 }
+h1, h2 { font-weight: 400; font-size: 20px; line-height: 1.4 } .sub { color: var(--dim); font-size: 14px } .gold { color: var(--gold2) } .bad { color: #ff9b85 } .good { color: var(--leaf) }
+.head { display: flex; align-items: center; gap: 12px } .head .btn { min-height: 44px; margin-left: auto }
+
+/* 札 */
+.card { --c: #f0c566; position: relative; width: var(--w, 52px); height: 74px; flex: none; background: var(--card); box-shadow: inset 0 0 0 2px var(--line); clip-path: var(--cut); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 5px }
+.card img { width: 44px; height: 44px; margin: 0 auto -1px; display: block } .card i { position: absolute; left: 4px; top: 3px; font: 11px/1 "Dot Kotonoha"; color: var(--c) } .card em { font-style: normal; font-size: 12px; line-height: 1.1; white-space: nowrap } .card.u { background: linear-gradient(#33406c, #1b2a4d 55%) } .card.u::after { content: "＋"; position: absolute; right: 2px; top: 2px; font-size: 11px; line-height: 1; color: var(--gold2) }
+.card.hint { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 14px #e2b04a88 } .card.off { filter: grayscale(1) brightness(.5) } .card.dud { filter: saturate(.3) brightness(.65) } .card.lit { background: #5a4a7c; box-shadow: inset 0 0 0 3px #fff }
+.e火 { --c: #ff9a5c } .e水 { --c: #7fd4f4 } .e天 { --c: #cfb4ff } .e地 { --c: #b4d67a } .e刃 { --c: #dfe6f2 } .e墨 { --c: #f09ad0 }
+
+/* 戦闘 */
+#foes { position: absolute; inset: 0; pointer-events: none }
+.foe { position: absolute; transform: translateX(-50%); width: var(--fw); text-align: center; pointer-events: auto; font-size: 12px; line-height: 1.3; display: flex; flex-direction: column; align-items: center; top: 6px; bottom: 4px; justify-content: space-between }
+.foe .next { background: #0c1430e0; box-shadow: inset 0 0 0 1px var(--line); padding: 3px 6px; max-width: 100% } .foe .next.atk { color: #ffb7a4; box-shadow: inset 0 0 0 1px var(--blood) } .foe .low { width: 100%; background: #0c1430cc; padding: 2px 4px 3px }
+.bar { position: relative; height: 6px; background: #33406c; margin: 2px 0; overflow: hidden } .bar u, .bar s { position: absolute; inset: 0 auto 0 0; background: var(--blood) } .bar s { background: #ffd0bd } .me .bar { height: 10px } .me .bar u { background: var(--leaf) }
+.st { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; min-height: 15px } .st span { padding: 0 2px } .bu { color: #ffab6b } .ch { color: #a9e6ff } .we { color: #6fc6ff } .bl { color: #f7a5dc } .gd { color: #c9e59a }
+#say { position: absolute; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; font-size: 16px } #say span { background: #0c1430ee; padding: 6px 14px; box-shadow: inset 0 0 0 2px var(--gold); display: inline-block; clip-path: var(--cut) }
+.panel { padding: 8px 8px 10px; background: var(--deep); border-top: 2px solid #3a4f82 }
+.wand { display: grid; grid-template-columns: repeat(var(--cols), var(--w)); justify-content: center; gap: 5px 7px; min-height: 74px; touch-action: none } .slot { width: var(--w); height: 74px; background: #0c143088; box-shadow: inset 0 0 0 2px #3a4f82; clip-path: var(--cut); display: grid; place-items: center; color: #7f92c0; font-size: 12px } .wand .card { height: 74px } .wand .card.mix { box-shadow: inset 0 0 0 2px var(--gold); background: #4a3a5c } .drag { z-index: 5; filter: brightness(1.4) }
+.fore { height: 33px; font-size: 14px; text-align: center; padding-top: 3px; white-space: nowrap; overflow: hidden } .fore strong { font-weight: 400; font-size: 18px; color: var(--gold2) }
+.info { height: 63px; font-size: 13px; line-height: 1.55; color: #cbd5ee; padding: 2px 6px; margin: 2px 0 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden } .info b { font-weight: 400; color: var(--gold2) }
+.hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 102px } .hc { width: var(--w) } .keep { display: block; width: 100%; height: 26px; text-align: center; font-size: 12px; color: #8fa0cc } .keep.on { color: #1a1430; background: var(--gold) }
+.me { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 6px } .me .who { font-size: 13px; line-height: 1.4 } .me .who button { color: var(--dim); min-height: 28px; margin-right: 10px } .cast { width: 124px; min-height: 58px; font-size: 22px } .tool { font-size: 13px; padding: 4px 8px; min-height: 30px; box-shadow: inset 0 0 0 1px var(--line); margin-right: 6px } .me .who .tool.on { background: #7a2430; color: #ffd6c8 }
+.busy .hand, .busy .me button { filter: brightness(.45) }
+
+/* 地図 */
+.map { position: relative; margin: 0 auto; width: 340px } .map svg { position: absolute; inset: 0; pointer-events: none } .nd { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; background: #17234a; box-shadow: inset 0 0 0 2px #46598c; clip-path: var(--cut); display: grid; place-items: center } .nd img { width: 36px; height: 36px } .nd:disabled { cursor: default } .nd.past { opacity: .5 } .nd.here { background: var(--gold); box-shadow: inset 0 0 0 2px var(--gold2) } .nd.can { box-shadow: inset 0 0 0 3px var(--gold2); background: #33406c; animation: can 1.2s steps(2) infinite } .nd.boss { width: 120px; height: 120px; margin: -60px 0 0 -60px } .nd.boss canvas { width: 116px } @keyframes can { 50% { background: #4d5c92 } }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; justify-content: center; padding: 8px 12px; border-top: 2px solid #28406b; flex: none; color: var(--dim) } .legend b { font-weight: 400; color: var(--gold2) }
+
+/* 一覧と選択 */
+.row, .opt { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; background: var(--card); box-shadow: inset 0 0 0 2px #46598c; clip-path: var(--cut); font-size: 14px; line-height: 1.55; min-height: 52px } .row > div { flex: 1; min-width: 0 } .row .t { font-size: 16px } .row.hint { box-shadow: inset 0 0 0 2px var(--gold) } .row .p { color: var(--gold2); white-space: nowrap } .opt { flex-direction: column; align-items: flex-start; gap: 0; font-size: 16px } .opt small { font-size: 13px; color: var(--dim) } .rel { width: 44px; height: 44px; flex: none; display: grid; place-items: center } .rel img, .rel canvas { width: 44px }
+.grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center } .grid .card { --w: 56px }
+.art { display: grid; place-items: center; padding: 14px 0 4px } .art img { width: 132px } .prose { font-size: 16px; line-height: 1.9 }
+.tabs { display: flex; gap: 4px; padding: 10px 12px 0 } .tabs button { flex: 1; min-height: 44px; text-align: center; color: var(--dim); border-bottom: 3px solid #28406b; font-size: 15px } .tabs .on { color: var(--gold2); border-color: var(--gold) }
+.up { display: grid; grid-template-columns: 44px 1fr 44px 62px; gap: 8px; align-items: center; font-size: 13px; line-height: 1.45; padding: 7px 0; border-bottom: 2px solid #1f2f5a } .up img { width: 40px } .up .btn { min-height: 44px; padding: 4px } .pip { color: var(--gold); letter-spacing: 2px }
+
+/* 表題 */
+.logo { position: absolute; left: 0; right: 0; top: 5%; display: flex; justify-content: center; pointer-events: none } .logo img { width: min(21vw, 100px, 18vh); margin: 0 -1px } .logo img:nth-child(even) { margin-top: 14px } .tag { position: absolute; top: calc(5% + min(21vw, 100px, 18vh) + 16px); left: 0; right: 0; text-align: center; font-size: 14px; text-shadow: 0 2px #0c1430, 0 -2px #0c1430, 2px 0 #0c1430, -2px 0 #0c1430 }
+.home { padding: 12px 14px 14px; background: var(--deep); border-top: 2px solid #3a4f82; display: flex; flex-direction: column; gap: 10px } .heroes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px } .hero { text-align: center; padding: 8px 2px; background: var(--card); box-shadow: inset 0 0 0 2px #46598c; clip-path: var(--cut); font-size: 14px; line-height: 1.35; min-height: 52px } .hero.on { box-shadow: inset 0 0 0 2px var(--gold); background: #33406c } .hero small { display: block; font-size: 12px; color: var(--dim) } .two { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px } .two .btn { padding: 10px 2px; font-size: 14px } .say { font-size: 14px; line-height: 1.6; min-height: 45px } .diff { display: flex; align-items: center; gap: 8px; font-size: 13px } .diff .btn { min-height: 44px; width: 44px; padding: 6px } .diff span { flex: 1; text-align: center }
+
+/* 重ねる窓 */
+#layer:empty { display: none } #layer { position: fixed; inset: 0; z-index: 10; background: #060a1ad9; display: grid; place-items: center; padding: 14px } .box { width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto; background: var(--deep); box-shadow: inset 0 0 0 2px var(--line); clip-path: var(--cut); padding: 18px; display: flex; flex-direction: column; gap: 12px } .box textarea { width: 100%; height: 90px; background: var(--night); color: var(--moon); border: 2px solid var(--line); font: 13px monospace; user-select: text; -webkit-user-select: text } .box input[type=range] { width: 100%; accent-color: var(--gold); height: 32px } .box label { font-size: 14px } .check { display: flex; align-items: center; gap: 10px; min-height: 44px } .check input { width: 22px; height: 22px; accent-color: var(--gold) }
+.talk { width: 100%; max-width: 480px; align-self: end; background: var(--deep); box-shadow: inset 0 0 0 2px var(--line); clip-path: var(--cut); min-height: 168px; padding: 16px 18px; display: block } .talk .n { color: var(--gold2); min-height: 26px } .talk p { font-size: 17px; line-height: 1.9; min-height: 97px } .stand { position: absolute; bottom: 190px; left: 50%; width: 224px; margin-left: -112px } .talk .more { text-align: right; font-size: 13px; color: var(--dim) }
+.big { font-size: 26px; text-align: center; line-height: 1.5 } .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 15px } .stats span:nth-child(even) { color: var(--gold2); text-align: right }
+@media (max-height: 700px) { .tag { display: none } }
+@media (max-height: 640px) { .info { height: 42px; -webkit-line-clamp: 2 } .card, .slot, .wand .card { height: 66px } .wand { min-height: 66px } .hand { min-height: 92px } .keep { height: 24px } .cast { min-height: 50px } }
+@media (prefers-reduced-motion: reduce) { .nd.can { animation: none } }
