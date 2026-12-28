@@ -29,6 +29,8 @@ const { chromium } = require('playwright-core'),
   let destination = await p.evaluate(() => prefs.find((x) => prefLabel(x) === $('#piece').innerHTML).id)
   let point = await p.locator('[data-i="' + destination + '"] circle').boundingBox(),
     piece = await p.locator('#piece').boundingBox()
+  // The label floats above the finger, so the finger lands 58px below the target.
+  point.y += 58
   let dev = await ctx.newCDPSession(p)
   for (let [type, pt] of [
     ['touchStart', piece],
@@ -61,14 +63,17 @@ const { chromium } = require('playwright-core'),
     home()
   })
   console.log('touch drag, map 47, review, completed map, replay OK')
-  await p.evaluate(() => {
+  await p.evaluate(async () => {
     state.voice = true
     window.speechSynthesis.getVoices = () => []
     let make = makeQuestion
     makeQuestion = (...args) => (window.q = make(...args))
     state.level = 'easy'
+    voiceChecked = false
     intro(games[25])
     start()
+    if ($('#transcript').textContent) throw Error('answer shown before the voice list was ready')
+    await new Promise((r) => setTimeout(r, 1000))
     if (!$('#transcript').textContent) throw Error('voice fallback')
     for (let i = 0; i < 6; i++) {
       if (i === 5 && !$('#progress').textContent.includes('おさらい')) throw Error('review')

@@ -1,6 +1,6 @@
 require('./server.cjs')
 const { chromium } = require('playwright-core')
-const dest = process.env.TEMP + '/kids-qa/'
+const dest = (process.env.TEMP || require('node:os').tmpdir()) + '/kids-qa/'
 ;(async () => {
   let browser = await chromium.launch({ channel: 'msedge' }),
     p = await browser.newPage()

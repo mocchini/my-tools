@@ -700,3 +700,109 @@ nav .pic {
   width: 1.04em;
   height: 1.04em;
 }
+
+/* Finger room: controls stay visible above the zone. */
+.zone {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 17%;
+  display: grid;
+  place-items: center;
+  border-top: 3px dashed #fff;
+  background: #fffc;
+  color: #6c7a99;
+  font-size: 15px;
+  pointer-events: none;
+}
+.swipe {
+  touch-action: none;
+}
+.arrows {
+  max-width: 330px;
+  margin: auto;
+  display: grid;
+  grid-template: '. up tip' 'left down right' / 1fr 1fr 1fr;
+}
+#board > .arrows {
+  width: 82%;
+}
+.arrows button {
+  width: auto;
+}
+.arrows [data-i='0'] {
+  grid-area: left;
+}
+.arrows [data-i='1'] {
+  grid-area: up;
+}
+.arrows [data-i='2'] {
+  grid-area: down;
+}
+.arrows [data-i='3'] {
+  grid-area: right;
+}
+.arrows [data-i='4'] {
+  grid-area: tip;
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .arrows {
+    display: flex;
+  }
+  .arrows button {
+    width: 17%;
+  }
+}
+#piece {
+  touch-action: none;
+}
+#piece.lifted {
+  opacity: 0.4;
+}
+.pin {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  padding-bottom: 11px;
+}
+.pin b {
+  display: block;
+  padding: 5px 13px 7px;
+  border-radius: 14px;
+  background: #ff7a45;
+  color: white;
+  white-space: nowrap;
+  box-shadow: 0 3px 9px #33456a66;
+}
+.pin:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  border: 9px solid transparent;
+  border-top: 12px solid #ff7a45;
+  border-bottom: 0;
+}
+.japan g.aim > path {
+  fill: #ffcf2e;
+  fill-opacity: 1;
+  stroke: #b8570f;
+  stroke-width: 1.5;
+}
+article .fresh {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  padding: 2px 9px;
+  border-radius: 11px;
+  background: #ff5a6e;
+  color: white;
+  font-size: 13px;
+  font-style: normal;
+  pointer-events: none;
+}

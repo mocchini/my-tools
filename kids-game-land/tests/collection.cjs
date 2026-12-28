@@ -1,7 +1,7 @@
 require('./server.cjs')
 const { chromium } = require('playwright-core'),
   assert = require('node:assert/strict')
-const dest = process.env.TEMP + '/kids-qa/'
+const dest = (process.env.TEMP || require('node:os').tmpdir()) + '/kids-qa/'
 ;(async () => {
   let browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' })
   let ctx = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } }),
@@ -11,7 +11,7 @@ const dest = process.env.TEMP + '/kids-qa/'
   await p.goto('http://127.0.0.1:4189/my-tools/kids-game-land/')
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await p.evaluate(() => {
-    if (document.body.innerText.includes('さい〜') || document.querySelectorAll('article').length !== 50)
+    if (document.body.innerText.includes('さい〜') || document.querySelectorAll('article').length !== 60)
       throw Error('home')
     let legacy = { stars: 2, plays: 1, moves: 0, time: 44, score: 120, miss: 1 }
     localStorage.setItem(

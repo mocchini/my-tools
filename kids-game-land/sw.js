@@ -1,6 +1,6 @@
 importScripts('./stickers.js')
 const prefix = 'kids-game-land-' + self.registration.scope + '-',
-  version = prefix + '4'
+  version = prefix + '5'
 const files = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const files = [
   './japan.svg',
   './plus.js',
   './plus.css',
+  './fresh.js',
+  './fresh.css',
   ...decals,
   './styles.css',
   './art.js',
@@ -32,7 +34,7 @@ self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(version)
-      .then((cache) => cache.addAll(files))
+      .then((cache) => cache.addAll(files.map((f) => new Request(f, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   )
 self.onactivate = (e) =>

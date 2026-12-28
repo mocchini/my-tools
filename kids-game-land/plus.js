@@ -83,6 +83,7 @@ const additions = [
 ]
 additions.forEach(([id, emoji, title, description, howTo, fn], j) => {
   games.push({
+    s: games.length,
     id,
     emoji,
     title,
@@ -228,12 +229,18 @@ function pong(el, c) {
     x = 50,
     y = 18,
     v = 26,
-    speed = 34 + d * 14
-  place(paddle, px, 90)
-  steer(area, c, (a) => {
-    px = Math.max(w / 2, Math.min(100 - w / 2, a))
-    place(paddle, px, 90)
-  })
+    speed = 28 + d * 12
+  place(paddle, px, 76)
+  touchZone(area)
+  slide(
+    area,
+    c,
+    () => px,
+    (a) => {
+      px = Math.max(w / 2, Math.min(100 - w / 2, a))
+      place(paddle, px, 76)
+    },
+  )
   c.goal = [60, 100, 140][d]
   c.limit = 40
   c.progress('ラリー 0')
@@ -245,16 +252,16 @@ function pong(el, c) {
       x = Math.min(96, Math.max(4, x))
     }
     if (y < 4) speed = Math.abs(speed)
-    if (y >= 86 && speed > 0) {
+    if (y >= 72 && speed > 0) {
       if (Math.abs(px - x) <= w / 2 + 3) {
-        speed = -Math.min(96, speed + 3)
+        speed = -Math.min(80, speed + 2.5)
         v += 1.1 * (x - px)
         c.award()
       } else {
         c.award(false)
         x = 50
         y = 12
-        speed = 34 + d * 14
+        speed = 28 + d * 12
         v = pick([-26, 26])
       }
       c.progress('ラリー ' + c.streak)
@@ -389,10 +396,11 @@ function ski(el, c) {
   c.goal = [100, 160, 230][d]
   c.progress('🚩 を とろう')
   let x = (i) => ((i + 0.5) * 100) / n
-  place(hero, x(lane), 84)
+  place(hero, x(lane), 68)
+  touchZone(area)
   steer(area, c, (a) => {
     lane = Math.min(n - 1, Math.floor((a * n) / 100))
-    place(hero, x(lane), 84)
+    place(hero, x(lane), 68)
   })
   c.update = (dt) => {
     if (c.elapsed >= next) {
@@ -401,9 +409,9 @@ function ski(el, c) {
       next = c.elapsed + [2050, 1500, 1100][d]
     }
     for (let r of rows) {
-      r.y += dt * [30, 41, 56][d]
+      r.y += dt * [24.5, 33.5, 46][d]
       r.items.forEach((b, i) => place(b, x(i), r.y))
-      if (!r.done && r.y >= 81) {
+      if (!r.done && r.y >= 65) {
         r.done = true
         c.award(lane === r.pass)
         showPicture(r.items[lane], lane === r.pass ? '✨' : '❄️')
@@ -500,6 +508,7 @@ function traceStars(el, c) {
   if (rand(2)) list.reverse()
   let start = rand(n)
   list.push(...list.splice(0, start))
+  c.tries = n
   c.goal = n * 10
   c.progress('１ から スタート')
   el.innerHTML = illustrate(
@@ -603,6 +612,7 @@ function dress(el, c) {
     .slice(0, c.d + 2)
     .map((a) => mix(a).slice(0, 4))
   let selected, goal, lock
+  c.tries = 3 + c.d
   let done = rounds(c, 3 + c.d, () => {
     lock = false
     goal = groups.map(pick)
@@ -647,6 +657,7 @@ function dress(el, c) {
 }
 function cake(el, c) {
   let toppings, recipe, added, lock
+  c.tries = (3 + c.d) * (3 + c.d * 2)
   let done = rounds(c, 3 + c.d, () => {
     lock = false
     toppings = mix([
@@ -979,6 +990,7 @@ function shop(el, c) {
     items,
     order,
     lock
+  c.tries = (3 + c.d) * (2 + c.d)
   let done = rounds(c, 3 + c.d, () => {
     lock = false
     items = mix(words.filter((x) => [0, 6].includes(x.type))).slice(0, n * 3)
@@ -1036,6 +1048,7 @@ function cash(el, c) {
     price,
     total,
     lock
+  c.tries = 4 + c.d
   function paint() {
     $('.amount').textContent = total + ' えん'
   }
@@ -1145,17 +1158,13 @@ function cleanSea(el, c) {
       trash,
       x: 12 + (i % 4) * 25,
       y: 10 + Math.floor(i / 4) * 18,
-      v: pick([-1, 1]) * (3 + d * 5),
-      angle: rand(6),
     })
   }
   mix(seq(n + 3 + d, (i) => i < n)).forEach(spawn)
-  c.update = (dt) => {
-    for (let o of items) {
-      o.x += o.v * dt
-      if (o.x > 91 || o.x < 9) o.v *= -1
-      place(o.b, o.x, o.y + Math.sin(o.angle + c.elapsed / 770) * 4)
-    }
+  c.update = () => {
+    // Neighbours drift together, so an animal never covers the rubbish beside it.
+    let t = c.elapsed / [1500, 1000, 650][d]
+    for (let o of items) place(o.b, o.x + Math.sin(t + o.y) * 5, o.y + Math.sin(t * 0.8) * 4)
   }
   c.on(area, 'pointerdown', (e) => {
     let o = items.find((x) => x.b === e.target)

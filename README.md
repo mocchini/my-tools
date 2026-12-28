@@ -11,7 +11,7 @@
 | [天気予報](./weather/) | [天気予報を開く](https://mocchini.github.io/my-tools/weather/) | 指定地域の今日の天気をカード表示。1時間／3時間／6時間の表示切替、Open-Meteoから自動取得 | [利用方法・地域の指定方法](./weather/README.md) |
 | [乗り換え案内](./transit/) | [乗り換え案内を開く](https://mocchini.github.io/my-tools/transit/) | 日時・経由駅を指定した検索、お気に入りの帰り・終電検索 | [利用方法](./transit/README.md) |
 | [バーコードモンスター](./barcode-monster/) | [バーコードモンスターを開く](https://mocchini.github.io/my-tools/barcode-monster/) | JANコードでモンスターを召喚。図鑑、野生・仲間同士・QRコードでの対戦 | [遊び方・バトルのルール](./barcode-monster/README.md) |
-| [わくわくゲームランド](./kids-game-land/) | [わくわくゲームランドを開く](https://mocchini.github.io/my-tools/kids-game-land/) | 都道府県パズル、スポーツ、ぬりえなど9ジャンルのミニゲーム50種。難易度3段階とシール帳 | [遊び方・ゲーム一覧](./kids-game-land/README.md) |
+| [わくわくゲームランド](./kids-game-land/) | [わくわくゲームランドを開く](https://mocchini.github.io/my-tools/kids-game-land/) | 都道府県パズル、フルーツがったい、もじなぞりなど9ジャンルのミニゲーム60種。難易度3段階とシール帳 | [遊び方・ゲーム一覧](./kids-game-land/README.md) |
 | [ピクセル発掘団](./pixels/) | [ピクセル発掘団を開く](https://mocchini.github.io/my-tools/pixels/) | 1,000万ピクセルを掘り尽くすPC向けゲーム。パーツ24種を組み合わせるボール作り、全6種のマップ | [遊び方](./pixels/README.md) |
 | [ことのは](./kotonoha/) | [ことのはを開く](https://mocchini.github.io/my-tools/kotonoha/) | 漢字の札をつないで呪文にする、スマホ向けのターン制ローグライト | [遊び方](./kotonoha/README.md) |
 

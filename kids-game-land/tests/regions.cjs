@@ -135,7 +135,7 @@ const { chromium } = require('playwright-core'),
       '\n]\n',
   )
   console.log(result.map(([x, y, d], i) => i + ':' + x + ',' + y + ' ' + d.length).join(' '))
-  fs.writeFileSync(process.env.TEMP + '/kids-qa/paths.json', JSON.stringify(result))
-  await p.screenshot({ path: process.env.TEMP + '/kids-qa/regions.png' })
+  fs.writeFileSync((process.env.TEMP || require('node:os').tmpdir()) + '/kids-qa/paths.json', JSON.stringify(result))
+  await p.screenshot({ path: (process.env.TEMP || require('node:os').tmpdir()) + '/kids-qa/regions.png' })
   await browser.close()
 })()

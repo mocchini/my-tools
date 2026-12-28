@@ -4,7 +4,7 @@ const { chromium } = require('playwright-core'),
   assert = require('node:assert/strict'),
   fs = require('node:fs')
 const url = 'http://127.0.0.1:4189/my-tools/kids-game-land/'
-const dest = process.env.TEMP + '/kids-qa/'
+const dest = (process.env.TEMP || require('node:os').tmpdir()) + '/kids-qa/'
 fs.mkdirSync(dest, { recursive: true })
 ;(async () => {
   let browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' }),
@@ -29,8 +29,9 @@ fs.mkdirSync(dest, { recursive: true })
       if (!b) throw Error(s)
     }
     check(
-      games.length === 50 &&
-        new Set(games.map((g) => g.id)).size === 50 &&
+      games.length === 60 &&
+        new Set(games.map((g) => g.id)).size === 60 &&
+        new Set(games.map((g) => g.s)).size === 60 &&
         games.every((g) => g.description && g.howTo && g.cat && g.mount),
       'games',
     )
@@ -79,7 +80,7 @@ fs.mkdirSync(dest, { recursive: true })
   await p.reload()
   assert(
     await p.evaluate(
-      () => state.level === 'hard' && !state.sound && state.fav[0] === 'fruit' && state.recent[0] === 'map',
+      () => state.level === 'hard' && !state.sound && state.fav[0] === 'merge' && state.recent[0] === 'map',
     ),
   )
   await p.evaluate(() => {
@@ -92,7 +93,7 @@ fs.mkdirSync(dest, { recursive: true })
   await p.reload()
   assert(
     await p.evaluate(
-      () => record(games[5]).score === 10 && record(games[5]).stars === 1 && games.length === 50,
+      () => record(games[5]).score === 10 && record(games[5]).stars === 1 && games.length === 60,
     ),
   )
   await p.evaluate(() => localStorage.setItem(key, '{oops'))
@@ -175,6 +176,106 @@ fs.mkdirSync(dest, { recursive: true })
         }
       }
       switch (g.id) {
+        case 'merge':
+          // Easy overflows a single column; the others use the finish button.
+          for (let j = 0; j < (d ? 25 : 400) && run === c; j++) {
+            let r = $('.field').getBoundingClientRect(),
+              clientX = r.left + r.width * (d ? 0.15 + 0.35 * (j % 3) : 0.5)
+            for (let type of ['pointerdown', 'pointerup'])
+              $('.field').dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY: 300 }))
+            advance(700)
+          }
+          if (d) doClick('.finish')
+          else if (run === c) throw Error('no overflow')
+          break
+        case 'water':
+          solveWater(run.water.tubes, run.water.cap).flat().forEach(tap)
+          break
+        case 'cars':
+          for (let j = 0; j < 200 && run; j++) {
+            let cars = run.lot(),
+              n = 4 + d
+            let taken = new Set(cars.filter((o) => !o.gone).flatMap((o) => carCells(o).map(String)))
+            let i = cars.findIndex((o) => !o.gone && !carPath(o, n).some((q) => taken.has(String(q))))
+            if (i >= 0) tap(i)
+            else if (cars.some((o) => !o.gone)) throw Error('stuck lot')
+            advance(300)
+          }
+          break
+        case 'triple':
+          for (let j = 0; j < 400 && run === c; j++) {
+            let open = run.pile().filter((o) => o.open)
+            open.sort((a, b) => b.match - a.match)
+            if (open.length) tap(open[0].i)
+            advance(1000)
+          }
+          break
+        case 'gates':
+          for (let j = 0; j < 400 && run; j++) {
+            let o = run.gate()
+            if (o) {
+              let r = $('.field').getBoundingClientRect()
+              $('.field').dispatchEvent(
+                new PointerEvent('pointermove', {
+                  buttons: 1,
+                  clientX: r.left + r.width * (o[0].sum > o[1].sum ? 0.2 : 0.8),
+                }),
+              )
+            }
+            advance(200)
+          }
+          if (record(g).miss) throw Error('gate')
+          break
+        case 'hero':
+          multiple(3 + d, () => {
+            for (let k = 0; k < 3 + d; k++) {
+              let { n, foes } = run.foes()
+              tap(foes.findIndex((f) => !f.gone && f.v < n))
+            }
+          })
+          break
+        case 'order':
+          run.list.forEach((x) =>
+            buttons()
+              .find((b) => b.textContent === x)
+              .click(),
+          )
+          break
+        case 'kata':
+          multiple(3, () => {
+            for (let b of [...document.querySelectorAll('.left')]) {
+              b.click()
+              ;[...document.querySelectorAll('.right')]
+                .find((q) => q.textContent === toKatakana(b.textContent))
+                .click()
+            }
+          })
+          break
+        case 'word':
+          multiple(4 + d, () => {
+            for (let x of run.word())
+              buttons()
+                .find((b) => !b.disabled && b.textContent === x)
+                .click()
+          })
+          break
+        case 'write':
+          multiple(3 + d, () => {
+            let canvas = $('canvas'),
+              r = canvas.getBoundingClientRect()
+            for (let y = 0; y <= r.height && canvas.isConnected; y += 12)
+              ['pointerdown', 'pointermove'].forEach((type, k) =>
+                canvas.dispatchEvent(
+                  new PointerEvent(type, {
+                    bubbles: true,
+                    buttons: 1,
+                    clientX: r.left + k * r.width,
+                    clientY: r.top + y,
+                  }),
+                ),
+              )
+          })
+          break
         case 'kick':
           multiple(5 + d * 2, () => {
             down()
@@ -475,7 +576,7 @@ fs.mkdirSync(dest, { recursive: true })
       }
       filter = 0
     })
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 60; i++) {
       await p
         .evaluate((i) => {
           for (let d = 0; d < 3; d++) playOne(i, d)
@@ -489,17 +590,17 @@ fs.mkdirSync(dest, { recursive: true })
       state = read()
       album()
       if (
-        $('.albumHead h2').textContent.indexOf('59 / 59') < 0 ||
+        $('.albumHead h2').textContent.indexOf('69 / 69') < 0 ||
         document.querySelectorAll('.genre .unlocked').length !== 9 ||
-        new Set(decals).size !== 59
+        new Set(decals).size !== 69
       )
         throw Error('album')
       modal.close()
     })
-    console.log(width, '150 sessions', JSON.stringify(await p.evaluate(() => layout.slice(0, 20))))
+    console.log(width, '180 sessions', JSON.stringify(await p.evaluate(() => layout.slice(0, 20))))
     assert.equal(await p.evaluate(() => layout.length), 0)
     if (process.argv.includes('--shots')) {
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 60; i++) {
         await p.evaluate((i) => {
           playOne(i, 2, false)
           advance(1100)

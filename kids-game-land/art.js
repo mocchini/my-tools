@@ -129,7 +129,7 @@ function art(g) {
   let body =
     i === 20
       ? '<image href="./japan.svg" x="70" y="4" width="100" height="112"/>'
-      : scenes[i] || `<image href="${decals[i]}" x="64" y="4" width="112" height="112"/>`
+      : scenes[i] || `<image href="${decals[g.s]}" x="64" y="4" width="112" height="112"/>`
   return svg(
     `<rect width="240" height="120" fill="${colors[i % 8]}"/>` +
       hills +

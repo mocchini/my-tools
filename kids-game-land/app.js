@@ -17,7 +17,7 @@ const labels = [
   'おきにいり',
   'さいきん',
 ]
-const symbols = ['🎮', '🚀', '🧩', '🔢', '💡', '📚', '⚽', '🎨', '🚀', '🍳', '💗', '🕒']
+const symbols = ['🎮', '🚀', '🧩', '🔢', '💡', '📚', '⚽', '🎨', '💎', '🍳', '💗', '🕒']
 const key = 'kids-game-land-state-v1'
 const getGame = (id) => games.find((g) => g.id === id)
 function read() {
@@ -53,7 +53,10 @@ let state = read(),
   screen,
   scroll = 0,
   audioCtx,
-  tones = new Set()
+  tones = new Set(),
+  speech = 0,
+  voiceChecked = false,
+  guard = Boolean(history.state?.game)
 function save() {
   try {
     localStorage.setItem(key, JSON.stringify(state))
@@ -62,6 +65,7 @@ function save() {
 function stopSound() {
   for (let o of tones) o.stop()
   tones.clear()
+  speech++
   try {
     window.speechSynthesis?.cancel()
   } catch {}
@@ -86,6 +90,22 @@ function tone(hz = 600, duration = 0.13, delay = 0) {
 }
 function say(text, lang = 'ja-JP', fallback = () => {}) {
   if (!state.voice) return fallback()
+  const ticket = ++speech
+  // The first voice list can arrive late. Wait once instead of showing the answer.
+  if (!voiceChecked && !window.speechSynthesis?.getVoices().length) {
+    let done = false
+    let once = () => {
+      if (done) return
+      done = voiceChecked = true
+      if (ticket === speech) speak(text, lang, fallback, ticket)
+    }
+    window.speechSynthesis?.addEventListener?.('voiceschanged', once, { once: true })
+    setTimeout(once, 900)
+    return
+  }
+  speak(text, lang, fallback, ticket)
+}
+function speak(text, lang, fallback, ticket) {
   try {
     let api = window.speechSynthesis
     let msg = new SpeechSynthesisUtterance(text)
@@ -94,8 +114,10 @@ function say(text, lang = 'ja-JP', fallback = () => {}) {
     let voices = api.getVoices(),
       local = voices.find((v) => v.localService && v.lang.replace('_', '-') === lang)
     if (!local) return fallback()
-    if (local) msg.voice = local
-    msg.onerror = fallback
+    msg.voice = local
+    msg.onerror = () => {
+      if (ticket === speech) fallback()
+    }
     api.cancel()
     api.speak(msg)
   } catch {
@@ -121,6 +143,22 @@ function difficulty() {
     '</div>'
   )
 }
+// One history entry keeps the device's back button inside the app.
+function hold() {
+  if (guard) return
+  history.pushState({ game: true }, '')
+  guard = true
+}
+window.addEventListener('popstate', () => {
+  guard = Boolean(history.state?.game)
+  if (guard) return
+  if (run && !run.paused) {
+    pause()
+    hold()
+  } else if (screen !== 'home') home(true)
+  else if (modal.open) modal.close()
+  else history.back()
+})
 function resetView(name) {
   run?.cleanup()
   run = null
@@ -139,17 +177,28 @@ function home(back = false) {
   cards()
   if (back) window.scrollTo(0, scroll)
 }
+function refresh() {
+  let y = window.scrollY
+  home()
+  window.scrollTo(0, y)
+}
+function choose(i) {
+  filter = i
+  document.querySelectorAll('nav button').forEach((b, j) => b.classList.toggle('active', j === i))
+  cards()
+}
 function cards() {
   let list =
     filter > 9
       ? state[filter === 10 ? 'fav' : 'recent'].map(getGame)
-      : games.filter((g) => !filter || g.cat === filter)
+      : games.filter((g) => !filter || g.cat === filter).sort((a, b) => !!b.fresh - !!a.fresh)
   $('#cards').innerHTML = illustrate(
     list
       .map((g) => {
         let r = record(g),
-          liked = state.fav.includes(g.id)
-        return `<article>${button('open ' + g.id, `<div class="art">${art(g)}</div><b>${g.title}</b><small><span class="cat c${g.cat}">${labels[g.cat]}</span></small><footer>${stars(r?.stars || 0)}<small>${r ? '🏆 ' + r.score + 'てん' : 'ベスト —'}</small></footer>`, 'card')}${button('fav ' + g.id, liked ? '♥' : '♡', 'heart ' + (liked ? 'liked' : ''), `aria-label="${g.title} おきにいり" aria-pressed="${liked}"`)}</article>`
+          liked = state.fav.includes(g.id),
+          fresh = g.fresh && !levels.some((l) => state.records[g.id + l])
+        return `<article>${fresh ? '<i class="fresh">NEW</i>' : ''}${button('open ' + g.id, `<div class="art">${art(g)}</div><b>${g.title}</b><small><span class="cat c${g.cat}">${labels[g.cat]}</span></small><footer>${stars(r?.stars || 0)}<small>${r ? '🏆 ' + r.score + 'てん' : 'ベスト —'}</small></footer>`, 'card')}${button('fav ' + g.id, liked ? '♥' : '♡', 'heart ' + (liked ? 'liked' : ''), `aria-label="${g.title} おきにいり" aria-pressed="${liked}"`)}</article>`
       })
       .join('') ||
       `<div class="empty">${filter === 10 ? '♡ を おすと ここに ならぶよ' : 'あそんだ ゲームが ここに ならぶよ'}<br>${button('filter 0', 'ぜんぶ みる', 'primary')}</div>`,
@@ -165,6 +214,7 @@ function sticker(index, title) {
   return '<img class="decal" src="' + decals[index] + '" alt="' + title + '">'
 }
 function album() {
+  hold()
   let count = games.filter(record).length + genres.filter(genreReady).length
   modal.innerHTML = illustrate(
     `<div class="albumHead"><h2>シールちょう　${count} / ${games.length + genres.length}</h2>${names[levels.indexOf(state.level)]}　${button('close', 'とじる', 'mini')}</div><p>あそぶと１まい。ほし３つで きんいろ！<br>おなじ ジャンルで ３しゅるい<br>（おぼえるは ２しゅるい）で おまけ！</p>` +
@@ -178,7 +228,7 @@ function album() {
               .map((g) =>
                 button(
                   'open ' + g.id,
-                  sticker(g.i, g.title),
+                  sticker(g.s, g.title),
                   record(g)?.stars === 3 ? 'golden' : record(g) ? 'owned' : 'locked',
                   'title="' + g.title + '"',
                 ),
@@ -197,6 +247,7 @@ function album() {
 function intro(g) {
   if (screen === 'home') scroll = window.scrollY
   resetView('intro')
+  hold()
   chosen = g
   let r = record(g)
   app.innerHTML =
@@ -204,6 +255,7 @@ function intro(g) {
 ${button('start', '▶ スタート', 'primary')}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`)
 }
 function settings() {
+  hold()
   modal.innerHTML = illustrate(
     '<h2>せってい</h2>' +
       [
@@ -235,23 +287,37 @@ function pause() {
 function finish(c) {
   if (c !== run) return
   let seconds = c.limit || Math.ceil(c.elapsed / 1000),
-    rating = c.rating ?? (c.score >= c.goal * 0.8 ? 3 : c.score >= c.goal * 0.4 ? 2 : 1)
+    // c.tries marks games that always reach the end; their stars depend on mistakes.
+    rating =
+      c.rating ??
+      (c.tries
+        ? c.miss === 0
+          ? 3
+          : c.miss <= c.tries * 0.4
+            ? 2
+            : 1
+        : c.score >= c.goal * 0.8
+          ? 3
+          : c.score >= c.goal * 0.4
+            ? 2
+            : 1)
   let before = genreReady(chosen.cat)
   let prev = record(chosen),
-    best =
-      !prev || c.score > prev.score || rating > prev.stars || (c.score === prev.score && seconds < prev.time)
+    better = !prev || c.score > prev.score || (c.score === prev.score && seconds < prev.time),
+    best = better || rating > prev.stars,
+    top = better ? { score: c.score, time: seconds, moves: c.moves, miss: c.miss } : prev
   state.records[chosen.id + state.level] = {
-    score: Math.max(prev?.score || 0, c.score),
-    time: Math.min(prev?.time ?? Infinity, seconds),
+    score: top.score,
+    time: top.time,
     stars: Math.max(prev?.stars || 0, rating),
     plays: (prev?.plays || 0) + 1,
-    moves: Math.min(prev?.moves ?? Infinity, c.moves),
-    miss: Math.min(prev?.miss ?? Infinity, c.miss),
+    moves: top.moves,
+    miss: top.miss,
   }
   save()
   resetView('result')
   app.innerHTML = illustrate(
-    `<section class="panel"><div class="celebrate">${svg(group(120, 73, bunny()) + star(48, 41, 21, gold, -12) + star(198, 68, 16, gold, 15))}</div>${stars(rating)}<h2>${best ? 'ベストこうしん！' : 'よくがんばったね！'}</h2>${'<div class="reward">' + sticker(chosen.i, chosen.title) + (!before && genreReady(chosen.cat) ? sticker(49 + chosen.cat, labels[chosen.cat]) + 'おまけも ゲット！' : !prev ? 'シールを ゲット！' : prev.stars < 3 && rating === 3 ? 'きんの シール！' : chosen.title) + '</div>'}<h2>${c.score} てん</h2><p>⭕ ${c.hits}かい　⏱ ${seconds}びょう${c.moves ? '　' + c.moves + 'て' : ''}${chosen.id === 'map' ? '　おてつき ' + c.miss : ''}</p>${button('again', '↻ もういちど', 'primary')}${button('random', '🎲 つぎのゲーム', 'secondary')}${button('home', '🏠 ホーム', 'plain')}</section>`,
+    `<section class="panel"><div class="celebrate">${svg(group(120, 73, bunny()) + star(48, 41, 21, gold, -12) + star(198, 68, 16, gold, 15))}</div>${stars(rating)}<h2>${best ? 'ベストこうしん！' : 'よくがんばったね！'}</h2>${'<div class="reward">' + sticker(chosen.s, chosen.title) + (!before && genreReady(chosen.cat) ? sticker(49 + chosen.cat, labels[chosen.cat]) + 'おまけも ゲット！' : !prev ? 'シールを ゲット！' : prev.stars < 3 && rating === 3 ? 'きんの シール！' : chosen.title) + '</div>'}<h2>${c.score} てん</h2><p>⭕ ${c.hits}かい　⏱ ${seconds}びょう${c.moves ? '　' + c.moves + 'て' : ''}${chosen.id === 'map' ? '　おてつき ' + c.miss : ''}</p>${button('again', '↻ もういちど', 'primary')}${button('random', '🎲 つぎのゲーム', 'secondary')}${button('home', '🏠 ホーム', 'plain')}</section>`,
   )
   ;[523, 659, 784, 1047].forEach((n, i) => tone(n, 0.3, i * 0.105))
 }
@@ -366,7 +432,8 @@ document.addEventListener('click', (e) => {
   switch (a) {
     case 'genre':
       filter = +k
-      return home()
+      home()
+      return $('nav').scrollIntoView()
     case 'album':
       return album()
     case 'open':
@@ -376,12 +443,11 @@ document.addEventListener('click', (e) => {
     case 'home':
       return home(true)
     case 'filter':
-      filter = +k
-      return home()
+      return choose(+k)
     case 'level':
       state.level = k
       save()
-      return screen === 'home' ? home() : intro(chosen)
+      return screen === 'home' ? refresh() : intro(chosen)
     case 'fav':
       state.fav = state.fav.includes(k) ? state.fav.filter((x) => x !== k) : [k, ...state.fav]
       save()
@@ -399,14 +465,14 @@ document.addEventListener('click', (e) => {
     case 'sound':
       state.sound = !state.sound
       save()
-      home()
+      refresh()
       return tone()
     case 'settings':
       return settings()
     case 'toggle':
       state[k] = !state[k]
       save()
-      home()
+      refresh()
       return settings()
     case 'reset':
       modal.innerHTML = illustrate(
@@ -451,5 +517,9 @@ function tip(g, d) {
 }
 let lastAll = false
 home()
+// Ask early so that the voice list is ready before the first listening question.
+try {
+  window.speechSynthesis?.getVoices()
+} catch {}
 if ('serviceWorker' in navigator && location.protocol !== 'file:')
-  navigator.serviceWorker.register('./sw.js').catch(() => {})
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {})

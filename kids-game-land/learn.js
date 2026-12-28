@@ -63,6 +63,7 @@ function mapGame(el, c) {
     active = false,
     wrong = new Set(),
     reviewing = false,
+    view = 0,
     total = list.length
   c.goal = total * 10
   el.innerHTML = illustrate(
@@ -77,11 +78,17 @@ function mapGame(el, c) {
     let [x, y] = areas[current.id]
     g.insertAdjacentHTML('beforeend', star(x, y, 9))
   }
+  const viewOf = (p) => (p.id === 46 ? 9 : p.r + 1)
   function paint() {
+    // While a region is enlarged, hand out its remaining pieces first.
+    let near = view ? list.findIndex((p) => viewOf(p) === view) : -1
+    if (near > 0) list.unshift(...list.splice(near, 1))
+    if (near < 0 && list.length) view = 0
     current = list[0]
     active = false
     piece.className = ''
     $('#atlas').innerHTML = illustrate(japan(list))
+    if (view) zoom(view)
     if (current && !c.d) mark()
     c.progress((reviewing ? 'おさらい ' : '') + (total - list.length) + ' / ' + total)
     if (current) {
@@ -96,7 +103,6 @@ function mapGame(el, c) {
       caption.innerHTML = illustrate('できた！ ちずを タッチしてね')
     }
   }
-  paint()
   function zoom(i) {
     $('#atlas select').value = i
     $('#atlas svg').setAttribute('viewBox', zoomViews[i])
@@ -105,7 +111,7 @@ function mapGame(el, c) {
     atlas.querySelectorAll('text').forEach((t) => t.remove())
     if (i) {
       for (let p of prefs) {
-        if ((p.id === 46 ? 9 : p.r + 1) !== i || (list.includes(p) && c.d)) continue
+        if (viewOf(p) !== i || (list.includes(p) && c.d)) continue
         let [x, y] = areas[p.id]
         atlas.insertAdjacentHTML(
           'beforeend',
@@ -114,10 +120,15 @@ function mapGame(el, c) {
       }
     }
   }
-  c.on($('#atlas'), 'change', (e) => zoom(+e.target.value))
+  paint()
+  function look(i) {
+    view = i
+    zoom(i)
+  }
+  c.on($('#atlas'), 'change', (e) => look(+e.target.value))
   c.on($('#atlas'), 'click', (e) => {
     let b = e.target.closest('[data-area]')
-    if (b) zoom(+b.dataset.area)
+    if (b) look(+b.dataset.area)
   })
   function drop(i) {
     let p = prefs[i]
@@ -142,11 +153,11 @@ function mapGame(el, c) {
       caption.innerHTML = illustrate(
         'ここは ' + prefLabel(p) + '。<br>' + prefLabel(current) + ' は ' + regionLabel(current),
       )
-      zoom(current.id === 46 ? 9 : current.r + 1)
+      zoom(viewOf(current))
       mark()
     }
   }
-  dragTo(piece, c, drop)
+  dragPin(piece, c, () => prefLabel(current), drop)
   c.on(piece, 'click', () => {
     active = true
     piece.className = 'selected'
@@ -156,7 +167,7 @@ function mapGame(el, c) {
     caption.innerHTML = illustrate(
       c.d === 2 ? 'とどうふけんちょう　' + cityLabel(current) : regionLabel(current),
     )
-    zoom(current.id === 46 ? 9 : current.r + 1)
+    zoom(viewOf(current))
     if (c.d < 2) mark()
   })
   c.on($('#hear'), 'click', () => say(current.kana))
@@ -392,6 +403,8 @@ function geography(id, d, k) {
   if (id === 'pref') {
     let pool = d ? prefs : popular,
       p = pick(pool)
+    // Skip capitals that share the prefecture's name: they would give the answer away.
+    if (d && k % 3 === 2) p = pick(pool.filter((q) => q.reading !== q.kana))
     let near = pool
       .filter((q) => q !== p)
       .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
@@ -705,12 +718,14 @@ function quiz(el, c) {
     )
     if (q.listen) {
       let t = $('#transcript'),
-        show = () => (t.textContent = q.listen)
+        show = () => {
+          t.textContent = q.listen
+          if ($('#transcript') === t) $('#showText')?.remove()
+        }
       $('#playVoice').onclick = () => say(q.listen, 'en-US', show)
       if (q.hidden) {
         $('#showText').onclick = show
         $('#playVoice').click()
-        if (t.textContent) $('#showText').hidden = true
       }
     }
     if (q.tiles) {

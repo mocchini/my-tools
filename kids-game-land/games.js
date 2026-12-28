@@ -17,7 +17,7 @@ const games = [
   ['stop', '🎯', 'ストップタイミング', 'ほしを みどりで とめよう！', 'みどりの ところで タッチ', timing],
   ['beat', '🥁', 'リズムタップ', 'おんぷに あわせて たたこう！', 'わっかに きたら タッチ', rhythm],
   ['swap', '🧩', 'スワップパズル', 'ばらばらの えを もどそう！', '２まい タッチで いれかえ', swap],
-  ['maze', '🌀', 'めいろ', 'にんじんまで いこう！', 'みちを なぞるか やじるしを おそう', maze],
+  ['maze', '🌀', 'めいろ', 'にんじんまで いこう！', 'がめんの どこでも ゆびを うごかすと すすむよ', maze],
   ['search', '🔍', 'さがしもの', 'おなじ えは どれかな？', 'みつけたら タッチ', search],
   ['diff', '👀', 'まちがいさがし', 'ふたつの えを くらべよう！', 'ちがう ところを タッチ', difference],
   ['shadow', '🐾', 'かげあわせ', 'この かげは なあに？', 'おなじ かたちを えらぼう', quiz],
@@ -49,6 +49,7 @@ const games = [
   description,
   howTo,
   i,
+  s: i,
   cat: i < 7 ? 1 : i < 14 ? 2 : i < 18 ? 3 : i < 20 ? 4 : 5,
   mount(el, c) {
     c.id = id
@@ -85,6 +86,35 @@ function place(b, x, y) {
   b.style.left = x + '%'
   b.style.top = y + '%'
 }
+// Leave room for a finger below the thing it moves.
+function touchZone(area) {
+  area.insertAdjacentHTML('beforeend', '<div class="zone">← ゆびは ここ →</div>')
+}
+// Move by the distance the finger travels. A tap without a drag jumps there.
+function slide(area, c, get, set) {
+  let last = null,
+    start,
+    moved
+  let width = () => area.getBoundingClientRect().width
+  c.on(area, 'pointerdown', (e) => {
+    if (e.isTrusted && !e.isPrimary) return
+    if (e.isTrusted) area.setPointerCapture(e.pointerId)
+    start = last = e.clientX
+    moved = false
+  })
+  c.on(area, 'pointermove', (e) => {
+    if (last === null || !e.buttons || (e.isTrusted && !e.isPrimary)) return
+    if (Math.abs(e.clientX - start) > 5) moved = true
+    if (moved) set(get() + ((e.clientX - last) * 120) / width())
+    last = e.clientX
+  })
+  c.on(area, 'pointerup', (e) => {
+    if (last === null || (e.isTrusted && !e.isPrimary)) return
+    if (!moved) set(localX(e, area))
+    last = null
+  })
+  c.on(area, 'pointercancel', () => (last = null))
+}
 function moving(el, c) {
   let { id, d } = c,
     fruit = id === 'fruit',
@@ -105,24 +135,15 @@ function moving(el, c) {
   c.goal = (fruit ? [14, 21, 30] : [16, 18, 24])[d] * 10
   if (fruit) {
     basket = sprite(area, '🧺', 64)
-    place(basket, x, 90)
-    let drag = (e) => {
-      let box = area.getBoundingClientRect()
-      x = Math.max(6, Math.min(94, (100 * (e.clientX - box.left)) / box.width))
-      place(basket, x, 90)
+    let carry = (a) => {
+      x = Math.max(6, Math.min(94, a))
+      place(basket, x, 74)
     }
-    c.on(area, 'pointerdown', (e) => {
-      area.setPointerCapture(e.pointerId)
-      drag(e)
-    })
-    c.on(area, 'pointermove', (e) => {
-      if (e.buttons) drag(e)
-    })
+    carry(x)
+    touchZone(area)
+    slide(area, c, () => x, carry)
     c.on(document, 'keydown', (e) => {
-      if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        x = Math.max(6, Math.min(94, x + (e.key === 'ArrowLeft' ? -9 : 9)))
-        place(basket, x, 90)
-      }
+      if (['ArrowLeft', 'ArrowRight'].includes(e.key)) carry(x + (e.key === 'ArrowLeft' ? -9 : 9))
     })
     c.progress(d ? '🌶️ は よけよう' : '🍓 あつめよう')
   } else
@@ -166,16 +187,16 @@ function moving(el, c) {
     }
     items = items.filter((o) => {
       if (o.gone) return false
-      let v = [23, 34, 48][d] * dt
+      let v = [23, 34, 48][d] * dt * (fruit ? 0.83 : 1)
       if (fishMode) o.x += v * o.dir
       else o.y += fruit ? v : -v
       place(o.b, o.x, o.y + (fishMode && d === 2 ? Math.sin(o.x / 12) * 8 : 0))
-      if (fruit && o.y >= 82 && o.y < 94 && Math.abs(x - o.x) < [17, 14, 12][d]) {
+      if (fruit && o.y >= 66 && o.y < 78 && Math.abs(x - o.x) < [17, 14, 12][d]) {
         c.award(o.i !== -1, o.i === icons.length ? 30 : 10, o.i === icons.length ? '⭐ +30！' : '')
         o.b.remove()
         return false
       }
-      if (o.y > 112 || o.y < -12 || o.x < -12 || o.x > 112) {
+      if (o.y > (fruit ? 90 : 112) || o.y < -12 || o.x < -12 || o.x > 112) {
         if (fruit && o.i !== -1) c.streak = 0
         o.b.remove()
         return false
@@ -534,25 +555,82 @@ function maze(el, c) {
   }
   taps(el, c, step)
   c.on(document, 'keydown', (e) => step(['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'].indexOf(e.key)))
-  let start
-  function trace(e) {
-    let i = cells.indexOf(document.elementFromPoint(e.clientX, e.clientY))
-    if (i >= 0) move(i)
+  // Starting on the rabbit traces the road. Starting anywhere else on the
+  // screen moves by distance, so the finger does not have to cover the maze.
+  let start,
+    x,
+    y,
+    tracing,
+    stage = document
+  // Every screen change resets the body class.
+  document.body.classList.add('swipe')
+  const under = (e) => cells.indexOf(document.elementFromPoint(e.clientX, e.clientY))
+  function follow(to) {
+    // A quick finger can skip cells, so look a few steps ahead.
+    let paths = [[at]]
+    for (let path of paths) {
+      let end = path.at(-1)
+      if (end === to) return path.slice(1).forEach(move)
+      if (path.length < 6)
+        for (let j of adjacent(end, 1)) if (open.has(j) && !path.includes(j)) paths.push([...path, j])
+    }
   }
-  c.on($('.maze'), 'pointerdown', (e) => {
+  function swipe(e) {
+    let size = cells[0].getBoundingClientRect().width
+    for (let k = 0; k < n * 2; k++) {
+      let d = [e.clientX - x, e.clientY - y],
+        order = Math.abs(d[0]) > Math.abs(d[1]) ? [0, 1] : [1, 0]
+      if (Math.abs(d[order[0]]) < size) return
+      let axis = order.find((a, i) => {
+        if (Math.abs(d[a]) < size * (i ? 0.6 : 1)) return false
+        let from = at
+        step(a ? (d[a] > 0 ? 2 : 1) : d[a] > 0 ? 3 : 0)
+        return from !== at
+      })
+      if (axis === undefined) {
+        // Blocked: keep less than one cell, so turning back is immediate.
+        let keep = (v) => Math.max(-0.9 * size, Math.min(0.9 * size, v))
+        x = e.clientX - keep(d[0])
+        y = e.clientY - keep(d[1])
+        return
+      }
+      if (axis) {
+        y += Math.sign(d[1]) * size
+        x += d[0] * 0.3
+      } else {
+        x += Math.sign(d[0]) * size
+        y += d[1] * 0.3
+      }
+    }
+  }
+  c.on(stage, 'pointerdown', (e) => {
+    if ((e.isTrusted && !e.isPrimary) || e.target.closest('button, dialog')) return
     start = [e.clientX, e.clientY, at]
-    trace(e)
+    x = e.clientX
+    y = e.clientY
+    let r = cells[at].getBoundingClientRect(),
+      reach = Math.max(26, r.width * 0.8)
+    tracing = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < reach
   })
-  c.on($('.maze'), 'pointermove', (e) => {
-    if (e.buttons) trace(e)
+  c.on(stage, 'pointermove', (e) => {
+    if (!start || !e.buttons || (e.isTrusted && !e.isPrimary)) return
+    if (tracing) {
+      let to = under(e)
+      if (to >= 0 && to !== at && open.has(to)) follow(to)
+    } else swipe(e)
   })
-  c.on($('.maze'), 'pointerup', (e) => {
-    if (!start || start[2] !== at) return
-    let x = e.clientX - start[0],
-      y = e.clientY - start[1]
-    if (Math.max(Math.abs(x), Math.abs(y)) > 15)
-      step(Math.abs(x) > Math.abs(y) ? (x > 0 ? 3 : 0) : y > 0 ? 2 : 1)
+  c.on(stage, 'pointerup', (e) => {
+    if (!start) return
+    let dx = e.clientX - start[0],
+      dy = e.clientY - start[1],
+      still = start[2] === at
+    start = null
+    if (!still) return
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 15)
+      step(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 0) : dy > 0 ? 2 : 1)
+    else move(under(e))
   })
+  c.on(stage, 'pointercancel', () => (start = null))
 }
 const animals = ['🐶', '🐼', '🐭', '🐱', '🐷', '🐸', '🐵', '🐯', '🐥', '🦁', '🐨', '🐻']
 function search(el, c) {
@@ -560,7 +638,8 @@ function search(el, c) {
     round = 0,
     locked = false,
     goal
-  c.goal = [5, 8, 10][c.d] * 10
+  c.tries = [5, 8, 10][c.d]
+  c.goal = c.tries * 10
   function next() {
     let [a, b] = varied('search' + c.d, [
       ['🐯', '🦁'],
@@ -670,6 +749,7 @@ function sortGame(el, c) {
   let n = c.d + 2,
     groups = [0, 1, 4, 2].slice(0, n),
     list = mix(groups.flatMap((t) => mix(words.filter((w) => w.type === t)).slice(0, 4)))
+  c.tries = list.length
   c.goal = list.length * 10
   el.innerHTML = illustrate('<div id="thing" class="big"></div><div id="bins"></div>')
   grid(
@@ -729,6 +809,64 @@ function dragTo(node, c, drop) {
   }
   c.on(node, 'pointerup', release)
   c.on(node, 'pointercancel', release)
+}
+// Carry a small label above the finger and light up the place under its tip.
+function dragPin(node, c, label, drop) {
+  let origin,
+    pin,
+    aim,
+    dragged = false
+  function clear() {
+    pin?.remove()
+    aim?.classList.remove('aim')
+    pin = aim = null
+    node.classList.remove('lifted')
+  }
+  function locate(e) {
+    let y = e.clientY - (e.pointerType === 'touch' ? 58 : 0)
+    pin.style.left = e.clientX + 'px'
+    pin.style.top = y + 'px'
+    let next = document.elementFromPoint(e.clientX, y)?.closest('#atlas [data-i]')
+    if (next === aim) return
+    aim?.classList.remove('aim')
+    aim = next
+    aim?.classList.add('aim')
+  }
+  c.on(node, 'click', (e) => {
+    if (dragged && e.detail) e.stopImmediatePropagation()
+    dragged = false
+  })
+  c.on(node, 'pointerdown', (e) => {
+    if (e.isTrusted && !e.isPrimary) return
+    if (e.isTrusted) node.setPointerCapture(e.pointerId)
+    clear()
+    origin = e
+    dragged = false
+  })
+  c.on(node, 'pointermove', (e) => {
+    if (!origin || (e.isTrusted && !e.isPrimary)) return
+    if (!pin) {
+      if (!e.buttons) return (origin = null)
+      if (Math.hypot(e.clientX - origin.clientX, e.clientY - origin.clientY) < 8) return
+      dragged = true
+      pin = document.createElement('div')
+      pin.className = 'pin'
+      pin.innerHTML = '<b>' + label() + '</b>'
+      $('.stage').append(pin)
+      node.classList.add('lifted')
+    }
+    locate(e)
+  })
+  c.on(node, 'pointerup', () => {
+    let target = aim
+    origin = null
+    clear()
+    if (target) drop(+target.dataset.i)
+  })
+  c.on(node, 'pointercancel', () => {
+    origin = null
+    clear()
+  })
 }
 function pairs(el, c) {
   let n = [3, 6, 8][c.d],
