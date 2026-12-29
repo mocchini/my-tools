@@ -11,13 +11,13 @@ function mix(a) {
 const games = [
   ['fruit', '🍓', 'くだものキャッチ', 'くだものを あつめよう！', 'かごを よこに うごかすよ', moving],
   ['balloon', '🎈', 'ふうせんポンポン', 'ふうせんを わろう！', 'ねらって タッチ！', moving],
-  ['mole', '🐹', 'もぐらたたき', 'もぐらを つかまえよう！', 'うさぎは おともだちだよ', moles],
+  ['mole', '🐹', 'もぐらたたき', 'もぐらを つかまえよう！', 'ほかの どうぶつは おともだちだよ', moles],
   ['fish', '🐟', 'さかなつり', 'うみで おさかなを つろう！', 'さかなを タッチ！', moving],
-  ['run', '🏃', 'ジャンプランナー', 'いわを よけて コインを とろう！', 'タッチで ジャンプ！', runner],
+  ['run', '🏃', 'ジャンプランナー', 'じゃまものを よけて コインを とろう！', 'タッチで ジャンプ！', runner],
   ['stop', '🎯', 'ストップタイミング', 'ほしを みどりで とめよう！', 'みどりの ところで タッチ', timing],
   ['beat', '🥁', 'リズムタップ', 'おんぷに あわせて たたこう！', 'わっかに きたら タッチ', rhythm],
   ['swap', '🧩', 'スワップパズル', 'ばらばらの えを もどそう！', '２まい タッチで いれかえ', swap],
-  ['maze', '🌀', 'めいろ', 'にんじんまで いこう！', 'がめんの どこでも ゆびを うごかすと すすむよ', maze],
+  ['maze', '🌀', 'めいろ', 'ゴールの えまで いこう！', 'がめんの どこでも ゆびを うごかすと すすむよ', maze],
   ['search', '🔍', 'さがしもの', 'おなじ えは どれかな？', 'みつけたら タッチ', search],
   ['diff', '👀', 'まちがいさがし', 'ふたつの えを くらべよう！', 'ちがう ところを タッチ', difference],
   ['shadow', '🐾', 'かげあわせ', 'この かげは なあに？', 'おなじ かたちを えらぼう', quiz],
@@ -115,6 +115,15 @@ function slide(area, c, get, set) {
   })
   c.on(area, 'pointercancel', () => (last = null))
 }
+const balloonColors = {
+  '🔴': '#ff425b',
+  '🔵': '#3b83ff',
+  '🟡': '#ffcb1f',
+  '🟠': '#ff8528',
+  '🟢': '#35b866',
+  '🟣': '#9a5be0',
+  '🟤': '#9a6242',
+}
 function moving(el, c) {
   let { id, d } = c,
     fruit = id === 'fruit',
@@ -129,8 +138,25 @@ function moving(el, c) {
   let icons = fruit
     ? mix(themes[1]).slice(0, 5 + d * 2)
     : fishMode
-      ? mix(['🐠', '🐟', '🐡', '🐙', '🦀', '🐬', '🐢', '🦑', '🦞', '🦈', '🐋', '🦭']).slice(0, 3 + d)
-      : ['🔴', '🔵', '🟡', '🟠']
+      ? mix([
+          '🐠',
+          '🐟',
+          '🐡',
+          '🐙',
+          '🦀',
+          '🐬',
+          '🐢',
+          '🦑',
+          '🦞',
+          '🦈',
+          '🐋',
+          '🦭',
+          '🐳',
+          '🦐',
+          '🐚',
+          '🐧',
+        ]).slice(0, 3 + d)
+      : mix(Object.keys(balloonColors)).slice(0, 4)
   c.limit = !d && id === 'balloon' ? 30 : 45
   c.goal = (fruit ? [14, 21, 30] : [16, 18, 24])[d] * 10
   if (fruit) {
@@ -170,9 +196,7 @@ function moving(el, c) {
       let icon = i < 0 ? '🌶️' : icons[i] || '⭐'
       let b = sprite(
         area,
-        id === 'balloon'
-          ? svg(group(40, 39, balloon(['#ff425b', '#3b83ff', '#ffcb1f', '#ff8528'][i])), 80, 112)
-          : icon,
+        id === 'balloon' ? svg(group(40, 39, balloon(balloonColors[icon])), 80, 112) : icon,
         small ? 37 : fruit ? 46 : [62, 52, 45][d],
       )
       if (dir === 1) b.style.transform = 'translate(-50%,-50%) scaleX(-1)'
@@ -216,7 +240,39 @@ function moles(el, c) {
     )
   c.limit = d ? 45 : 30
   c.goal = [130, 230, 370][d]
-  c.progress(d === 2 ? '⭐ 30てん' : d ? '🐰 は おやすみ' : 'もぐらを タッチ')
+  const guest = varied('guest', [
+    '🐰',
+    '🐱',
+    '🐶',
+    '🐥',
+    '🐼',
+    '🦊',
+    '🐸',
+    '🐷',
+    '🐭',
+    '🐮',
+    '🐯',
+    '🦁',
+    '🐨',
+    '🐻',
+    '🐵',
+    '🐔',
+    '🐧',
+    '🦉',
+    '🐺',
+    '🦄',
+    '🐴',
+    '🐣',
+    '🦆',
+    '🐲',
+    '👻',
+    '🤖',
+    '⛄',
+    '🦝',
+    '🐗',
+    '👽',
+  ])
+  c.progress(d ? guest + ' は おともだち' + (d === 2 ? '　⭐ 30てん' : '') : 'もぐらを タッチ')
   function show() {
     let b = pick(buttons.filter((b) => !b.innerHTML))
     if (b) {
@@ -224,7 +280,7 @@ function moles(el, c) {
         friend = d && type < 2,
         bonus = d === 2 && type === 9
       b.innerHTML = illustrate(
-        friend ? '🐰' : svg(group(60, 53, mole()) + (bonus ? star(60, 18, 17) : ''), 120, 100),
+        friend ? guest : svg(group(60, 53, mole()) + (bonus ? star(60, 18, 17) : ''), 120, 100),
       )
       b.dataset.points = friend ? 0 : bonus ? 30 : 10
       c.later([2100, 1280, 910][d], () => {
@@ -246,13 +302,54 @@ function moles(el, c) {
 function runner(el, c) {
   const d = c.d,
     area = field(el, 'track'),
-    hero = sprite(area, '🐇', 43)
+    hero = sprite(
+      area,
+      varied('hero', [
+        '🐇',
+        '🐕',
+        '🐈',
+        '🐎',
+        '🐖',
+        '🐑',
+        '🦌',
+        '🦓',
+        '🐘',
+        '🦏',
+        '🐄',
+        '🐐',
+        '🐫',
+        '🦒',
+        '🦘',
+        '🦔',
+        '🐿️',
+        '🐏',
+        '🐃',
+        '🐓',
+        '🦃',
+        '🐁',
+        '🐅',
+        '🐆',
+        '🦡',
+        '🐂',
+        '🦙',
+        '🦨',
+        '🐒',
+        '🦣',
+      ]),
+      43,
+    )
   hero.style.transform = 'translate(-50%,-50%) scaleX(-1)'
   const obstacles = varied('run', [
     ['🪨', '🌵'],
     ['🍄', '🪵'],
     ['🪣', '🚧'],
     ['🧊', '⛄'],
+    ['🛢️', '🪣'],
+    ['🌳', '🪨'],
+    ['🎃', '📦'],
+    ['🐌', '🍄'],
+    ['🧱', '🚧'],
+    ['🧸', '🎁'],
   ])
   let h = 0,
     v = 0,
@@ -375,11 +472,15 @@ function rhythm(el, c) {
     let b = sprite(area, '🎵', 40)
     place(b, 50, -15)
     beats.push({ time, b, pitch: notes[melody[i % melody.length]] })
-    time +=
-      d === 2
-        ? Math.max(350, beatsPerNote[i % 4] * 570 + (i % 8 === 7 ? 380 : 0))
+    // Traditional songs bring one length per note, so their own rhythm is kept.
+    const known = beatsPerNote.length === melody.length,
+      beat = beatsPerNote[i % beatsPerNote.length]
+    time += known
+      ? Math.max([950, 510, 350][d], beat * [1000, 780, 610][d])
+      : d === 2
+        ? Math.max(350, beat * 570 + (i % 8 === 7 ? 380 : 0))
         : d
-          ? Math.max(510, beatsPerNote[i % 4] * 750)
+          ? Math.max(510, beat * 750)
           : 1100 + Number(melody[0]) * 45
   }
   c.limit = Math.ceil(time / 1000) + 1
@@ -431,9 +532,32 @@ function swap(el, c) {
     mole(),
     apple(),
     globe(),
-    ...['🐘', '🚀', '🦋', '🦕', '🐬', '🦄', '🦁', '⛵', '🚂', '🐧'].map(
-      (token) => '<image href="' + pictureURL(token) + '" x="-60" y="-60" width="120" height="120"/>',
-    ),
+    ...[
+      '🐘',
+      '🚀',
+      '🦋',
+      '🦕',
+      '🐬',
+      '🦄',
+      '🦁',
+      '⛵',
+      '🚂',
+      '🐧',
+      '🐼',
+      '🦊',
+      '🐢',
+      '🦖',
+      '🍉',
+      '🎂',
+      '🚒',
+      '🦉',
+      '🐳',
+      '🤖',
+      '🌻',
+      '🍩',
+      '🐲',
+      '🎁',
+    ].map((token) => '<image href="' + pictureURL(token) + '" x="-60" y="-60" width="120" height="120"/>'),
   ])
   let bg = pick(colors)
   let scene = svg(
@@ -488,7 +612,42 @@ function swap(el, c) {
     }
   })
 }
+const mazePairs = [
+  ['🐇', '🥕'],
+  ['🐭', '🧀'],
+  ['🐶', '🦴'],
+  ['🐵', '🍌'],
+  ['🐻', '🍯'],
+  ['🐱', '🐟'],
+  ['🐿️', '🌰'],
+  ['🐝', '🌻'],
+  ['🐷', '🌽'],
+  ['🐧', '🦐'],
+  ['🐮', '🌱'],
+  ['🚀', '🪐'],
+  ['🐯', '🍖'],
+  ['🐘', '🍎'],
+  ['🐹', '🥜'],
+  ['🐸', '🪰'],
+  ['🦊', '🍇'],
+  ['🐼', '🎍'],
+  ['🐨', '🍃'],
+  ['🐥', '🐛'],
+  ['🦆', '🍞'],
+  ['🐢', '🥬'],
+  ['🦋', '🌷'],
+  ['🐙', '🦀'],
+  ['🐬', '🐟'],
+  ['👧', '🎁'],
+  ['🤖', '🔋'],
+  ['🚗', '🏠'],
+  ['🚂', '🚉'],
+  ['🚒', '🔥'],
+  ['👻', '🎃'],
+]
 function maze(el, c) {
+  const [walker, prize] = varied('maze', mazePairs)
+  c.walker = walker
   let n = [5, 9, 13][c.d],
     size = n * n,
     at = 0,
@@ -531,7 +690,7 @@ function maze(el, c) {
   let cells = [...$('.maze').children]
   function paint() {
     cells.forEach((b, i) =>
-      showPicture(b, i === at ? '🐇' : i === goal ? '🥕' : hint && i === route[at] ? '🔸' : ''),
+      showPicture(b, i === at ? walker : i === goal ? prize : hint && i === route[at] ? '🔸' : ''),
     )
     c.progress(c.moves + ' ぽ')
   }
@@ -659,6 +818,21 @@ function search(el, c) {
       ['🐵', '🙉'],
       ['🍎', '🍅'],
       ['🌝', '🌞'],
+      ['🍓', '🍒'],
+      ['🐶', '🐻'],
+      ['🚓', '🚕'],
+      ['🌕', '🍪'],
+      ['🦆', '🐧'],
+      ['🍐', '🍏'],
+      ['⏰', '🕰️'],
+      ['🎸', '🎻'],
+      ['🍔', '🥪'],
+      ['👟', '🥾'],
+      ['🐬', '🐳'],
+      ['🌷', '🌹'],
+      ['🍜', '🍲'],
+      ['🧦', '🧤'],
+      ['🍮', '🧁'],
     ])
     goal = rand(n * n)
     locked = false
@@ -680,6 +854,22 @@ function search(el, c) {
         '🚜',
         '🦘',
         '✈️',
+        '🐖',
+        '🦆',
+        '🦖',
+        '🐿️',
+        '🐑',
+        '🐫',
+        '🚲',
+        '🚒',
+        '🚚',
+        '🦏',
+        '🐊',
+        '🦜',
+        '🐄',
+        '🐐',
+        '🦌',
+        '🐓',
       ])
       a = '<span style="display:inline-block;transform:scaleX(-1)">' + b + '</span>'
     }
@@ -747,15 +937,16 @@ function difference(el, c) {
 }
 function sortGame(el, c) {
   let n = c.d + 2,
-    groups = [0, 1, 4, 2].slice(0, n),
-    list = mix(groups.flatMap((t) => mix(words.filter((w) => w.type === t)).slice(0, 4)))
+    groups = mix([0, 1, 2, 3, 4, 6]).slice(0, n),
+    list = mix(groups.flatMap((t) => mix(words.filter((w) => w.type === t && w.en !== 'queen')).slice(0, 4)))
+  c.groups = groups
   c.tries = list.length
   c.goal = list.length * 10
   el.innerHTML = illustrate('<div id="thing" class="big"></div><div id="bins"></div>')
   grid(
     $('#bins'),
     2,
-    groups.map((t, i) => ['🍙 たべもの・のみもの', '🐰 いきもの', '🚗 のりもの', '🌳 しぜん'][i]),
+    groups.map((t) => ['🍙', '🐰', '🌳', '👃', '🚗', '', '🏠'][t] + ' ' + types[t]),
     'bins',
   )
   function paint() {

@@ -215,6 +215,39 @@ function clockFace(t) {
 }
 const big = (t) => '<div class="big">' + t + '</div>'
 const numPool = (a, min = 0, max = 200) => seq(11, (i) => a + i - 5).filter((x) => x >= min && x <= max)
+// Word problems. The numbers are filled in from the matching operation.
+const stories = [
+  [0, (a, b) => `🍎 が ${a}こ。<br>あと ${b}こ もらうと？`],
+  [0, (a, b) => `🐦 が ${a}わ。<br>${b}わ とんでくると？`],
+  [0, (a, b) => `🚗 が ${a}だい。<br>${b}だい くると？`],
+  [0, (a, b) => `📕 を きのう ${a}ページ、<br>きょう ${b}ページ よむと？`],
+  [0, (a, b) => `🌷 が ${a}ほん、🌻 が ${b}ほん。<br>あわせて？`],
+  [1, (a, b) => `🍪 が ${a}こ。<br>${b}こ たべると のこりは？`],
+  [1, (a, b) => `🚌 に ${a}にん。<br>${b}にん おりると？`],
+  [1, (a, b) => `🎈 が ${a}こ。<br>${b}こ われると のこりは？`],
+  [1, (a, b) => `💰 ${a}えんで<br>${b}えんの 🍬 を かうと おつりは？`],
+  [2, (a, b) => `🍓 が １さらに ${a}こ。<br>${b}さらで なんこ？`],
+  [2, (a, b) => `🚗 １だいに ${a}にん。<br>${b}だいで なんにん？`],
+  [2, (a, b) => `✏️ １ぽん ${a}えん。<br>${b}ほん かうと？`],
+  [3, (a, b) => `🍬 ${a}こを ${b}にんで<br>おなじ かずに わけると？`],
+  [3, (a, b) => `🍩 ${a}こを ${b}こずつ<br>はこに いれると なんはこ？`],
+  [0, (a, b) => `👧 が ${a}にん、👦 が ${b}にん。<br>みんなで なんにん？`],
+  [0, (a, b) => `🐟 を あさ ${a}ひき、<br>ゆうがた ${b}ひき つると？`],
+  [0, (a, b) => `🥚 が ${a}こ。<br>${b}こ うまれると？`],
+  [0, (a, b) => `💰 が ${a}えん。<br>${b}えん もらうと？`],
+  [1, (a, b) => `🍎 ${a}こと 🍊 ${b}こ。<br>ちがいは なんこ？`],
+  [1, (a, b) => `🐦 が ${a}わ。<br>${b}わ とんでいくと？`],
+  [1, (a, b) => `📕 は ${a}ページ。<br>${b}ページ よむと のこりは？`],
+  [1, (a, b) => `🍓 を ${a}こ とって<br>${b}こ あげると のこりは？`],
+  [2, (a, b) => `🍪 が １ふくろに ${a}こ。<br>${b}ふくろで なんこ？`],
+  [2, (a, b) => `🍬 を ひとりに ${a}こ。<br>${b}にんに くばると なんこ？`],
+  [2, (a, b) => `🌷 が １たばに ${a}ほん。<br>${b}たばで なんぼん？`],
+  [2, (a, b) => `🪑 が １れつに ${a}こ。<br>${b}れつで なんこ？`],
+  [3, (a, b) => `🌷 ${a}ほんを ${b}ほんずつ<br>たばねると なんたば？`],
+  [3, (a, b) => `👧 ${a}にんが ${b}にんずつ<br>ならぶと なんれつ？`],
+  [3, (a, b) => `🍓 ${a}こを ${b}まいの おさらに<br>おなじ かずずつ。１さらは？`],
+  [3, (a, b) => `✏️ ${a}ほんを ${b}にんで<br>わけると ひとり なんぼん？`],
+]
 function basic(id, d, k) {
   let n = d ? 4 : 3
   if (id === 'shadow') {
@@ -257,13 +290,17 @@ function basic(id, d, k) {
       a = numPool(items.at(-1))
     }
     if (d === 2 && k % 2) {
-      let pairs = pick([
+      a = varied('cycle', [
         ['🔴', '🟦', '🟡', '🟥', '🔵', '🟨'],
         ['🟢', '🟪', '🟠', '🟩', '🟣', '🟧'],
+        ['⬆️', '➡️', '⬇️', '⬅️'],
+        ['🌑', '🌓', '🌕', '🌗'],
+        ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛'],
+        ['🥚', '🐣', '🐥', '🐔'],
+        ['❤️', '🧡', '💛', '💚', '💙', '💜'],
       ])
-      let start = rand(6)
-      a = pairs
-      items = seq(7, (i) => a[(start + i) % 6])
+      let start = rand(a.length)
+      items = seq(7, (i) => a[(start + i) % a.length])
     }
     let ans = items.pop()
     return question('<h2>' + items.join(' ') + ' ？</h2>', ans, a, n)
@@ -287,7 +324,9 @@ function basic(id, d, k) {
   }
   if (id === 'math') {
     let op = !d ? 0 : k % (d === 1 ? 3 : 5),
-      max = [5, 20, 100][d],
+      story = op === 4 && varied('stories', stories)
+    if (story) op = story[0]
+    let max = [5, 20, 100][d],
       a = 1 + rand(max - 1),
       b = 1 + rand(max - a),
       ans = a + b
@@ -297,7 +336,7 @@ function basic(id, d, k) {
     }
     if (op === 2 || op === 3) {
       a = 2 + rand(d === 1 ? 4 : 8)
-      b = 1 + rand(9)
+      b = story ? 2 + rand(8) : 1 + rand(9)
       ans = a * b
       if (op === 3) {
         ans = a
@@ -305,8 +344,8 @@ function basic(id, d, k) {
       }
     }
     return question(
-      op === 4
-        ? `🍎 が ${a}こ。<br>あと ${b}こ もらうと？`
+      story
+        ? story[1](a, b)
         : `<h2>${a} ${'＋−×÷'[op]} ${b} ＝ ？</h2>` + (d ? '' : '🍊'.repeat(a) + ' ＋ ' + '🍊'.repeat(b)),
       ans,
       numPool(ans),
@@ -348,6 +387,66 @@ function basic(id, d, k) {
               赤: 'あか',
               白: 'しろ',
               青: 'あお',
+              人: 'ひと',
+              口: 'くち',
+              足: 'あし',
+              土: 'つち',
+              石: 'いし',
+              森: 'もり',
+              林: 'はやし',
+              田: 'た',
+              竹: 'たけ',
+              草: 'くさ',
+              虫: 'むし',
+              貝: 'かい',
+              糸: 'いと',
+              本: 'ほん',
+              火: 'ひ',
+              男: 'おとこ',
+              女: 'おんな',
+              右: 'みぎ',
+              左: 'ひだり',
+              上: 'うえ',
+              下: 'した',
+              村: 'むら',
+              町: 'まち',
+              玉: 'たま',
+              力: 'ちから',
+              音: 'おと',
+              魚: 'さかな',
+              馬: 'うま',
+              牛: 'うし',
+              風: 'かぜ',
+              雲: 'くも',
+              谷: 'たに',
+              岩: 'いわ',
+              池: 'いけ',
+              朝: 'あさ',
+              昼: 'ひる',
+              夜: 'よる',
+              春: 'はる',
+              夏: 'なつ',
+              秋: 'あき',
+              冬: 'ふゆ',
+              父: 'ちち',
+              母: 'はは',
+              兄: 'あに',
+              姉: 'あね',
+              弟: 'おとうと',
+              妹: 'いもうと',
+              頭: 'あたま',
+              顔: 'かお',
+              首: 'くび',
+              心: 'こころ',
+              米: 'こめ',
+              肉: 'にく',
+              店: 'みせ',
+              道: 'みち',
+              寺: 'てら',
+              船: 'ふね',
+              弓: 'ゆみ',
+              紙: 'かみ',
+              声: 'こえ',
             }
           : {
               おおきい: 'ちいさい',
@@ -364,8 +463,26 @@ function basic(id, d, k) {
               なか: 'そと',
               とおい: 'ちかい',
               ふとい: 'ほそい',
+              つよい: 'よわい',
+              あたらしい: 'ふるい',
+              おおい: 'すくない',
+              かたい: 'やわらかい',
+              ふかい: 'あさい',
+              きれい: 'きたない',
+              ひる: 'よる',
+              おとな: 'こども',
+              はじまる: 'おわる',
+              わらう: 'なく',
+              おす: 'ひく',
+              あける: 'しめる',
+              かつ: 'まける',
+              はいる: 'でる',
+              のぼる: 'おりる',
+              たつ: 'すわる',
+              おきる: 'ねる',
+              うる: 'かう',
             }
-      let q = pick(Object.keys(bank))
+      let q = varied('bank' + (k % 3), Object.keys(bank))
       return question(
         k % 3 === 1 ? big(q) + 'よみかたは？' : q + ' の はんたいは？',
         bank[q],
@@ -373,8 +490,8 @@ function basic(id, d, k) {
         n,
       )
     }
-    let pool = Array.from(
-      w.ja[pos] >= 'ァ' ? 'アイウエオカキクケコサシスセソ' : 'あいうえおかきくけこさしすせそたちつてと',
+    let pool = Array.from(w.ja[pos] >= 'ァ' ? toKatakana(kanaRow) : kanaRow).filter(
+      (x) => !'をんヲン'.includes(x),
     )
     return question(
       big(w.pic) + (d ? w.ja.slice(0, pos) + '□' + w.ja.slice(pos + 1) : 'はじめの もじは？'),
@@ -425,6 +542,8 @@ function geography(id, d, k) {
   }
   let pool = flags.slice(0, [12, 30, flags.length][d]),
     f = pick(pool)
+  // Skip capitals that contain the country's name.
+  if (d === 2 && k % 3 === 2) f = pick(pool.filter((g) => !g.city.includes(g.ja)))
   let same = pool.filter((g) => g !== f && g.code[0] === f.code[0])
   let others =
     d === 2 && same.length
@@ -453,6 +572,38 @@ function geography(id, d, k) {
     extra,
   )
 }
+const antonyms = [
+  ['day', 'night', 'ひる ↔ よる'],
+  ['open', 'closed', 'あいている ↔ しまっている'],
+  ['high', 'low', 'たかい ↔ ひくい'],
+  ['fast', 'slow', 'はやい ↔ おそい'],
+  ['new', 'old', 'あたらしい ↔ ふるい'],
+  ['left', 'right', 'ひだり ↔ みぎ'],
+  ['happy', 'sad', 'うれしい ↔ かなしい'],
+  ['light', 'heavy', 'かるい ↔ おもい'],
+  ['big', 'small', 'おおきい ↔ ちいさい'],
+  ['hot', 'cold', 'あつい ↔ つめたい'],
+  ['up', 'down', 'うえ ↔ した'],
+  ['long', 'short', 'ながい ↔ みじかい'],
+  ['hard', 'soft', 'かたい ↔ やわらかい'],
+  ['strong', 'weak', 'つよい ↔ よわい'],
+  ['clean', 'dirty', 'きれい ↔ きたない'],
+  ['full', 'empty', 'いっぱい ↔ からっぽ'],
+  ['wet', 'dry', 'ぬれている ↔ かわいている'],
+  ['early', 'late', 'はやい じかん ↔ おそい じかん'],
+  ['thick', 'thin', 'あつい ↔ うすい'],
+  ['in', 'out', 'なか ↔ そと'],
+  ['push', 'pull', 'おす ↔ ひく'],
+  ['boy', 'girl', 'おとこのこ ↔ おんなのこ'],
+  ['near', 'far', 'ちかい ↔ とおい'],
+  ['start', 'stop', 'はじめる ↔ とめる'],
+  ['first', 'last', 'さいしょ ↔ さいご'],
+  ['loud', 'quiet', 'うるさい ↔ しずか'],
+  ['same', 'different', 'おなじ ↔ ちがう'],
+  ['man', 'woman', 'おとこのひと ↔ おんなのひと'],
+  ['buy', 'sell', 'かう ↔ うる'],
+  ['summer', 'winter', 'なつ ↔ ふゆ'],
+]
 function language(id, d, k) {
   let n = d ? 4 : 3
   if (id === 'abc') {
@@ -485,8 +636,11 @@ function language(id, d, k) {
       return tiles('ABCの じゅんに ならべよう', order, { info: order.join(' '), en: order.join(', ') })
     }
     if (k % 4 === 1) {
-      let target = pick(['b', 'd', 'p', 'q'])
-      return question('どの もじ？', target, ['b', 'd', 'p', 'q'], 4, {
+      let alike = varied('letters', ['bdpq', 'nmuh', 'iljt', 'vwyx', 'ceoa', 'gjpy', 'frtk', 'szce']).split(
+          '',
+        ),
+        target = pick(alike)
+      return question('どの もじ？', target, alike, 4, {
         en: target,
         listen: target.toUpperCase(),
         hidden: true,
@@ -553,24 +707,11 @@ function language(id, d, k) {
       )
     }
     if (k % 4 === 2) {
-      let [x, y, meaning] = pick([
-        ['day', 'night', 'ひる ↔ よる'],
-        ['open', 'closed', 'あいている ↔ しまっている'],
-        ['high', 'low', 'たかい ↔ ひくい'],
-        ['fast', 'slow', 'はやい ↔ おそい'],
-        ['new', 'old', 'あたらしい ↔ ふるい'],
-        ['left', 'right', 'ひだり ↔ みぎ'],
-        ['happy', 'sad', 'うれしい ↔ かなしい'],
-        ['light', 'heavy', 'かるい ↔ おもい'],
-        ['big', 'small', 'おおきい ↔ ちいさい'],
-        ['hot', 'cold', 'あつい ↔ つめたい'],
-        ['up', 'down', 'うえ ↔ した'],
-        ['long', 'short', 'ながい ↔ みじかい'],
-      ])
+      let [x, y, meaning] = varied('antonyms', antonyms)
       return question(
         x + ' の はんたいは？',
         y,
-        ['small', 'cold', 'down', 'short', 'night', 'closed', 'low', 'slow', 'old', 'right', 'sad', 'heavy'],
+        antonyms.map((z) => z[1]),
         4,
         {
           en: x + ', ' + y,
@@ -593,6 +734,11 @@ function language(id, d, k) {
           'cheese',
           'cherries',
           'corn',
+          'chocolate',
+          'sushi',
+          'popcorn',
+          'tea',
+          'broccoli',
         ].includes(x.en),
       ),
     )
@@ -615,7 +761,7 @@ function language(id, d, k) {
     })
   }
   if (d === 2 && k % 3 === 2) {
-    let pair = pick([
+    let pair = varied('minimal', [
         ['ship', 'sheep'],
         ['hat', 'hot'],
         ['bed', 'bad'],
@@ -626,6 +772,26 @@ function language(id, d, k) {
         ['rice', 'lice'],
         ['cat', 'cut'],
         ['pen', 'pan'],
+        ['light', 'right'],
+        ['ball', 'bell'],
+        ['pig', 'big'],
+        ['fish', 'dish'],
+        ['cake', 'lake'],
+        ['bear', 'pear'],
+        ['mouse', 'mouth'],
+        ['coat', 'goat'],
+        ['tree', 'three'],
+        ['train', 'rain'],
+        ['run', 'sun'],
+        ['wing', 'ring'],
+        ['king', 'kick'],
+        ['car', 'card'],
+        ['hand', 'sand'],
+        ['hair', 'chair'],
+        ['clock', 'block'],
+        ['snail', 'nail'],
+        ['cook', 'book'],
+        ['jam', 'ham'],
       ]),
       target = pick(pair)
     let meaning = {
@@ -649,6 +815,46 @@ function language(id, d, k) {
       cut: 'きる',
       pen: 'ペン',
       pan: 'フライパン',
+      light: 'あかり',
+      right: 'みぎ',
+      ball: 'ボール',
+      bell: 'ベル',
+      pig: 'ぶた',
+      big: 'おおきい',
+      fish: 'さかな',
+      dish: 'おさら',
+      cake: 'ケーキ',
+      lake: 'みずうみ',
+      bear: 'くま',
+      pear: 'なし',
+      mouse: 'ねずみ',
+      mouth: 'くち',
+      coat: 'コート',
+      goat: 'やぎ',
+      tree: 'き',
+      three: 'さん',
+      train: 'でんしゃ',
+      rain: 'あめ',
+      run: 'はしる',
+      sun: 'たいよう',
+      wing: 'つばさ',
+      ring: 'ゆびわ',
+      king: 'おうさま',
+      kick: 'ける',
+      car: 'くるま',
+      card: 'カード',
+      hand: 'て',
+      sand: 'すな',
+      hair: 'かみのけ',
+      chair: 'いす',
+      clock: 'とけい',
+      block: 'つみき',
+      snail: 'かたつむり',
+      nail: 'つめ',
+      cook: 'りょうりする',
+      book: 'ほん',
+      jam: 'ジャム',
+      ham: 'ハム',
     }
     return question('どっちかな？', target, pair, 2, {
       info: target + ' ・ ' + meaning[target],

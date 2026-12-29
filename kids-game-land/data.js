@@ -186,6 +186,79 @@ clock とけい 🕰️ 6
 bed ベッド 🛏️ 6
 key かぎ 🔑 6
 camera カメラ 📷 6
+ant あり 🐜 1
+camel らくだ 🐫 1
+koala コアラ 🐨 1
+wolf おおかみ 🐺 1
+chick ひよこ 🐥 1
+swan はくちょう 🦢 1
+hedgehog はりねずみ 🦔 1
+squirrel りす 🐿️ 1
+squid いか 🦑 1
+shrimp えび 🦐 1
+seal アザラシ 🦭 1
+parrot オウム 🦜 1
+flamingo フラミンゴ 🦩 1
+gorilla ゴリラ 🦍 1
+deer しか 🦌 1
+kangaroo カンガルー 🦘 1
+dinosaur きょうりゅう 🦖 1
+ladybug てんとうむし 🐞 1
+hippo かば 🦛 1
+crocodile わに 🐊 1
+onion たまねぎ 🧅 0
+eggplant なす 🍆 0
+cucumber きゅうり 🥒 0
+broccoli ブロッコリー 🥦 0
+mango マンゴー 🥭 0
+kiwi キウイ 🥝 0
+melon メロン 🍈 0
+chestnut くり 🌰 0
+hamburger ハンバーガー 🍔 0
+sushi すし 🍣 0
+chocolate チョコレート 🍫 0
+doughnut ドーナツ 🍩 0
+pancake パンケーキ 🥞 0
+popcorn ポップコーン 🍿 0
+tea おちゃ 🍵 0
+rice_ball おにぎり 🍙 0
+island しま 🏝️ 2
+cactus サボテン 🌵 2
+sunflower ひまわり 🌻 2
+lightning かみなり ⚡ 2
+fire ひ 🔥 2
+earth ちきゅう 🌏 2
+boat ボート 🚤 4
+ambulance きゅうきゅうしゃ 🚑 4
+fire_truck しょうぼうしゃ 🚒 4
+truck トラック 🚚 4
+scooter スクーター 🛵 4
+yacht ヨット ⛵ 4
+mouth くち 👄 3
+bone ほね 🦴 3
+brown ちゃいろ 🟤 5
+house いえ 🏠 6
+hat ぼうし 👒 6
+glasses めがね 👓 6
+shoes くつ 👟 6
+balloon ふうせん 🎈 6
+scissors はさみ ✂️ 6
+present プレゼント 🎁 6
+robot ロボット 🤖 6
+bag かばん 👜 6
+ring ゆびわ 💍 6
+candle ろうそく 🕯️ 6
+crown おうかん 👑 6
+piano ピアノ 🎹 6
+trumpet ラッパ 🎺 6
+ribbon リボン 🎀 6
+telephone でんわ ☎️ 6
+door ドア 🚪 6
+bell ベル 🔔 6
+soap せっけん 🧼 6
+spoon スプーン 🥄 6
+socks くつした 🧦 6
+basket かご 🧺 6
 `).map(([en, ja, pic, type]) => ({ en: en.replace('_', ' '), ja, pic, type: +type }))
 const alphabet = words.slice(0, 26).map((w) => w.en[0].toUpperCase())
 const types = ['たべもの・のみもの', 'いきもの', 'しぜん', 'からだ', 'のりもの', 'いろ', 'くらし', 'かず']
@@ -211,6 +284,26 @@ const phrases = [
     ['Blue', 'あお', '🔵'],
     ['Two', 'に', '2️⃣'],
     ['Three', 'さん', '3️⃣'],
+    ['Orange', 'オレンジ', '🟠'],
+    ['Black', 'くろ', '⚫'],
+    ['White', 'しろ', '⚪'],
+    ['Six', 'ろく', '6️⃣'],
+    ['Seven', 'なな', '7️⃣'],
+    ['Eight', 'はち', '8️⃣'],
+    ['Nine', 'きゅう', '9️⃣'],
+    ['Ten', 'じゅう', '🔟'],
+    ['Rabbit', 'うさぎ', '🐰'],
+    ['Lion', 'ライオン', '🦁'],
+    ['Penguin', 'ペンギン', '🐧'],
+    ['Apple', 'りんご', '🍎'],
+    ['Banana', 'バナナ', '🍌'],
+    ['Pizza', 'ピザ', '🍕'],
+    ['Car', 'くるま', '🚗'],
+    ['Airplane', 'ひこうき', '✈️'],
+    ['Star', 'ほし', '⭐'],
+    ['I am sad.', 'かなしい', '😢'],
+    ['Happy birthday!', 'おたんじょうび おめでとう', '🎂'],
+    ['I am sorry.', 'ごめんなさい', '🙇'],
   ],
   [
     ['I play soccer.', 'サッカーをする', '⚽'],
@@ -233,6 +326,28 @@ const phrases = [
     ['It is sunny.', 'はれだよ', '☀️'],
     ['It is raining.', 'あめだよ', '🌧️'],
     ['I am at home.', 'いえにいる', '🏠'],
+    ['I eat bread.', 'パンをたべる', '🍞'],
+    ['I drink juice.', 'ジュースをのむ', '🧃'],
+    ['I play the piano.', 'ピアノをひく', '🎹'],
+    ['I play tennis.', 'テニスをする', '🎾'],
+    ['I play basketball.', 'バスケットボールをする', '🏀'],
+    ['I see a whale.', 'くじらがみえる', '🐳'],
+    ['I see the moon.', 'つきがみえる', '🌙'],
+    ['I like strawberries.', 'いちごがすき', '🍓'],
+    ['I like ice cream.', 'アイスクリームがすき', '🍨'],
+    ['I have an umbrella.', 'かさをもっている', '☂️'],
+    ['I have a balloon.', 'ふうせんをもっている', '🎈'],
+    ['I wear glasses.', 'めがねをかける', '👓'],
+    ['I take a bath.', 'おふろにはいる', '🛀'],
+    ['I brush my teeth.', 'はをみがく', '🪥'],
+    ['I take the bus.', 'バスにのる', '🚌'],
+    ['I am sleepy.', 'ねむいよ', '🥱'],
+    ['I want a cookie.', 'クッキーがほしい', '🍪'],
+    ['I swim in the sea.', 'うみでおよぐ', '🏊'],
+    ['I write a letter.', 'てがみをかく', '✉️'],
+    ['I sing a song.', 'うたをうたう', '🎤'],
+    ['I fly a kite.', 'たこをあげる', '🪁'],
+    ['I wash my hands.', 'てをあらう', '🧼'],
   ],
   [
     ['What do bees make?', 'はちがつくるものは？', 'Honey.'],
@@ -247,6 +362,27 @@ const phrases = [
     ['What color is the sky on a clear day?', 'はれたそらのいろは？', 'Blue.'],
     ['What is your name?', 'なまえは？', "I'm Yuki."],
     ['How are you?', 'げんき？', "I'm fine."],
+    ['What animal says woof?', 'ワンワンとなくのは？', 'A dog.'],
+    ['What animal has a long trunk?', 'はながながいどうぶつは？', 'An elephant.'],
+    ['What animal has a long neck?', 'くびがながいどうぶつは？', 'A giraffe.'],
+    ['What is four plus four?', '４たす４は？', 'Eight.'],
+    ['What is ten minus one?', '１０ひく１は？', 'Nine.'],
+    ['What color is a strawberry?', 'いちごのいろは？', 'Red.'],
+    ['What color is grass?', 'くさのいろは？', 'Green.'],
+    ['What day comes before Sunday?', 'にちようびのまえは？', 'Saturday.'],
+    ['What month comes after January?', '１がつのつぎは？', 'February.'],
+    ['Which season is the coldest?', 'いちばんさむいきせつは？', 'Winter.'],
+    ['What do you use when it rains?', 'あめのときにつかうものは？', 'An umbrella.'],
+    ['What do you use to cut paper?', 'かみをきるどうぐは？', 'Scissors.'],
+    ['What drink comes from cows?', 'うしからとれるのみものは？', 'Milk.'],
+    ['Where do fish live?', 'さかながすんでいるのは？', 'In the water.'],
+    ['What do you use to see?', 'なにでみるの？', 'My eyes.'],
+    ['What do you wear on your feet?', 'あしにはくものは？', 'Shoes.'],
+    ['What shines in the sky at night?', 'よるのそらでひかるのは？', 'The moon.'],
+    ['How many legs does a spider have?', 'くものあしはなんぼん？', 'Eight legs.'],
+    ['Do you like cats?', 'ねこはすき？', 'Yes, I do.'],
+    ['What do you say before you sleep?', 'ねるまえのあいさつは？', 'Good night.'],
+    ['Who works at a hospital?', 'びょういんではたらくのは？', 'A doctor.'],
   ],
 ]
 
@@ -294,19 +430,52 @@ const flags = rows(`
 ボリビア Bolivia 南アメリカ スクレ hd52b1e.f9e300.007934
 マリ Mali アフリカ バマコ v14b53a.fcd116.ce1126
 ギニア Guinea アフリカ コナクリ vce1126.fcd116.009460
+オーストラリア Australia オセアニア キャンベラ au
+ニュージーランド New_Zealand オセアニア ウェリントン nz
+スペイン Spain ヨーロッパ マドリード haa151b.f1bf00.f1bf00.aa151b
+ギリシャ Greece ヨーロッパ アテネ gr
+チェコ Czechia ヨーロッパ プラハ cz
+トルコ Turkey アジア アンカラ tr
+フィリピン Philippines アジア マニラ ph
+マレーシア Malaysia アジア クアラルンプール my
+シンガポール Singapore アジア シンガポール sg
+パキスタン Pakistan アジア イスラマバード pk
+ラオス Laos アジア ビエンチャン la
+パラオ Palau オセアニア マルキョク pw
+トンガ Tonga オセアニア ヌクアロファ to
+ペルー Peru 南アメリカ リマ vd91023.ffffff.d91023
+コロンビア Colombia 南アメリカ ボゴタ hfcd116.fcd116.003893.ce1126
+キューバ Cuba 北アメリカ ハバナ cu
+ジャマイカ Jamaica 北アメリカ キングストン jm
+パナマ Panama 北アメリカ パナマシティ pa
+コスタリカ Costa_Rica 北アメリカ サンホセ h002b7f.ffffff.ce1126.ce1126.ffffff.002b7f
+みなみアフリカ South_Africa アフリカ プレトリア za
+ガーナ Ghana アフリカ アクラ gh
+カメルーン Cameroon アフリカ ヤウンデ cm
+セネガル Senegal アフリカ ダカール sn
+モロッコ Morocco アフリカ ラバト ma
+ソマリア Somalia アフリカ モガディシュ so
+モーリシャス Mauritius アフリカ ポートルイス hea2839.1a206d.ffd500.00a551
 `).map(([ja, en, region, city, code]) => ({ ja, en: en.replace('_', ' '), region, city, code }))
 function flag({ code }) {
-  const W = code === 'ch' ? 100 : code === 'uk' ? 200 : code === 'us' ? 190 : 150
+  const W =
+    code === 'ch'
+      ? 100
+      : ['uk', 'au', 'nz', 'ph', 'my', 'to', 'cu', 'jm'].includes(code)
+        ? 200
+        : code === 'us'
+          ? 190
+          : 150
   const rect = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`
   const bg = (c) => rect(0, 0, W, 100, c)
-  const five = (x, y, r, c, a = 0) =>
+  const five = (x, y, r, c, a = 0, points = 5, inner = 0.382) =>
     group(
       x,
       y,
       path(
-        draw(10, (i) => {
-          let t = (i * Math.PI) / 5,
-            l = i % 2 ? r * 0.382 : r
+        draw(points * 2, (i) => {
+          let t = (i * Math.PI) / points,
+            l = i % 2 ? r * inner : r
           return (i ? 'L' : 'M') + Math.sin(t) * l + ' ' + -Math.cos(t) * l
         }) + 'Z',
         c,
@@ -325,6 +494,20 @@ function flag({ code }) {
     Y = '#ffde00',
     B = '#012169',
     K = '#000'
+  const union = () =>
+    rect(0, 0, 200, 100, B) +
+    path('M0 0H22.4L200 88.8V100H177.6L0 11.2ZM200 0H177.6L0 88.8V100H22.4L200 11.2Z', white) +
+    path(
+      'M0 0L100 50 85 50 0 7.5Z M200 100L100 50 115 50 200 92.5Z M200 0L100 50 100 42.5 185 0Z M0 100L100 50 100 57.5 15 100Z',
+      '#c8102e',
+    ) +
+    rect(83.33, 0, 33.34, 100, white) +
+    rect(0, 33.33, 200, 33.34, white) +
+    rect(90, 0, 20, 100, '#c8102e') +
+    rect(0, 40, 200, 20, '#c8102e')
+  const canton = () => group(0, 0, union(), 0.5)
+  const fork = 'M-15 -10L75 50H170M-15 110L75 50'
+  const triangle = (tip, c) => path('M0 0L' + tip + ' 50 0 100Z', c)
   let [a, b, c] = code
     .slice(1)
     .split('.')
@@ -369,15 +552,7 @@ function flag({ code }) {
         draw(9, (i) =>
           draw(6 - (i % 2), (j) => five(((1 + (i % 2) + 2 * j) * 76) / 12, ((i + 1) * 70) / 13, 3.08, white)),
         ),
-      uk: () =>
-        bg(B) +
-        path('M0 0L200 100M0 100L200 0', 'none', white, 20) +
-        path(
-          'M0 0L100 50 85 50 0 7.5Z M200 100L100 50 115 50 200 92.5Z M200 0L100 50 100 42.5 185 0Z M0 100L100 50 100 57.5 15 100Z',
-          '#c8102e',
-        ) +
-        cross(100, 33.33, white) +
-        cross(100, 20, '#c8102e'),
+      uk: union,
       kr: () =>
         bg(white) +
         group(
@@ -427,6 +602,111 @@ function flag({ code }) {
         draw(32, (i) => group(75, 50, path('M0 0V13', 'none', '#d69922', 1), 1, i * 11.25)) +
         oval(75, 50, 7, '#f6b40e'),
       cl: () => bands([white, '#d52b1e']) + rect(0, 0, 50, 50, '#0039a6') + five(25, 25, 15, white),
+      au: () =>
+        bg(B) +
+        canton() +
+        five(50, 75, 15, white, 0, 7, 0.444) +
+        [
+          [150, 83.3],
+          [125, 43.8],
+          [150, 16.7],
+          [172.2, 37.1],
+        ]
+          .map(([x, y]) => five(x, y, 7.1, white, 0, 7, 0.444))
+          .join('') +
+        five(160, 54.2, 4.2, white),
+      nz: () =>
+        bg(B) +
+        canton() +
+        [
+          [150, 20, 7],
+          [128, 43, 8],
+          [170, 38, 7],
+          [150, 80, 9],
+        ]
+          .map(([x, y, r]) => five(x, y, r, white) + five(x, y, r * 0.68, '#c8102e'))
+          .join(''),
+      gr: () =>
+        bands(seq(9, (i) => (i % 2 ? white : '#0d5eaf'))) +
+        rect(0, 0, 55.6, 55.6, '#0d5eaf') +
+        rect(22.2, 0, 11.1, 55.6, white) +
+        rect(0, 22.2, 55.6, 11.1, white),
+      cz: () => bands([white, '#d7141a']) + triangle(75, '#11457e'),
+      tr: () =>
+        bg('#e30a17') +
+        oval(53.1, 50, 25, white) +
+        oval(59.4, 50, 20, '#e30a17') +
+        five(85.4, 50, 12.5, white, -90),
+      ph: () =>
+        bands(['#0038a8', '#ce1126']) +
+        triangle(86.6, white) +
+        draw(8, (i) => group(29, 50, path('M-2.4 0L-1.4 -18H1.4L2.4 0Z', '#fcd116'), 1, i * 45)) +
+        oval(29, 50, 9, '#fcd116') +
+        five(8, 14, 5, '#fcd116', 30) +
+        five(8, 86, 5, '#fcd116', 30) +
+        five(74, 50, 5, '#fcd116', 90),
+      my: () =>
+        bands(seq(14, (i) => (i % 2 ? white : '#cc0001'))) +
+        rect(0, 0, 100, 57.2, '#010066') +
+        oval(38, 28.6, 20, '#ffcc00') +
+        oval(44, 28.6, 17.6, '#010066') +
+        five(62, 28.6, 17, '#ffcc00', 0, 14, 0.55),
+      sg: () =>
+        bands(['#ee2536', white]) +
+        oval(29, 25, 18, white) +
+        oval(37, 25, 18, '#ee2536') +
+        draw(5, (i) => {
+          let t = (i * Math.PI * 2) / 5
+          return five(45 + 10 * Math.sin(t), 25 - 10 * Math.cos(t), 4.2, white)
+        }),
+      pk: () =>
+        bg('#01411c') +
+        rect(0, 0, 37.5, 100, white) +
+        oval(93.8, 50, 30, white) +
+        oval(101, 43, 27.5, '#01411c') +
+        five(108, 36, 10, white, 48),
+      la: () => bands(['#ce1126', '#002868', '#002868', '#ce1126']) + oval(75, 50, 20, white),
+      pw: () => bg('#4aadd6') + oval(65.6, 50, 30, '#ffde00'),
+      to: () =>
+        bg('#c10000') +
+        rect(0, 0, 83.3, 50, white) +
+        rect(36, 8, 11, 34, '#c10000') +
+        rect(24.5, 19.5, 34, 11, '#c10000'),
+      cu: () =>
+        bands(['#002a8f', white, '#002a8f', white, '#002a8f']) +
+        triangle(86.6, '#cb1515') +
+        five(29, 50, 16, white),
+      jm: () =>
+        bg('#009b3a') +
+        path('M0 0L100 50 0 100ZM200 0L100 50 200 100Z', K) +
+        path('M0 0L200 100M0 100L200 0', 'none', '#fed100', 17),
+      pa: () =>
+        bg(white) +
+        rect(75, 0, 75, 50, '#da121a') +
+        rect(0, 50, 75, 50, '#072357') +
+        five(37.5, 25, 13, '#072357') +
+        five(112.5, 75, 13, '#da121a'),
+      za: () =>
+        bands(['#e03c31', '#001489']) +
+        path(fork, 'none', white, 33.3) +
+        triangle(75, '#ffb81c') +
+        path('M0 20L45 50 0 80Z', K) +
+        path(fork, 'none', '#007749', 20),
+      gh: () => bands(['#ce1126', '#fcd116', '#006b3f']) + five(75, 50, 16.7, K),
+      cm: () => bands(['#007a5e', '#ce1126', '#fcd116'], true) + five(75, 50, 14, '#fcd116'),
+      sn: () => bands(['#00853f', '#fdef42', '#e31b23'], true) + five(75, 50, 16, '#00853f'),
+      ma: () =>
+        bg('#c1272d') +
+        path(
+          draw(5, (i) => {
+            let t = (i * Math.PI * 4) / 5
+            return (i ? 'L' : 'M') + (75 + 22 * Math.sin(t)) + ' ' + (52 - 22 * Math.cos(t))
+          }) + 'Z',
+          'none',
+          '#006233',
+          4,
+        ),
+      so: () => bg('#4189dd') + five(75, 52, 27, white),
     }[code]()
   return '<span class="flag">' + svg(body, W, 100) + '</span>'
 }

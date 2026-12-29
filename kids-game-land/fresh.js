@@ -6,7 +6,7 @@ const freshGames = [
     'merge',
     '🍉',
     'フルーツがったい',
-    'おなじ くだものを くっつけよう！',
+    'おなじ えを くっつけよう！',
     'ゆびを うごかして はなすと おちるよ',
     1,
     mergeGame,
@@ -109,8 +109,22 @@ const fruits = [
   ['🍈', 22, '#dcf5bb'],
   ['🍉', 25.5, '#c4efc0'],
 ]
+// Other sets keep the sizes and the tints, so every jar plays the same.
+const jars = [
+  fruits,
+  ...[
+    ['🐤', '🐭', '🐹', '🐰', '🐱', '🐶', '🐼', '🐻', '🦁'],
+    ['🍬', '🍪', '🧁', '🍮', '🍩', '🍨', '🍰', '🥞', '🎂'],
+    ['⭐', '🌙', '☄️', '👽', '🛸', '🚀', '🌏', '🪐', '🌞'],
+    ['🐚', '🦐', '🐠', '🦀', '🐡', '🐢', '🐙', '🐬', '🐳'],
+    ['🏓', '🎾', '⚾', '🎱', '🥎', '🏐', '🎳', '⚽', '🏀'],
+    // The remaining themes that have no jar of their own yet.
+    ...themes.filter((_, i) => ![0, 1, 3, 4, 6, 12].includes(i)).map((set) => set.slice(0, 9)),
+  ].map((set) => set.map((pic, k) => [pic, fruits[k][1], fruits[k][2]])),
+]
 function mergeGame(el, c) {
-  const area = field(el, 'jar'),
+  const fruits = varied('jar', jars),
+    area = field(el, 'jar'),
     goal = [4, 5, 6][c.d],
     line = 24
   area.insertAdjacentHTML('beforeend', '<div class="limit"></div><div class="drop"></div>')
@@ -672,7 +686,39 @@ function gateChoice(d, n) {
 function gateGame(el, c) {
   const area = field(el, 'road2'),
     total = [6, 8, 10][c.d],
-    hero = sprite(area, '', 30)
+    hero = sprite(area, '', 30),
+    mate = varied('mate', [
+      '🐇',
+      '🐥',
+      '🐶',
+      '🐱',
+      '🐧',
+      '🐸',
+      '🐼',
+      '🐝',
+      '🐭',
+      '🤖',
+      '🐹',
+      '🐷',
+      '🐮',
+      '🐯',
+      '🦁',
+      '🐨',
+      '🐻',
+      '🐵',
+      '🐔',
+      '🐣',
+      '🦆',
+      '🦉',
+      '🐢',
+      '🐙',
+      '🐠',
+      '🦄',
+      '🐿️',
+      '🦖',
+      '👻',
+      '🦊',
+    ])
   hero.classList.add('crowd')
   touchZone(area)
   let n = 2 + rand(3),
@@ -683,7 +729,7 @@ function gateGame(el, c) {
   c.tries = total
   c.goal = total * 10
   function crowd() {
-    hero.innerHTML = illustrate('<b>' + n + '</b><span>' + '🐇'.repeat(Math.min(n, 9)) + '</span>')
+    hero.innerHTML = illustrate('<b>' + n + '</b><span>' + mate.repeat(Math.min(n, 9)) + '</span>')
   }
   function spawn() {
     const options = gateChoice(c.d, n)
@@ -729,7 +775,40 @@ function gateGame(el, c) {
 }
 
 // Number tower: beating a smaller number adds it to yours.
-const monsters = ['👻', '👾', '🐲', '👹', '🤖', '🦖', '🦂', '🕷️']
+const monsters = [
+  '👻',
+  '👾',
+  '🐲',
+  '👹',
+  '🤖',
+  '🦖',
+  '🦂',
+  '🕷️',
+  '👺',
+  '🎃',
+  '🦇',
+  '🐍',
+  '🐺',
+  '🐊',
+  '🦈',
+  '🐙',
+  '👽',
+  '🦍',
+  '🧟',
+  '🐗',
+  '⛄',
+  '🗿',
+  '🦑',
+  '🦅',
+  '🐅',
+  '🦏',
+  '🐡',
+  '🪲',
+  '🦎',
+  '🐆',
+  '🐀',
+  '🦞',
+]
 function heroGame(el, c) {
   const floors = 3 + c.d,
     towers = 3 + c.d
@@ -800,12 +879,22 @@ function orderGame(el, c) {
       hira2: Array.from(kanaRow).slice(-count),
       kata2: Array.from(toKatakana(kanaRow)).slice(-count),
       abc: alphabet.slice(0, count),
+      // Counting down, by twos and by tens.
+      down: seq(count, (i) => String(count - i)),
+      even: seq(count, (i) => String(2 * i + 2)),
+      tens: seq(count, (i) => String(10 * i + 10)),
+      small: alphabet.slice(-count).map((x) => x.toLowerCase()),
+      mid: Array.from(kanaRow).slice(10, 10 + count),
     }
   const list =
       lists[
         varied(
           'order' + c.d,
-          [['number', 'hira'], ['number', 'hira', 'kata', 'hira2'], Object.keys(lists)][c.d],
+          [
+            ['number', 'hira', 'abc', 'down', 'mid', 'kata'],
+            ['number', 'hira', 'kata', 'hira2', 'abc', 'down', 'even', 'tens', 'small', 'mid'],
+            Object.keys(lists),
+          ][c.d],
         )
       ],
     shown = mix(list)
@@ -833,7 +922,20 @@ function orderGame(el, c) {
 }
 
 // Match hiragana with katakana.
-const lookalikes = ['しつそんの', 'くけたわう', 'ぬすまあめ', 'ちてよもき', 'るれらこゆ', 'ほねおはへ']
+const lookalikes = [
+  'しつそんの',
+  'くけたわう',
+  'ぬすまあめ',
+  'ちてよもき',
+  'るれらこゆ',
+  'ほねおはへ',
+  'わねれめぬ',
+  'はほまもよ',
+  'さきちらろ',
+  'いこにたな',
+  'うわふらを',
+  'こゆよえに',
+]
 function kataGame(el, c) {
   const size = 3 + c.d,
     total = 3
@@ -950,9 +1052,11 @@ function wordGame(el, c) {
 
 // Trace a letter. Points sampled from the drawn glyph tell how much is covered.
 const traceSets = [
-  Array.from('くしつへのいこりてうそとけ'),
-  Array.from('あおかきさすたちなにはひふまみめもやゆよらるれわん'),
-  Array.from('アイウエオカキクケコサシスセソタチツテトナヌネノヒホマミムメモヤユヨラリルレロワンをむぬねほ'),
+  Array.from('くしつへのいこりてうそとけにたろちもらよるす1234567890'),
+  Array.from('あおかきさすたちなにはひふまみめもやゆよらるれわんえせぬねほむろをABCDEFGHJKLMNOPQRSTUVWXYZ'),
+  Array.from(
+    'アイウエオカキクケコサシスセソタチツテトナヌネノヒホマミムメモヤユヨラリルレロワンをむぬねほ一二三四五六七八九十山川口日月木田人大小中上下土石目手足耳犬虫花車',
+  ),
 ]
 function writeGame(el, c) {
   const size = 300,

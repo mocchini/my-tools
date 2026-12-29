@@ -29,7 +29,7 @@ const { chromium } = require('playwright-core')
       for (let d = 0; d < 3; d++) {
         state.level = levels[d]
         const names = new Set()
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 30; i++) {
           play('paint')
           const name = $('#progress').textContent
           names.add(name)
@@ -49,9 +49,9 @@ const { chromium } = require('playwright-core')
           }
           if ($('#board .primary').disabled) throw Error(name)
         }
-        if (names.size !== 8) throw Error('paint repeats')
+        if (names.size !== 30) throw Error('paint repeats')
         const shapes = new Set()
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 30; i++) {
           play('trace')
           const buttons = [...document.querySelectorAll('.sky button')]
           shapes.add(
@@ -69,8 +69,8 @@ const { chromium } = require('playwright-core')
           }
           if (run.hits !== buttons.length) throw Error('trace')
         }
-        if (shapes.size !== 6) throw Error('star repeats')
-        for (let i = 0; i < 9; i++) {
+        if (shapes.size !== 30) throw Error('star repeats')
+        for (let i = 0; i < 31; i++) {
           play('pixel')
           const cells = [...document.querySelectorAll('.pixels button')]
           document.querySelectorAll('.pixelSample i').forEach((b, j) => {
@@ -81,13 +81,13 @@ const { chromium } = require('playwright-core')
         }
       }
       const scenes = new Set()
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 30; i++) {
         play('swap')
         const art = $('.sample svg')
         art.firstElementChild.remove()
         scenes.add(art.innerHTML)
       }
-      if (scenes.size !== 16) throw Error('swap repeats')
+      if (scenes.size !== 30) throw Error('swap repeats')
       return { parts, stars, scenes: scenes.size, offline: Object.keys(pictures).length }
     }),
   )

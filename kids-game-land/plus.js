@@ -5,7 +5,7 @@ const additions = [
   ['pong', '🏓', 'ピンポンラリー', 'ボールを うちかえそう！', 'ゆびで ラケットを うごかすよ', pong],
   ['bowl', '🎳', 'ころころボウリング', 'ぜんぶ たおせるかな？', 'ねらう ところを タッチ！', bowl],
   ['swim', '🐬', 'イルカレース', 'ライバルより はやく およごう！', 'ひだりと みぎを こうごに タッチ', swim],
-  ['ski', '🎿', 'ゆきやまスキー', 'き を よけて はたを とろう！', 'きりかえたい レーンを タッチ', ski],
+  ['ski', '🎿', 'ゆきやまスキー', 'じゃまものを よけて はたを とろう！', 'きりかえたい レーンを タッチ', ski],
   ['paint', '🎨', 'にじいろぬりえ', 'すきな いろに ぬろう！', 'いろを えらんで えを タッチ', paintGame],
   [
     'pixel',
@@ -59,7 +59,7 @@ const additions = [
     'garden',
     '🌻',
     'おはなばたけ',
-    'たねから はなを さかせよう！',
+    'たねから はなや みを そだてよう！',
     'ほしがる ものを えらんで はちを タッチ',
     garden,
   ],
@@ -347,7 +347,38 @@ function bowl(el, c) {
   }
 }
 function swim(el, c) {
-  let rival = varied('swim', ['🐳', '🦈', '🐢', '🐟', '🐋', '🦭'])
+  let rival = varied('swim', [
+    '🐳',
+    '🦈',
+    '🐢',
+    '🐟',
+    '🐋',
+    '🦭',
+    '🐙',
+    '🦑',
+    '🐡',
+    '🐠',
+    '🐧',
+    '🦆',
+    '🏊',
+    '🚤',
+    '🦞',
+    '🦀',
+    '🐸',
+    '🐊',
+    '🦐',
+    '⛵',
+    '🛶',
+    '🐕',
+    '🐘',
+    '🦖',
+    '🤖',
+    '🚢',
+    '🧜',
+    '🦫',
+    '🦦',
+    '🦢',
+  ])
   let n = 16 + c.d * 8,
     pos = 0,
     next = 0
@@ -388,7 +419,23 @@ function ski(el, c) {
   let d = c.d,
     n = d + 3,
     area = field(el, 'snow'),
-    hero = sprite(area, '⛷️', 40),
+    hero = sprite(area, varied('skier', ['⛷️', '🏂', '🐧']), 40),
+    block = varied('slope', [
+      '🌲',
+      '⛄',
+      '🪨',
+      '🎄',
+      '🏠',
+      '🧊',
+      '🌳',
+      '🐻',
+      '🎁',
+      '🪵',
+      '🌵',
+      '🗿',
+      '🐺',
+      '🦌',
+    ]),
     lane = 1,
     rows = [],
     next = 0
@@ -405,7 +452,7 @@ function ski(el, c) {
   c.update = (dt) => {
     if (c.elapsed >= next) {
       let pass = rand(n)
-      rows.push({ pass, y: -5, items: seq(n, (i) => sprite(area, i === pass ? '🚩' : '🌲', 34)) })
+      rows.push({ pass, y: -5, items: seq(n, (i) => sprite(area, i === pass ? '🚩' : block, 34)) })
       next = c.elapsed + [2050, 1500, 1100][d]
     }
     for (let r of rows) {
@@ -425,7 +472,7 @@ function ski(el, c) {
 // Studio games
 const palette = ['#ff6682', '#ffa63d', '#ffdd42', '#61cd82', '#3bb1ec', '#9373e4', '#eb85eb', '#fff']
 function paintGame(el, c) {
-  let page = coloringPage(varied('paint', seq(8)), c.d)
+  let page = coloringPage(varied('paint', seq(pageNames.length)), c.d)
   let color = 0,
     filled = new Set()
   el.innerHTML = illustrate(
@@ -604,10 +651,10 @@ function compose(el, c) {
 }
 function dress(el, c) {
   let groups = [
-    ['🎩', '👒', '🧢', '👑', '🎓', '⛑️', '🪖', '🎀'],
-    ['👕', '👗', '🥋', '🧥', '👚', '👔', '🥼', '👘'],
-    ['👟', '👠', '🥾', '🩴', '👢', '👡', '🥿', '🩰'],
-    ['👜', '🎒', '💼', '👛', '🧳', '👝', '🛍️', '🎁'],
+    ['🎩', '👒', '🧢', '👑', '🎓', '⛑️', '🪖', '🎀', '🎧', '👓', '🕶️', '🌺'],
+    ['👕', '👗', '🥋', '🧥', '👚', '👔', '🥼', '👘', '🦺', '🎽', '🥻', '🩱'],
+    ['👟', '👠', '🥾', '🩴', '👢', '👡', '🥿', '🩰', '🧦', '⛸️', '🛼', '🎿'],
+    ['👜', '🎒', '💼', '👛', '🧳', '👝', '🛍️', '🎁', '🧺', '☂️', '🧸', '💐'],
   ]
     .slice(0, c.d + 2)
     .map((a) => mix(a).slice(0, 4))
@@ -677,10 +724,27 @@ function cake(el, c) {
       '🍎',
       '🥭',
       '🍐',
+      '🍭',
+      '🍩',
+      '🍈',
+      '🍉',
+      '🌰',
+      '🍡',
+      '🎀',
+      '⭐',
+      '🧁',
+      '🍮',
+      '🥕',
+      '🌸',
+      '❤️',
+      '🐻',
     ]).slice(0, 4 + c.d)
     recipe = seq(3 + c.d * 2, () => pick(toppings))
     added = []
-    el.style.setProperty('--icing', pick(['#ff8eaa', '#99614a', '#98c577', '#aa86e6', '#f7bc41']))
+    el.style.setProperty(
+      '--icing',
+      pick(['#ff8eaa', '#99614a', '#98c577', '#aa86e6', '#f7bc41', '#7cc4ee', '#fff3dc', '#ff7d5c']),
+    )
     el.innerHTML = illustrate(
       '<div class="wish">' +
         recipe.join(' ') +
@@ -709,7 +773,9 @@ function cake(el, c) {
 function space(el, c) {
   let d = c.d,
     area = field(el, 'cosmos'),
-    hero = sprite(area, '🚀', 42),
+    hero = sprite(area, varied('craft', ['🚀', '🛸', '🛰️', '🤖', '👽']), 42),
+    prize = varied('prize', ['⭐', '💎', '🪐', '🌟', '🍭', '🌙']),
+    rock = varied('rock', ['🪨', '☄️', '🧊', '👾']),
     up = false,
     y = 50,
     v = 0,
@@ -717,7 +783,7 @@ function space(el, c) {
     objects = []
   c.limit = 35
   c.goal = [80, 140, 200][d]
-  c.progress('⭐ を とろう')
+  c.progress(prize + ' を とろう')
   c.on(area, 'pointerdown', (e) => {
     if (e.isTrusted) area.setPointerCapture(e.pointerId)
     up = true
@@ -733,8 +799,8 @@ function space(el, c) {
       objects.push({
         x: 110,
         center,
-        star: sprite(area, '⭐', 30),
-        rocks: seq(2, () => sprite(area, '🪨', 44)),
+        star: sprite(area, prize, 30),
+        rocks: seq(2, () => sprite(area, rock, 44)),
       })
       next = c.elapsed + [2300, 1700, 1220][d]
     }
@@ -756,13 +822,47 @@ function space(el, c) {
     objects = objects.filter((o) => o.x >= -10)
   }
 }
+const treasures = [
+  '💎',
+  '👑',
+  '🪙',
+  '🏺',
+  '🦴',
+  '🗝️',
+  '🧭',
+  '💍',
+  '🎁',
+  '🔮',
+  '🏆',
+  '🐚',
+  '🧸',
+  '🥇',
+  '🪬',
+  '⚓',
+  '💰',
+  '📿',
+  '🪆',
+  '🎖️',
+  '🔔',
+  '🪞',
+  '📜',
+  '⏳',
+  '🧲',
+  '🎻',
+  '🍀',
+  '🔦',
+  '🦕',
+  '🥈',
+]
 function dig(el, c) {
   let n = 4 + c.d,
     target,
+    prize,
     lock
   let done = rounds(c, 3 + c.d, () => {
     lock = false
     target = rand(n * n)
+    prize = varied('treasure', treasures)
     grid(
       el,
       n,
@@ -775,7 +875,7 @@ function dig(el, c) {
     c.moves++
     b.disabled = true
     let dist = Math.abs((i % n) - (target % n)) + Math.abs(Math.floor(i / n) - Math.floor(target / n))
-    showPicture(b, dist || '💎')
+    showPicture(b, dist || prize)
     b.style.background = dist > 3 ? '#cae4ff' : dist > 1 ? '#ffdf8a' : '#ff9e8c'
     tone(660 - dist * 40)
     if (!dist) {
@@ -833,6 +933,39 @@ function tower(el, c) {
   })
 }
 function pond(el, c) {
+  const shore = varied('shore', [
+    '🌷',
+    '🌻',
+    '🍄',
+    '🏠',
+    '🍓',
+    '🎁',
+    '🐌',
+    '🦋',
+    '👑',
+    '⛺',
+    '🍎',
+    '🍰',
+    '🏰',
+    '🌈',
+    '⭐',
+    '🐞',
+    '🐝',
+    '🌼',
+    '🌹',
+    '🍒',
+    '🧁',
+    '💎',
+    '🎈',
+    '🚩',
+    '🐤',
+    '🐿️',
+    '🐇',
+    '🍀',
+    '🦆',
+    '🍉',
+    '🌸',
+  ])
   let n = 4 + c.d,
     at = n * n - 1,
     path = new Set([at]),
@@ -850,9 +983,9 @@ function pond(el, c) {
     seq(n * n, (i) => (path.has(i) || rand(4) === 0 ? '🍃' : '💧')),
     'pondGrid',
   )
-  showPicture(cells[0], '🌷')
+  showPicture(cells[0], shore)
   showPicture(cells[at], '🐸')
-  c.progress('🌷 まで いこう')
+  c.progress(shore + ' まで いこう')
   taps(el, c, (i, b) => {
     if (!at || Math.abs((i % n) - (at % n)) + Math.abs(Math.floor(i / n) - Math.floor(at / n)) !== 1) return
     if (b.querySelector('img')?.alt === '💧') {
@@ -1039,6 +1172,38 @@ function shop(el, c) {
     }
   })
 }
+const goods = [
+  '🍞',
+  '🎁',
+  '🍪',
+  '🧁',
+  '🍎',
+  '🧃',
+  '🍫',
+  '🍙',
+  '🥕',
+  '🍩',
+  '🧸',
+  '✏️',
+  '📕',
+  '🎈',
+  '⚽',
+  '🌷',
+  '🍓',
+  '🍭',
+  '🧦',
+  '🍕',
+  '🥚',
+  '🧀',
+  '🔔',
+  '☂️',
+  '🥛',
+  '🍌',
+  '📏',
+  '🪁',
+  '🍰',
+  '🥨',
+]
 function cash(el, c) {
   let coins = [
       [1, 5, 10],
@@ -1058,7 +1223,7 @@ function cash(el, c) {
     price = 1 + rand([15, 150, 890][c.d])
     el.innerHTML = illustrate(
       '<div class="big">' +
-        pick(['🍞', '🎁', '🍪', '🧁']) +
+        varied('goods', goods) +
         '</div><h2>' +
         price +
         ' えん</h2><div class="amount"></div><div class="row coins">' +
@@ -1093,7 +1258,39 @@ function garden(el, c) {
     stage = seq(n, () => 0),
     needs = seq(n, () => 0),
     selected = 0,
-    goal = 3 + c.d
+    goal = 3 + c.d,
+    crops = mix([
+      '🌻',
+      '🌷',
+      '🌹',
+      '🌼',
+      '🌺',
+      '🌸',
+      '🍓',
+      '🍅',
+      '🥕',
+      '🌽',
+      '🍆',
+      '🍉',
+      '🎃',
+      '🍇',
+      '🥒',
+      '🍍',
+      '🥔',
+      '🍠',
+      '🧅',
+      '🥦',
+      '🥬',
+      '🫑',
+      '🍈',
+      '🫘',
+      '🌾',
+      '🪻',
+      '🍋',
+      '🍑',
+      '🍎',
+      '🥝',
+    ]).slice(0, n)
   c.goal = n * goal * 10
   el.innerHTML = illustrate(
     '<div class="row plants">' +
@@ -1110,7 +1307,7 @@ function garden(el, c) {
         '<small>' +
           (b.disabled ? '✨' : tools[needs[i]]) +
           '</small><br>' +
-          (b.disabled ? ['🌻', '🌷', '🌹', '🌼'][i] : stage[i] === 0 ? '🪴' : stage[i] === 1 ? '🌱' : '🌿') +
+          (b.disabled ? crops[i] : stage[i] === 0 ? '🪴' : stage[i] === 1 ? '🌱' : '🌿') +
           '<br><small>' +
           stage[i] +
           '/' +
@@ -1143,6 +1340,38 @@ function garden(el, c) {
     }
   })
 }
+const litter = [
+  '🥫',
+  '🛍️',
+  '🧴',
+  '🥤',
+  '🧦',
+  '🩴',
+  '📦',
+  '🍾',
+  '🧃',
+  '🥢',
+  '🪥',
+  '🔋',
+  '📰',
+  '🥡',
+  '👟',
+  '🧻',
+  '🪣',
+  '📎',
+  '👓',
+  '🧤',
+  '🪑',
+  '🥄',
+  '🍴',
+  '🕯️',
+  '💡',
+  '🖍️',
+  '🧢',
+  '🎈',
+  '⚽',
+  '👕',
+]
 function cleanSea(el, c) {
   let d = c.d,
     area = field(el, 'ocean'),
@@ -1151,7 +1380,11 @@ function cleanSea(el, c) {
   c.goal = n * 10
   c.progress('あと ' + n + 'こ')
   function spawn(trash) {
-    let b = sprite(area, pick(trash ? ['🥫', '🛍️', '🧴', '🥤'] : ['🐠', '🐙', '🐢', '🐡']), d === 2 ? 34 : 43)
+    let b = sprite(
+      area,
+      pick(trash ? litter : ['🐠', '🐙', '🐢', '🐡', '🦀', '🐬', '🦑', '🐳', '🦞', '🦭', '🐟', '🦈']),
+      d === 2 ? 34 : 43,
+    )
     let i = items.length
     items.push({
       b,
@@ -1182,9 +1415,9 @@ function cleanSea(el, c) {
   })
 }
 function cook(el, c) {
-  let side, t, lock, quality, heat
+  let side, t, lock, quality, heat, topping
   el.innerHTML = illustrate(
-    '<div class="pan"><div>🥞</div></div><div class="heat"><i></i></div>' +
+    '<div class="wish"></div><div class="pan"><div>🥞</div></div><div class="heat"><i></i></div>' +
       control('かえす', 'flip', 'primary'),
   )
   let done = rounds(c, 3 + c.d, () => {
@@ -1192,6 +1425,39 @@ function cook(el, c) {
     t = 0
     quality = 0
     heat = varied('heat', [0.82, 0.94, 1, 1.12, 1.2])
+    topping = varied('topping', [
+      '🍓',
+      '🍌',
+      '🫐',
+      '🍫',
+      '🍨',
+      '🍯',
+      '🍒',
+      '🥝',
+      '🍑',
+      '🧀',
+      '🥚',
+      '🍋',
+      '🍇',
+      '🍍',
+      '🍎',
+      '🍊',
+      '🍉',
+      '🥭',
+      '🍪',
+      '🍬',
+      '🍭',
+      '🧁',
+      '🍮',
+      '🌰',
+      '🥜',
+      '🫘',
+      '🌸',
+      '🧈',
+      '🥓',
+      '🍅',
+    ])
+    showPicture($('.wish'), varied('diner', themes[0]) + ' 「' + topping + ' のせてね」')
     lock = false
     el.querySelector('button').textContent = 'かえす'
   })
@@ -1213,7 +1479,7 @@ function cook(el, c) {
       tone(600)
     } else {
       lock = true
-      showPicture($('.pan div'), '🥞')
+      showPicture($('.pan div'), '🥞' + topping)
       done(quality > 0, ['つぎこそ！', 'いいね！', 'ふわふわ！'][quality], quality * 6)
     }
   })
@@ -1221,6 +1487,7 @@ function cook(el, c) {
 function train(el, c) {
   let n = 4 + c.d,
     stopCount = 3 + c.d * 2,
+    engine = varied('engine', ['🚂', '🚃', '🚄', '🚅', '🚇', '🚋', '🚝', '🚈', '🚞', '🚆', '🚊', '🚉']),
     at = 0,
     stops = mix(seq(n * n - 1, (i) => i + 1)).slice(0, stopCount),
     index = 0
@@ -1238,7 +1505,7 @@ function train(el, c) {
   function paint() {
     cells.forEach((b, i) => {
       let j = stops.indexOf(i)
-      showPicture(b, i === at ? '🚂' : j >= index ? j + 1 : '')
+      showPicture(b, i === at ? engine : j >= index ? j + 1 : '')
       b.className = j === index && index < stopCount ? 'station' : distance(i, at) === 1 ? 'near' : ''
     })
     c.progress(index === stopCount ? 'しゅうてん！' : 'つぎは ' + (index + 1) + ' ばんえき')

@@ -37,8 +37,8 @@ fs.mkdirSync(dest, { recursive: true })
     )
     for (let [a, n, keys] of [
       [prefs, 47, ['name', 'kana', 'city', 'id']],
-      [flags, 42, ['ja', 'en', 'city', 'code']],
-      [words, 120, ['en']],
+      [flags, 68, ['ja', 'en', 'city', 'code']],
+      [words, 193, ['en', 'pic']],
       [alphabet, 26, []],
     ]) {
       check(a.length === n, 'count ' + a.length)
@@ -405,8 +405,7 @@ fs.mkdirSync(dest, { recursive: true })
             }
           break
         case 'clean':
-          for (let b of [...document.querySelectorAll('.sprite')])
-            if (['🥫', '🛍️', '🧴', '🥤'].includes(pictureText(b))) hit(b)
+          for (let b of [...document.querySelectorAll('.sprite')]) if (litter.includes(pictureText(b))) hit(b)
           break
         case 'cook':
           multiple(3 + d, () => {
@@ -470,7 +469,7 @@ fs.mkdirSync(dest, { recursive: true })
           let cells = [...$('.maze').children],
             n = Math.sqrt(cells.length)
           for (let j = 0; j < 200; j++) {
-            let from = cells.findIndex((x) => pictureText(x) === '🐇'),
+            let from = cells.findIndex((x) => pictureText(x) === c.walker),
               to = cells.findIndex((x) => pictureText(x) === '🔸')
             if (from === cells.length - 1) break
             if (to < 0) to = cells.length - 1
@@ -496,7 +495,7 @@ fs.mkdirSync(dest, { recursive: true })
         }
         case 'sort':
           for (let j = 0; j < 4 * (d + 2); j++)
-            tap([0, 1, 4, 2].indexOf(words.find((w) => w.pic === pictureText($('#thing'))).type))
+            tap(run.groups.indexOf(words.find((w) => w.pic === pictureText($('#thing'))).type))
           break
         case 'pairs':
           for (let x of new Set(deck)) {
