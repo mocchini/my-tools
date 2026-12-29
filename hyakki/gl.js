@@ -116,7 +116,7 @@ void main(){vec2 p=clamp(v,box.xy+.5,box.zw-.5);float a=texture(atlas,p/as).a;o=
     // a0 xyz,rot | a1 uv rect or p0..p3 | a2 w,h,add,alpha | a3 rgb,mode
     P.fx = prog(INST + `uniform vec2 px;out vec2 v,q;out vec3 w;flat out vec4 box,c,pp;flat out float add,al;
 void main(){vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);q=k*2.-1.;float s=sin(a0.w),e=cos(a0.w);vec2 d=(k-.5)*a2.xy;d=vec2(d.x*e-d.y*s,d.x*s+d.y*e);
-  float m=a3.w;w=a0.xyz;if(m>1.5&&m<7.5)w+=vec3(d.x,0,-d.y);else if(m>7.5&&m<8.5)w=vec3(a0.x+d.x,(d.y+a2.y*.5)*${(1/CP).toFixed(4)},a0.z);else w+=vec3(d.x,d.y*${CP.toFixed(4)},-d.y*${SP.toFixed(4)});
+  float m=a3.w;w=a0.xyz;if(m>1.5&&m<7.5||m>.1&&m<.5)w+=vec3(d.x,0,-d.y);else if(m>7.5&&m<8.5)w=vec3(a0.x+d.x,(d.y+a2.y*.5)*${(1/CP).toFixed(4)},a0.z);else w+=vec3(d.x,d.y*${CP.toFixed(4)},-d.y*${SP.toFixed(4)});
   v=vec2(a1.x+k.x*a1.z,a1.y+(1.-k.y)*a1.w);box=vec4(a1.xy,a1.xy+a1.zw);pp=a1;c=a3;add=a2.z;al=a2.w;gl_Position=vp*vec4(w,1);}`, COMMON + CRISP + `
 in vec2 v,q;in vec3 w;flat in vec4 box,c,pp;flat in float add,al;out vec4 o;uniform sampler2D atlas,norm;uniform vec2 as;
 void main(){float m=c.w,r=length(q),k=1.;vec3 b=c.rgb;
@@ -127,6 +127,7 @@ void main(){float m=c.w,r=length(q),k=1.;vec3 b=c.rgb;
   else if(m<4.5)k=smoothstep(1.,pp.x,abs(q.y))*smoothstep(1.,.93,abs(q.x));           // bar
   else if(m<5.5){float a=atan(q.y,q.x);k=smoothstep(1.,.9,r)*smoothstep(pp.x,.95,r)*smoothstep(pp.y,pp.y-.5,abs(a));} // crescent
   else if(m<6.5){float n=ns(w.xz*3.+vec2(0,time*1.6));k=smoothstep(1.,.5,r+n*.35)*(.45+n);b=mix(b,vec3(1.6,1.2,.4),smoothstep(.75,.2,r+n*.4)*.7);} // burning ground
+  else if(m>7.2&&m<7.5){float a=atan(q.y,q.x)/.7854,d=abs(fract(a)-.5),e=.5-d,sp=smoothstep(.035,.012,r*sin(e*.7854)),R=r*(1.+.16*sin(3.14159*fract(a))),g=1.;for(int i=1;i<6;i++)g=min(g,abs(R-float(i)*.19));k=max(sp,smoothstep(.028,.01,g))*step(r,.97)+.12*step(r,.97);}  // spider web
   else if(m<7.5){float a=atan(q.y,q.x)+pp.x+r*3.;k=smoothstep(1.,.8,r)*smoothstep(.12,.5,r)*(.35+.65*smoothstep(.2,.9,sin(a*3.)));} // whirl
   else if(m<8.5)k=smoothstep(1.,.2,abs(q.x))*smoothstep(1.,-1.,q.y);                  // pillar of light
   else k=1.;

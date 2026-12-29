@@ -10,6 +10,14 @@ window.LORE = (() => {
     kappa: { n: ['河童', '大河童'], hp: 27, v: 1.4, d: 11, xp: 2, act: ['水を飛ばし、敵を貫いて押す', '大波で敵の群れを押し流す'], tag: '水' },
     itachi: { n: ['鎌鼬', '旋風鼬'], hp: 17, v: 1.95, d: 12, xp: 2, act: ['駆け抜けて斬りつける', '竜巻を呼び、敵を吸い寄せて刻む'], tag: '風' },
     tanuki: { n: ['豆狸', '隠神刑部'], hp: 42, v: 1.1, d: 14, xp: 3, act: ['腹鼓で敵を止め、あなたを少し癒す', '地鳴りの腹鼓で敵を止め、よく癒す'], tag: '鼓' },
+    azuki: { n: ['小豆洗い', '小豆婆'], hp: 9, v: 1.45, d: 7, xp: 1, act: ['小豆を休みなく投げつける', '両手で小豆をばらまき続ける'], tag: '豆' },
+    kotsu: { n: ['狂骨', '大狂骨'], hp: 13, v: 1.6, d: 8, xp: 1, act: ['敵から敵へ跳ね返る骨を投げる', 'よく跳ねる骨を三本投げる'], tag: '骨' },
+    rokuro: { n: ['ろくろ首', '大ろくろ'], hp: 18, v: 1.4, d: 9, xp: 1, act: ['伸びる首で前をなぎ払う', '長い首でぐるりとなぎ払う'], tag: '首' },
+    tsurube: { n: ['釣瓶落とし', '大釣瓶'], hp: 10, v: 1.6, d: 8, xp: 1, fly: 1, act: ['敵の頭上に落ちて爆ぜる', '群れの真ん中に落ち、大爆発を起こす'], tag: '爆' },
+    raiju: { n: ['雷獣', '鵺'], hp: 16, v: 2.2, d: 9, xp: 2, act: ['近くの敵二体に、気まぐれな雷を落とす', '五体の敵へ気まぐれに雷を落とす'], tag: '雷' },
+    yukion: { n: ['雪女', '吹雪御前'], hp: 25, v: 1.4, d: 11, xp: 2, act: ['冷たい息で、敵を一瞬凍らせる', '吹雪で群れをまとめて凍らせる'], tag: '氷' },
+    kumo: { n: ['絡新婦', '女郎大蜘蛛'], hp: 18, v: 1.85, d: 11, xp: 2, act: ['糸の罠を張り、敵の足をからめ取る', '大きな巣を張り、毒でじわじわ削る'], tag: '糸' },
+    nuri: { n: ['塗壁', '大塗壁'], hp: 50, v: 1.0, d: 14, xp: 3, act: ['壁を走らせ、敵を遠くへ押しのける', '幅の広い壁で、群れごと押し返す'], tag: '壁' },
   }
   const RANK = ['', '', '極', '王', '神'], name = (k, t) => (t > 1 ? RANK[t] + '・' : '') + YOKAI[k].n[Math.min(1, t)]
   // past rank two a yokai grows by taking in its own kind. small = 1, great = 3
@@ -25,6 +33,14 @@ window.LORE = (() => {
     kappa: ['前と後ろの両方へ波を起こす', '大洪水', '全方向へ水を押し流す'],
     itachi: ['竜巻を二つ呼ぶ', '神風', '四つの竜巻を一度に放つ'],
     tanuki: ['腹鼓がさらに遠くまで届く', '八百八狸', '見える敵をすべて止め、大きく癒す'],
+    azuki: ['小豆が三筋に増え、敵を貫く', '小豆の雨', '小豆を渦のようにまき散らす'],
+    kotsu: ['骨が四本に増え、九回まで跳ねる', '百骨の舞', '十四本の骨が町じゅうを跳ね回る'],
+    rokuro: ['首が続けて二度なぎ払う', '長首の輪', '首が三度、遠くまで駆けめぐる'],
+    tsurube: ['続けて三つ落ちてくる', '奈落落とし', '巨大な首が落ち、あたり一帯を吹き飛ばす'],
+    raiju: ['雷が八体に増える', '雷の宴', '二十六の雷が降りそそぐ'],
+    yukion: ['吹雪がさらに広がり、長く凍らせる', '白魔', '見える敵をすべて凍らせる'],
+    kumo: ['巣を二つ同時に張る', '千の巣', '敵の足もとへ九つの巣を張る'],
+    nuri: ['前と後ろへ同時に壁を走らせる', '万里の壁', '四方へ壁を走らせ、すべてを押し返す'],
   }
   // id: [seal, name, text, max, weight]
   const FUDA = {
@@ -45,7 +61,7 @@ window.LORE = (() => {
     lamp: ['灯', '灯の加護', '提灯の光が、近くの敵を焼き続ける', 4, 7],
     dodge: ['躱', '身かわし', '9%の確率で傷を受けない', 3, 6],
     abyss: ['深', '底なしの力', '行列の攻撃 +8%。何枚でも重なる', 999, 7],
-    chill: ['凍', '丑三つ時', '眼と水の技で敵がさらに遅くなる', 2, 5],
+    chill: ['凍', '丑三つ時', '敵を遅くする技が、さらに強く長く効く', 2, 5],
   }
   // the lantern bearer's own: [seal, name, text, seconds between uses]
   const ACTIVE = {
@@ -57,7 +73,7 @@ window.LORE = (() => {
     feast: ['招', '百鬼の招き', '近くの妖怪を二体、その場で目を回させる', 24, 200],
   }
   const PASSIVE = {
-    pack: ['連', '妖怪好き', '唐傘お化けと一つ目小僧を連れて出発する'],
+    pack: ['連', '妖怪好き', '妖怪を二体多く連れて出発する'],
     guts: ['屈', '不屈', '倒れても一度だけ、体力半分で立ち上がる'],
     craft: ['巧', '道具上手', '道具の効き目が五割増しになる'],
     eye: ['目', '目利き', '道具が二倍よく見つかり、人魂を遠くから拾える'],
@@ -94,6 +110,8 @@ window.LORE = (() => {
     ofuda: ['結界札', '三度まで傷を防ぐ', 1.7, [1.4, 0.5, 0.3], '結界'],
     fue: ['人魂の笛', '落ちている人魂をすべて集める', 1.1, [0.3, 0.9, 1.3], '集める'],
   }
+  // each place in the night's order can be filled by either of two; the pick changes nightly
+  const SLOT = { chochin: ['chochin', 'azuki'], karakasa: ['karakasa', 'kotsu'], hitotsu: ['hitotsu', 'rokuro'], onibi: ['onibi', 'tsurube'], fox: ['fox', 'raiju'], kappa: ['kappa', 'yukion'], itachi: ['itachi', 'kumo'], tanuki: ['tanuki', 'nuri'] }
   // from second: kinds with weights, how many walk at once, arrivals per second
   const NIGHT = [
     [0, { chochin: 1 }, 16, 1.5], [30, { chochin: 3, karakasa: 2 }, 26, 2.1], [65, { karakasa: 2, hitotsu: 2, chochin: 2 }, 40, 2.8], [100, { hitotsu: 3, onibi: 2, chochin: 1 }, 55, 3.4],
@@ -102,6 +120,6 @@ window.LORE = (() => {
   ]
   // set pieces: [second, what, detail]
   const EVENTS = [[52, 'ring', 'chochin', 14], [90, 'elite', 'karakasa'], [128, 'ring', 'onibi', 18], [160, 'elite', 'hitotsu'], [195, 'ring', 'hitotsu', 18], [210, 'boss', 'wheel'], [275, 'elite', 'kappa'], [292, 'ring', 'fox', 22], [325, 'elite', 'itachi'], [340, 'ring', 'onibi', 30], [372, 'elite', 'tanuki'], [400, 'ring', 'karakasa', 32], [420, 'boss', 'gasha']]
-  const BOSS = { wheel: { n: '輪入道', hp: 3200, d: 19, v: 1.7, r: 1.5 }, gasha: { n: 'がしゃどくろ', hp: 135000, d: 23, v: 0.75, r: 2.2 } }
-  return { YOKAI, FUDA, TOOL, ACTIVE, PASSIVE, HERO, SHRINE, NIGHT, EVENTS, BOSS, name, RANK, WORTH, KING, GOD, STEP, grade, nextAt, dan, HIGH, KEYS: Object.keys(YOKAI) }
+  const BOSS = { wheel: { n: '輪入道', hp: 3200, d: 19, v: 1.7, r: 1.5 }, gasha: { n: 'がしゃどくろ', hp: 120000, d: 23, v: 0.75, r: 2.2 } }
+  return { SLOT, YOKAI, FUDA, TOOL, ACTIVE, PASSIVE, HERO, SHRINE, NIGHT, EVENTS, BOSS, name, RANK, WORTH, KING, GOD, STEP, grade, nextAt, dan, HIGH, KEYS: Object.keys(YOKAI) }
 })()

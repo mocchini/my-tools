@@ -15,7 +15,7 @@
 | [ピクセル発掘団](./pixels/) | [ピクセル発掘団を開く](https://mocchini.github.io/my-tools/pixels/) | 1,000万ピクセルを掘り尽くすPC向けゲーム。パーツ24種を組み合わせるボール作り、全6種のマップ | [遊び方](./pixels/README.md) |
 | [ことのは](./kotonoha/) | [ことのはを開く](https://mocchini.github.io/my-tools/kotonoha/) | 漢字の札をつないで呪文にする、スマホ向けのターン制ローグライト | [遊び方](./kotonoha/README.md) |
 | [光輪](./korin/) | [光輪を開く](https://mocchini.github.io/my-tools/korin/) | 弾の群れをひと筆で囲んで奪う、スマホ向けの弾幕ローグライト。HD-2D風の画面、自機7羽、恩恵26種 | [遊び方](./korin/README.md) |
-| [百鬼夜行](./hyakki/) | [百鬼夜行を開く](https://mocchini.github.io/my-tools/hyakki/) | 倒した妖怪を引き連れて歩く、スマホ向けのサバイバーアクション。HD-2D風の画面、合体で神まで育つ妖怪8種、終わらない夜 | [遊び方](./hyakki/README.md) |
+| [百鬼夜行](./hyakki/) | [百鬼夜行を開く](https://mocchini.github.io/my-tools/hyakki/) | 倒した妖怪を引き連れて歩く、スマホ向けのサバイバーアクション。HD-2D風の画面、合体で神まで育つ妖怪16種、終わらない夜 | [遊び方](./hyakki/README.md) |
 
 ## ローカルで起動する
 

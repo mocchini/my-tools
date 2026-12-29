@@ -78,7 +78,7 @@ def render(f,w,h,px,pitch=55,cy=0,out='#0b0d1c',light=(-.45,.8,.45),bias=0,outli
         glow=np.isin(m,[names.index(k) for k in names if k.endswith('G') or k=='paper'])
         nm[i,0]=(n[i]@X*127+128).astype(np.uint8);nm[i,1]=(np.clip(n[i]@U,-1,1)*127+128).astype(np.uint8)
         nm[i,2]=np.where(glow,np.where(m==names.index('paper'),120,215),0)
-    img=img.reshape(h,w,4);nm=nm.reshape(h,w,4)
+    img=img.reshape(h,w,4);nm=nm.reshape(h,w,4);nm[...,:2]=((nm[...,:2].astype(int)-128+4)//8*8+128).clip(0,255)
     if outline:
         a=img[...,3]>0;pad=np.pad(a,1);edge=(pad[:-2,1:-1]|pad[2:,1:-1]|pad[1:-1,:-2]|pad[1:-1,2:])&~a
         img[edge]=(*hexc(out),255);nm[edge]=(128,128,10,255) # 10 marks the outline, so the game can recolour it
@@ -329,11 +329,133 @@ def willow(p):
         a=i*2.4;r=.55+.75*g.random();x,z=r*math.cos(a),r*math.sin(a)*.8;s.add(C(p,(x,2.7,z),(x*1.25,1.0+g.random()*.9,z*1.2),.13,.05),'moss')
     return s
 
+# ---- eight more yokai
+def fl(f,a,yaw=.3): # floating or hopping, turned a little
+    return hop(f,a,yaw)
+def azuki(t,big):
+    def f(p):
+        s=Sc(len(p));k='straw' if not big else 'plum';b=.06*sw(t);r=np.hypot(p[:,0],p[:,2]);y=p[:,1]
+        s.add(np.maximum(r-(.22+.36*np.clip((1.15-y)/.95,0,1)),np.abs(y-.62)-.52)*.8,k);s.add(E(p,(0,1.42+b,.1),(.4,.36,.38)),'skin')
+        x=p.copy();x[:,0]=np.abs(p[:,0]);s.add(S(x,(.17,1.5+b,.4),.12),'white');s.add(S(x,(.17,1.5+b,.5),.06),'black');s.add(E(p,(0,1.28+b,.44),(.2,.05,.07)),'black')
+        s.add(E(x,(.36,1.4+b,-.02),(.14,.2,.2)),'white')
+        if big:s.add(E(p,(0,1.74,-.12),(.36,.24,.32)),'white');s.add(S(p,(0,1.98,-.2),.17),'white');s.add(C(p,(-.3,2.0,-.15),(.3,2.0,-.15),.03),'gold')
+        w=.62 if big else .5;q=p-np.array([0,.52,.62]);rr=np.hypot(q[:,0],q[:,2]);s.add(np.maximum(rr-w,np.abs(q[:,1])-.2)*.9,pick(np.abs(q[:,1])<.05,'gold','wood'));s.add(np.maximum(rr-w+.08,np.abs(q[:,1]-.2)-.05)+.03*np.sin(p[:,0]*22)*np.sin(p[:,2]*22),'eyeR')
+        for g in(-1,1):s.add(C(p,(g*.34,1.0,.05),(g*.3,.8+.12*sw(t+.25*g),.6),.11,.1),k);s.add(S(p,(g*.3,.8+.12*sw(t+.25*g),.66),.1),'skin')
+        feet(s,p,t,.26,'skin',y=-.25);return s
+    return fl(f,0)
+def kotsu(t,big):
+    def f(p):
+        s=Sc(len(p));y=p[:,1];r=np.hypot(p[:,0]-.1*np.sin(y*3+t*6.28)*np.clip(1-y,0,1),p[:,2]);s.add(np.maximum(r-(.05+.42*np.clip((y+.1)/1.1,0,1)),np.abs(y-.6)-.66)*.7,pick(np.abs(np.sin(np.arctan2(p[:,2],p[:,0])*5))<.2,'steel','white'))
+        s.add(E(p,(0,1.62,.05),(.4,.4,.4)),'bone');s.add(E(p,(0,1.34,.16),(.24,.17,.24)),'bone');x=p.copy();x[:,0]=np.abs(p[:,0]);s.add(E(x,(.16,1.64,.38),(.12,.13,.1)),'black');s.add(E(p,(0,1.48,.46),(.05,.07,.05)),'black');s.add(E(p,(0,1.32,.38),(.17,.03,.05)),'black')
+        if big:s.add(S(x,(.16,1.62,.42),.06),'cyanG')
+        for i in range(5):a=2.2+i*.47;s.add(C(p,(math.cos(a)*.3,1.86,-.12+.1*math.sin(a)),(math.cos(a)*.62,.75+.1*sw(t+i*.2),-.32),.14,.03),'black')
+        s.add(E(p,(0,1.8,-.12),(.42,.32,.36)),'black')
+        for g in(-1,1):
+            h=np.array([g*.92,1.5+.2*sw(t)*g,.4]);s.add(C(p,(g*.34,1.05,.05),(g*.72,1.02,.24),.07),'bone');s.add(C(p,(g*.72,1.02,.24),h,.06),'bone');s.add(E(p,h,(.12,.12,.1)),'bone')
+            if big:s.add(C(p,h+np.array([-.06,-.4,0]),h+np.array([.1,.55,.05]),.075),'bone');s.add(S(p,h+np.array([.1,.6,.05]),.13),'bone')
+        if big:
+            for i in range(4):yy=1.0-i*.17;rr=np.hypot(p[:,0]/.42,p[:,2]/.36);s.add(np.maximum(np.hypot((rr-1)*.38,p[:,1]-yy)-.045,.05-np.abs(p[:,0]))*.8,'bone')
+        return s
+    return fl(f,.18+.08*sw(t))
+def rokuro(t,big):
+    def f(p):
+        s=Sc(len(p));k='red' if not big else 'plum';r=np.hypot(p[:,0],p[:,2]);y=p[:,1];pat=np.sin(p[:,0]*8+y*5)*np.sin(y*8)>.6
+        s.add(np.maximum(r-(.2+.36*np.clip((1.2-y)/1.0,0,1)),np.abs(y-.66)-.58)*.8,np.where(np.abs(y-.8)<.11,names.index('gold'),np.where(pat,names.index('white'),names.index(k))))
+        for g in(-1,1):s.add(C(p,(g*.24,1.05,.05),(g*.46,.72,.3),.13,.16),k)
+        w=.2*sw(t);P=[(0,1.2,0),(.34,1.55,.05),(.22+w*.4,1.95,.1),(-.3+w*.6,2.2,.12),(-.36+w,2.62,.2)] if not big else [(0,1.2,0),(.55,1.5,0),(.62+w*.3,2.05,0),(.05,2.35,.1),(-.62+w*.4,2.25,.15),(-.75+w*.6,2.8,.2),(-.2+w,3.1,.3)]
+        for a,b in zip(P,P[1:]):s.add(C(p,a,b,.115,.105),'skin')
+        h=np.array(P[-1])+np.array([0,.25,.08]);q=p-h;s.add(E(q,(0,0,0),(.32,.32,.3)),'skin');s.add(E(q,(0,.1,-.09),(.37,.33,.33))+np.where((q[:,2]>.12)&(q[:,1]<.12),.25,0),'black');s.add(S(q,(0,.44,-.1),.17),'black');s.add(C(q,(-.34,.42,-.05),(.34,.5,-.05),.03),'gold')
+        x=q.copy();x[:,0]=np.abs(q[:,0]);s.add(E(x,(.12,.02,.27),(.055,.03,.04)),'black' if not big else 'eyeR');s.add(E(q,(0,-.13,.28),(.07,.04,.04)),'red')
+        if big:s.add(S(x,(.36,.46,-.05),.08),'pinkG')
+        feet(s,p,t,.15,'skin',y=-.24,geta=True,r=.09);return s
+    return fl(f,0)
+def tsurube(t,big):
+    def f(p):
+        s=Sc(len(p));q=p.copy();q[:,1]-=1.05;q=rot(q,2,.1*sw(t));k='eyeR' if not big else 'lacq';x=q.copy();x[:,0]=np.abs(q[:,0])
+        s.add(E(q,(0,0,0),(.66,.62,.6)),k);s.add(E(q,(0,.3,-.12),(.66,.46,.55))+np.where((q[:,2]>.2)&(q[:,1]<.34),.25,0),'black')
+        for i in range(7):a=i*.9-.4;s.add(C(q,(math.cos(a)*.4,.5,math.sin(a)*.3-.1),(math.cos(a)*.62,.98+.12*math.sin(t*6.28+i),math.sin(a)*.4-.1),.17,.02),'flameG' if big else 'black')
+        for g in(-1,1):eye1(s,q,(g*.25,.1,.44),.17 if not big else .2,iris='gold')
+        s.add(C(x,(.1,.3,.55),(.42,.4,.42),.07,.04),'black');s.add(E(q,(0,-.05,.6),(.13,.14,.13)),k);s.add(E(q,(0,-.3,.46),(.4,.17,.14)),'black')
+        for i in range(-2,3):s.add(C(q,(i*.13,-.2,.56),(i*.13,-.31,.58),.06,.03),'bone')
+        for i in range(5):a=-.5-i*.53;s.add(C(q,(math.cos(a)*.42,math.sin(a)*.42,.22),(math.cos(a)*.6,math.sin(a)*.74,.24),.13,.02),'black' if not big else 'flameG')
+        s.add(C(p,(0,1.6,-.05),(0,2.5,-.05),.06),'straw')
+        return s
+    return fl(f,.1*sw(t),.15)
+def raiju(t,big):
+    def f(p):
+        s=Sc(len(p));m='steel' if not big else 'brown'
+        s.add(E(p,(0,.78,-.1),(.36,.36,.74)),m);s.add(E(p,(0,.66,.38),(.28,.3,.28)),'white' if not big else 'cream');s.add(E(p,(0,1.26,.62),(.37,.33,.34)),m if not big else 'eyeR')
+        a=p.copy();a[:,0]=np.abs(p[:,0])
+        if not big:
+            s.add(E(p,(0,1.14,.95),(.17,.14,.22)),'white');s.add(S(p,(0,1.2,1.15),.065),'black');s.add(C(a,(.2,1.46,.55),(.42,1.86,.4),.14,.02),m);s.add(E(a,(.17,1.34,.9),(.07,.055,.06)),'goldG')
+        else:
+            s.add(E(p,(0,1.2,.86),(.26,.24,.16)),'skin');s.add(E(p,(0,1.06,1.0),(.17,.05,.05)),'black');s.add(E(p,(0,1.42,.5),(.5,.36,.34)),'cream');s.add(E(a,(.13,1.32,1.0),(.07,.06,.06)),'goldG')
+        for i in range(6 if not big else 7):
+            z=.45-i*.24;h=.5+.14*math.sin(t*6.28+i*1.7);s.add(C(p,(0,1.05,z),(.12*(-1)**i,1.05+h*.55,z-.1),.12,.07),'goldG');s.add(C(p,(.12*(-1)**i,1.05+h*.55,z-.1),(-.08*(-1)**i,1.05+h,z-.18),.075,.015),'goldG')
+        st=pick(np.sin(p[:,1]*17)>0,'gold','black') if big else m
+        for g in(-1,1):
+            for z,ph in((.38,1),(-.52,-1)):s.add(C(p,(g*.22,.6,z),(g*.23,.08,z+.3*sw(t)*g*ph),.12,.1),st)
+        if big:
+            P=[(0,.9,-.8),(.2,1.3,-1.15),(-.15,1.75,-1.1),(.15,2.15,-.95+.1*sw(t))]
+            for u,v in zip(P,P[1:]):s.add(C(p,u,v,.12,.11),'moss')
+            s.add(E(p,(.18,2.25,-.85+.1*sw(t)),(.17,.13,.24)),'moss')
+        else:s.add(C(p,(0,.85,-.7),(.25,1.25,-1.1),.1,.12),m);s.add(C(p,(.25,1.25,-1.1),(-.05,1.55,-1.1),.13,.08),'goldG');s.add(C(p,(-.05,1.55,-1.1),(.25,1.95,-1.15),.09,.01),'goldG')
+        return s
+    return hop(f,.06*abs(sw(t)),.62)
+def yukion(t,big):
+    def f(p):
+        s=Sc(len(p));y=p[:,1];r=np.hypot(p[:,0]-.08*np.sin(y*3+t*6.28)*np.clip(.9-y,0,1),p[:,2])
+        s.add(np.maximum(r-(.2+.4*np.clip((1.2-y)/1.05,0,1)**.8),np.abs(y-.66)-.56)*.75,np.where(np.abs(y-.86)<.09,names.index('aqua'),np.where(y<.3,names.index('aqua'),names.index('white'))))
+        for g in(-1,1):s.add(C(p,(g*.24,1.08,.05),(g*.6,.95+.1*sw(t)*g,.36),.12,.2),'white');s.add(S(p,(g*.64,.95+.1*sw(t)*g,.44),.09),'white')
+        s.add(E(p,(0,1.55,.02),(.36,.37,.35)),'white');s.add(E(p,(0,1.64,-.08),(.42,.4,.39))+np.where((p[:,2]>.18)&(y<1.7),.25,0),'black' if not big else 'steel')
+        a=p.copy();a[:,0]=np.abs(p[:,0]);s.add(C(a,(.35,1.6,-.02),(.42,.8,-.1),.13,.05),'black' if not big else 'steel');s.add(C(p,(0,1.6,-.3),(0,.5,-.42),.3,.12),'black' if not big else 'steel')
+        s.add(E(a,(.13,1.53,.33),(.055,.035,.04)),'blueG');s.add(E(p,(0,1.38,.34),(.06,.035,.04)),'red')
+        for i in range(5 if big else 3):
+            b=i*(6.283/(5 if big else 3))+t*1.57*(1 if big else 2);c=np.array([math.cos(b)*(.95 if big else .8),.95+.25*math.sin(b*2),math.sin(b)*.7]);s.add(E(p,c,(.09,.2,.09)),'cyanG')
+        if big:
+            for i in range(5):b=.5+i*.54;s.add(C(p,(math.cos(b)*.32,1.82,.1),(math.cos(b)*.62,2.1+.36*math.sin(b),.05),.09,.01),'cyanG')
+        return s
+    return fl(f,.16+.06*sw(t))
+def kumo(t,big):
+    def f(p):
+        s=Sc(len(p));ab=np.sin(p[:,2]*9+np.abs(p[:,0])*3)>.35
+        s.add(E(p,(0,.72,-.55),(.6,.5,.62)),pick(ab,'gold' if not big else 'eyeR','lacq'));s.add(E(p,(0,.62,.12),(.32,.28,.34)),'lacq')
+        for g in(-1,1):
+            for i in range(4):
+                a=.75-i*.5;l=.14*math.sin(t*6.28+i*1.6+(g>0)*3.1);k=np.array([g*(.75+.08*i),1.12+l,.1+a*.7-.2]);s.add(C(p,(g*.25,.62,.1-.12*i),k,.08,.065),'lacq');s.add(C(p,k,(g*(1.2+.04*i),.04+max(0,l),.15+a*1.25-.25),.065,.03),'gold' if big else 'lacq')
+        r=np.hypot(p[:,0],p[:,2]-.18);y=p[:,1];s.add(np.maximum(r-(.17+.17*np.clip((1.4-y)/.6,0,1)),np.abs(y-1.1)-.36)*.8,pick(np.abs(y-1.0)<.07,'gold','red' if not big else 'plum'))
+        for g in(-1,1):s.add(C(p,(g*.2,1.32,.2),(g*.5,1.1+.08*sw(t)*g,.5),.1,.12),'red' if not big else 'plum');s.add(S(p,(g*.53,1.1+.08*sw(t)*g,.56),.08),'skin')
+        s.add(E(p,(0,1.72,.2),(.3,.31,.29)),'skin');s.add(E(p,(0,1.8,.12),(.35,.34,.33))+np.where((p[:,2]>.32)&(y<1.84),.25,0),'black');s.add(C(p,(0,1.75,-.05),(0,1.0,-.2),.26,.1),'black')
+        a=p.copy();a[:,0]=np.abs(p[:,0]);s.add(E(a,(.11,1.71,.46),(.05,.03,.04)),'eyeR');s.add(E(p,(0,1.58,.47),(.06,.03,.04)),'red')
+        if big:
+            s.add(S(a,(.07,1.9,.44),.045),'crimG' if 'crimG' in R else 'goldG');s.add(S(a,(.18,1.86,.4),.04),'goldG');s.add(C(a,(.2,2.05,.1),(.4,2.5,.05),.05,.015),'gold')
+        return s
+    return fl(f,0,.35)
+def nuri(t,big):
+    def f(p):
+        s=Sc(len(p));w,h,y0=(.78,.78,1.05) if not big else (.95,.98,1.25);q=rot(p,2,.07*sw(t));cr=np.minimum(np.abs(np.sin(q[:,0]*2.6+np.sin(q[:,1]*3.1)*1.4)),np.abs(np.sin(q[:,1]*2.7+np.sin(q[:,0]*4)*.8)))<.07
+        s.add(B(q,(0,y0,0),(w,h,.27),.08),pick(cr,'black','stone'));s.add(np.maximum(B(q,(0,y0+h-.05,0),(w+.03,.12,.31),.05)-.03*np.sin(q[:,0]*11),-9),'moss' if big else 'stone')
+        for g in(-1,1):eye1(s,q,(g*.3,y0+.24,.26),.17 if not big else .2,iris='gold' if not big else 'eyeR')
+        s.add(E(q,(0,y0-.24,.3),(.34 if not big else .46,.09 if not big else .17,.08)),'black')
+        if big:
+            for g in(-1,1):s.add(C(q,(g*.3,y0-.34,.36),(g*.33,y0-.05,.42),.07,.02),'bone')
+            s.add(E(q,(-.6,y0+.5,.28),(.24,.16,.05)),'moss');s.add(E(q,(.62,y0-.5,.28),(.2,.24,.05)),'moss')
+        for g in(-1,1):s.add(C(p,(g*w,y0-.1,.05),(g*(w+.3),y0-.45+.18*sw(t)*g,.3),.13,.15),'stone')
+        feet(s,p,t,.36,'stone',y=-.12,r=.16);return s
+    return fl(f,.05*abs(sw(t)),.28)
 # ---- the two highest ranks: lacquer and crest for a king, pale gold and a halo for a god
 R.update({'crimG':['#7a0f2a','#b81a34','#ee3c3c','#ff7a4e','#ffd0a0'],'holyG':['#8f7be0','#b9a8f6','#dccfff','#f4ecff','#ffffff'],'moonG':['#3f7fd0','#6fb2f2','#a9dcff','#dcf6ff','#ffffff'],
  'goldW':['#7a4a20','#bd8434','#ecc05c','#ffe6a0','#fffdf0'],'lacq':['#0c0a18','#1d1630','#352548','#5d4066','#a67c9c'],'aqua':['#1f6a8a','#3fa6b8','#7fdccc','#c4f8e4','#ffffff']})
 names[:]=list(R)
-SWAP={'chochin':({'paper':'crimG','red':'gold','skin':'lacq'},{'paper':'moonG','red':'gold','skin':'white','black':'gold'}),
+SWAP={'azuki':({'straw':'lacq','plum':'lacq','skin':'eyeR','wood':'gold','eyeR':'crimG'},{'plum':'white','skin':'goldW','wood':'gold','eyeR':'pinkG'}),
+ 'kotsu':({'white':'lacq','steel':'eyeR','bone':'gold','cyanG':'crimG'},{'white':'goldW','steel':'white','black':'holyG','cyanG':'goldG'}),
+ 'rokuro':({'plum':'lacq','white':'gold','skin':'eyeR','gold':'crimG'},{'plum':'white','white':'gold','black':'aqua','skin':'goldW'}),
+ 'tsurube':({'lacq':'eyeR','flameG':'crimG','straw':'gold'},{'lacq':'goldW','flameG':'holyG','black':'white','straw':'goldG'}),
+ 'raiju':({'brown':'lacq','cream':'gold','goldG':'crimG','moss':'eyeR','skin':'eyeR'},{'brown':'white','cream':'goldW','moss':'aqua','black':'steel','goldG':'moonG'}),
+ 'yukion':({'white':'indigo','aqua':'gold','steel':'lacq','cyanG':'crimG'},{'steel':'goldW','aqua':'gold','cyanG':'holyG'}),
+ 'kumo':({'lacq':'black','eyeR':'crimG','plum':'eyeR','skin':'cream'},{'lacq':'white','eyeR':'gold','plum':'aqua','black':'goldW'}),
+ 'nuri':({'stone':'lacq','moss':'eyeR','black':'crimG'},{'stone':'goldW','moss':'aqua','black':'brown'}),
+ 'chochin':({'paper':'crimG','red':'gold','skin':'lacq'},{'paper':'moonG','red':'gold','skin':'white','black':'gold'}),
  'karakasa':({'red':'lacq','wood':'eyeR','straw':'gold'},{'red':'white','wood':'aqua','straw':'goldG','skin':'white'}),
  'fox':({'white':'lacq','flameG':'crimG','red':'gold'},{'white':'goldW','flameG':'holyG'}),
  'kappa':({'moss':'indigo','brown':'lacq','straw':'gold','red':'gold'},{'moss':'aqua','brown':'gold','straw':'white','red':'white'}),
@@ -342,7 +464,7 @@ SWAP={'chochin':({'paper':'crimG','red':'gold','skin':'lacq'},{'paper':'moonG','
  'itachi':({'steel':'lacq','cyanG':'crimG','cream':'eyeR'},{'steel':'white','cyanG':'goldG','cream':'goldW'}),
  'tanuki':({'brown':'lacq','cream':'eyeR','straw':'red'},{'brown':'goldW','cream':'white','straw':'white','black':'brown'})}
 # yaw, head top y, head z, head width
-HEAD={'chochin':(0,1.78,.2,.62),'karakasa':(.3,2.35,.2,.62),'fox':(.62,1.5,.62,.4),'kappa':(.3,1.86,.05,.5),'onibi':(.3,1.35,.3,.5),'hitotsu':(.3,1.95,.05,.5),'itachi':(.45,1.85,.4,.36),'tanuki':(.3,2.2,.05,.62)}
+HEAD={'azuki':(.3,1.9,.1,.44),'kotsu':(.3,2.0,.05,.45),'rokuro':(.3,3.5,.3,.4),'tsurube':(.15,1.75,.2,.62),'raiju':(.62,1.6,.55,.42),'yukion':(.3,2.0,.1,.45),'kumo':(.35,2.1,.15,.36),'nuri':(.28,2.35,.1,.6),'chochin':(0,1.78,.2,.62),'karakasa':(.3,2.35,.2,.62),'fox':(.62,1.5,.62,.4),'kappa':(.3,1.86,.05,.5),'onibi':(.3,1.35,.3,.5),'hitotsu':(.3,1.95,.05,.5),'itachi':(.45,1.85,.4,.36),'tanuki':(.3,2.2,.05,.62)}
 def risen(k,t,rank):
     fn=K[k][0](t,True);yaw,hy,hz,w=HEAD[k];sm=np.arange(len(names))
     for a,b in SWAP[k][rank].items():sm[names.index(a)]=names.index(b)
@@ -382,8 +504,8 @@ def jizo(p):
     s=Sc(len(p));s.add(E(p,(0,.62,0),(.4,.6,.34)),'stone');s.add(S(p,(0,1.36,.02),.36),'stone');s.add(np.maximum(E(p,(0,.94,.16),(.36,.26,.24)),-.01),'red');a=p.copy();a[:,0]=np.abs(p[:,0]);s.add(E(a,(.13,1.38,.35),(.07,.018,.03)),'black');s.add(B(p,(0,.08,0),(.5,.09,.42)),'stone');return s
 F={}
 def put(name,*a,**k):F[name]=render(*a,**k)
-K=dict(chochin=(chochin,30,36,1.02),karakasa=(karakasa,32,42,1.2),fox=(fox,38,36,.98),kappa=(kappa,32,34,.95),onibi=(onibi,28,38,1.15),hitotsu=(hitotsu,28,36,1.02),itachi=(itachi,38,36,.98),tanuki=(tanuki,34,34,.98))
-KB=dict(chochin=(52,64,1.15),karakasa=(56,74,1.45),fox=(96,84,1.5),kappa=(50,54,.95),onibi=(46,58,1.15),hitotsu=(48,64,1.15),itachi=(58,58,.98),tanuki=(58,60,1.15))
+K=dict(chochin=(chochin,30,36,1.02),karakasa=(karakasa,32,42,1.2),fox=(fox,38,36,.98),kappa=(kappa,32,34,.95),onibi=(onibi,28,38,1.15),hitotsu=(hitotsu,28,36,1.02),itachi=(itachi,38,36,.98),tanuki=(tanuki,34,34,.98),azuki=(azuki,30,34,.95),kotsu=(kotsu,38,38,1.1),rokuro=(rokuro,36,56,1.75),tsurube=(tsurube,32,44,1.3),raiju=(raiju,38,38,1.05),yukion=(yukion,34,36,1.05),kumo=(kumo,46,38,1.0),nuri=(nuri,42,38,1.0))
+KB=dict(chochin=(52,64,1.15),karakasa=(56,74,1.45),fox=(96,84,1.5),kappa=(50,54,.95),onibi=(46,58,1.15),hitotsu=(48,64,1.15),itachi=(58,58,.98),tanuki=(58,60,1.15),azuki=(48,56,1.05),kotsu=(60,62,1.2),rokuro=(56,86,1.85),tsurube=(48,64,1.35),raiju=(58,66,1.25),yukion=(52,64,1.2),kumo=(76,66,1.2),nuri=(74,62,1.2))
 for k,(fn,w,h,cy) in K.items():
     for i in range(4):put(f'{k}{i}',fn(i/4,False),w,h,15,28,cy=cy*math.cos(math.radians(28))+.0,bias=-.1)
     w,h,cy=KB[k]
@@ -421,6 +543,9 @@ grid('taiko',['..kkkkkkkkk..','.kwwwwwwwwwk.','kwwwwyywwwwwk','kwwwyywwwwwwk','k
 grid('club',['.........kkk.','........kiiik','.......kiyiik','......kiiiiik','.....kiyiiiyk','....kiiiiiik.','...kiyiiyik..','..kiiiiiik...','..kiiyiik....','..kkiiik.....','.krkkkk......','krrk.........','krk..........','.k...........'],{'k':'#1a1428','i':'#7a5a9a','y':'#ffd860','r':'#d23a2a'},'y')
 grid('ofuda',['kkkkkkkkk','kwwwwwwwk','kwrrrrrwk','kwwwrwwwk','kwrrrrrwk','kwwwrwwwk','kwwrrrwwk','kwrwrwrwk','kwwwrwwwk','kwwrrrwwk','kwrwwwrwk','kwwwwwwwk','kwwwwwwwk','.kwwkwwk.','..kk.kk..'],{'k':'#4a3a2a','w':'#fff2c8','r':'#d23a2a'},'w')
 grid('fue',['..........kkk','.........kbbk','........kbkbk','.......kbbbk.','......kbkbk..','.....kbbbk...','....kbkbk....','...kbbbk.....','..krrbk......','.krrkk.......','kckk.........','kckk.........','.kck.........'],{'k':'#1c2030','b':'#d8a850','r':'#d23a2a','c':'#5fd8ff'},'c')
+grid('bean',['.kkk.','krrrk','krwrk','krrrk','.kkk.'],{'k':'#3a0a18','r':'#d8343a','w':'#ffd0b0'},'w')
+grid('slab',['kkkkkkkkkkkkkkkk','khhhhhhhhhhhhhhk','khsssssksssssssk','khssssskssssssdk','khsssskksssssddk','khssssksssssssdk','kkkkkkkkkkkkkkkk','khhhkhhhhhhhhhhk','khssksssssskkssk','khssksssssskssdk','khsskssssskkssdk','khdddddddddddddk','kkkkkkkkkkkkkkkk'],{'k':'#1c2234','h':'#c8d4dc','s':'#8a9cac','d':'#5a6a80'})
+grid('ice',['......kk......','.....kwck.....','..k..kwck..k..','.kwk.kwcck.kck','.kwckkwcckkwck','kwcckwwccckwck','kwccckwccckwck','kwccckwcccwcck','.kwccckcccwcck','.kwcccwcccccck','..kwccwcccccck','..kwccccccccck','...kkkkkkkkkk.'],{'k':'#4fb8ea','w':'#ffffff','c':'#a8ecff'},'kwc')
 grid('fire',['...o...','..oyo..','.oywyo.','oywwwyo','oywwwyo','.oywyo.','..ooo..'],{'o':'#ff5a1f','y':'#ffc23d','w':'#fff6d0'},'oyw')
 grid('bfire',['...o...','..oyo..','.oywyo.','oywwwyo','oywwwyo','.oywyo.','..ooo..'],{'o':'#2f6cf0','y':'#6cd0ff','w':'#f0feff'},'oyw')
 grid('water',['..kkkkkk..','.kbbbbbbk.','kbccwwccbk','kbccwwccbk','.kbbbbbbk.','..kkkkkk..'],{'k':'#123a80','b':'#2f8cf0','c':'#8ae4ff','w':'#ffffff'},'cw')

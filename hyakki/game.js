@@ -1,15 +1,15 @@
-const { YOKAI, FUDA, TOOL, ACTIVE, PASSIVE, HERO, SHRINE, NIGHT, EVENTS, BOSS, name: nameOf, RANK, WORTH, KING, GOD, grade, nextAt, dan, HIGH, KEYS } = LORE
+const { SLOT, YOKAI, FUDA, TOOL, ACTIVE, PASSIVE, HERO, SHRINE, NIGHT, EVENTS, BOSS, name: nameOf, RANK, WORTH, KING, GOD, grade, nextAt, dan, HIGH, KEYS } = LORE
 const PALE = [0.72, 0.7, 0.72], DUSK = [1.05, 1, 1.05], SKIN = ['', 'B', 'B', 'C', 'D'], RIM = [null, null, [1.4, 1, 0.3], [2, 0.35, 0.2], [1.15, 0.95, 0.5]]
 const $ = (id) => document.getElementById(id), TAU = Math.PI * 2, rnd = (a = 1, b = 0) => b + Math.random() * (a - b), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot
 const GOLD = [1.15, 0.8, 0.25], EVIL = [0.62, 0.05, 0.17], CALM = [0.4, 1.4, 1.7]
-let save = { tools: [], act: 'dash', pas: 'pack', hero: 'suzu', heroes: ['suzu'], own: [], virtue: 0, up: {}, deep: 0, deepest: 0, far: 0, nights: 0, friend: null, snd: 1, best: 0, wins: 0, book: {}, long: 0, q: null }
+let save = { tools: [], act: 'dash', pas: 'pack', hero: 'suzu', heroes: ['suzu'], own: [], virtue: 0, up: {}, deep: 0, deepest: 0, far: 0, nights: 0, friend: null, mate: 'chochin', snd: 1, best: 0, wins: 0, book: {}, long: 0, q: null }
 try { save = { ...save, ...JSON.parse(localStorage.getItem('hyakki-1') || '{}') } } catch {}
-if (!ACTIVE[save.act]) save.act = 'dash'; if (!PASSIVE[save.pas]) save.pas = 'pack'; if (!HERO[save.hero]) save.hero = 'suzu'
+if (!ACTIVE[save.act]) save.act = 'dash'; if (!PASSIVE[save.pas]) save.pas = 'pack'; if (!HERO[save.hero]) save.hero = 'suzu'; if (!YOKAI[save.mate]) save.mate = 'chochin'
 if (save.wins && !save.deepest) save.deepest = 1
 const keep = () => { try { localStorage.setItem('hyakki-1', JSON.stringify(save)) } catch {} }
 let mode = 'load', time = 0, clock = 0, hurtFlash = 0, shake = 0, slowmo = 0, dawn = 0
 const me = {}, stick = { x: 0, z: 0, on: false }, keys = new Set()
-let zones = [], ghosts = [], foes = [], dazed = [], troop = [], shots = [], bolts = [], souls = [], items = [], fires = [], fxs = [], nums = [], later = [], trail = [], run = {}
+let webs = [], drops = [], zones = [], ghosts = [], foes = [], dazed = [], troop = [], shots = [], bolts = [], souls = [], items = [], fires = [], fxs = [], nums = [], later = [], trail = [], run = {}
 const head = new Int32Array(4096), next = new Int32Array(2000)
 
 // ---- sound
@@ -79,12 +79,14 @@ function hit(f, d, o = {}) {
   if (f.hp <= 0) return
   let crit = false
   d *= power() * (run.rage > 0 && o.by !== 'taiko' ? 2 : 1) * rnd(1.12, 0.9); if (Math.random() < 0.1 * lvl('luck')) { d *= 2.5; crit = true }
+  if (f.ice > 0) d *= 1.3
   f.hp -= d; f.flash = 0.09; run.dealt = (run.dealt || 0) + d; if (o.by) run.by[o.by] = (run.by[o.by] || 0) + d
   if (nums.length < 26 && (crit || Math.random() < 0.35)) nums.push({ x: f.x + rnd(0.3, -0.3), y: f.boss ? 2.6 : 1.4, z: f.z, v: Math.max(1, Math.round(d)), t: 0, crit })
   if (!f.boss) {
-    if (o.slow) { f.slow = Math.max(f.slow, o.slow * (1 + 0.35 * lvl('chill'))); f.slowK = 0.55 - 0.12 * lvl('chill') }
+    if (o.slow) { f.slow = Math.max(f.slow, o.slow * (1 + 0.35 * lvl('chill'))); f.slowK = o.slowK || 0.55 - 0.12 * lvl('chill') }
     if (o.stun) f.stun = Math.max(f.stun, o.stun * (f.big ? 0.4 : 1))
-    if (o.kx) { const k = f.big ? 0.25 : 1; f.kx += o.kx * k; f.kz += o.kz * k }
+    if (o.ice) { f.ice = Math.max(f.ice || 0, o.ice * (f.big ? 0.4 : 1)); f.stun = Math.max(f.stun, f.ice) }
+    if (o.kx) { const k = (f.big ? 0.25 : 1) * (f.k === 'nuri' ? 0.3 : 1); f.kx += o.kx * k; f.kz += o.kz * k }
   }
   if (o.fire && lvl('ember')) { f.burn = 3; f.burnD = Math.max(f.burnD || 0, (2 + d * 0.18) * lvl('ember')) }
   sfx('hit', 0.05, () => hiss(0.06, 0.07, 1700, 0, 1.2))
@@ -126,6 +128,8 @@ function own(dt) { // dash, lantern ground, lantern light
   if (me.rush > 0) { me.rush -= dt; TOWN.move(me, me.rx * 15 * dt, 0, 0.2); TOWN.move(me, 0, me.rz * 15 * dt, 0.2); each(me.x, me.z, 0.95, (f) => { if (me.cut.has(f)) return; me.cut.add(f); hit(f, me.cutD, { by: 'skill', stun: 0.5 }); fx(5, f.x, 0.8, f.z, 1.9, [0.9, 1.6, 1.8], 0.2, { rot: -Math.atan2(me.rz, me.rx), p: 0.6, q: 1.9 }) }); if (ghosts.length < 12) ghosts.push({ x: me.x, z: me.z, t: 0 }) }
   if (who('yuki')) each(me.x, me.z, 2.5, (f) => { if (!f.boss) { f.slow = Math.max(f.slow, 0.15); f.slowK = 0.6 } })
   if (run.decoy && (run.decoy.t -= dt) <= 0) { const o = run.decoy; run.decoy = null; fx(3, o.x, 0.08, o.z, 1.2, [1.6, 1, 0.5], 0.5, { grow: 17, p: 0.14 }); puff(o.x, 0.8, o.z, 26, [1.4, 1, 0.6], 6, 0.35); blast(o.x, o.z, 3.8, o.d * scale(), { push: 10, stun: 0.8, by: 'skill' }); shake = Math.max(shake, 0.35); sfx('burst', 0.1, () => { tone(90, 0.4, 0.3, 'sine', 36); hiss(0.4, 0.25, 500) }) }
+  for (const w of webs) { w.t += dt; w.tick -= dt; const go = w.tick <= 0; if (go) w.tick = 0.4; each(w.x, w.z, w.r, (f) => { if (!f.boss) { f.slow = Math.max(f.slow, 0.2); f.slowK = f.big ? 0.6 : 0.28 } if (go) hit(f, w.d, { by: w.by, slow: 0.4, slowK: f.big ? 0.6 : 0.28 }) }) } webs = webs.filter((w) => w.t < w.life)
+  for (const o of drops) o.t += dt; drops = drops.filter((o) => o.t < 0.4)
   for (const g of ghosts) g.t += dt; ghosts = ghosts.filter((g) => g.t < 0.35)
   for (const o of zones) { o.t += dt; o.tick -= dt; if (hyp(o.x - me.x, o.z - me.z) < o.r) me.hp = Math.min(me.max, me.hp + 4 * dt); if (o.tick <= 0) { o.tick = 0.4; each(o.x, o.z, o.r, (f) => hit(f, o.d * scale() * 0.55, { by: 'skill', slow: 0.7, fire: 1 })) } } zones = zones.filter((o) => o.t < o.life)
   if (lvl('lamp') && (run.glow -= dt) <= 0) { run.glow = 0.45; each(me.x, me.z, (1.5 + 0.2 * lvl('lamp')) * area(), (f) => hit(f, 2.6 * lvl('lamp') * (1 + time / 200), { by: 'lamp', fire: 1 })) }
@@ -223,7 +227,7 @@ function march(dt) { // everyone follows the path the lantern took
   }
 }
 const DMG = [1, 3.4], might = (a) => (a.t < 2 ? DMG[a.t] : 11 + 1.35 * a.fed), girth = (a) => [1, 1, 1, 1.12, 1.25][a.t]
-function shoot(a, kind, ang, v, d, o = {}) { if (shots.length < 420) shots.push({ kind, x: a.x, z: a.z, y: 0.75, vx: Math.cos(ang) * v, vz: Math.sin(ang) * v, life: 1.3, d, r: 0.28 * area(), pierce: 0, seen: null, by: a.k, t: 0, s: 1, ...o }) }
+function shoot(a, kind, ang, v, d, o = {}) { if (shots.length < 640) shots.push({ kind, x: a.x, z: a.z, y: 0.75, vx: Math.cos(ang) * v, vz: Math.sin(ang) * v, life: 1.3, d, r: 0.28 * area(), pierce: 0, seen: null, by: a.k, t: 0, s: 1, ...o }) }
 const ACT = {
   chochin(a, f, q) { const g = Math.atan2(f.z - a.z, f.x - a.x), n = [1, 5, 5, 9, 9][a.t]; for (let i = 0; i < n; i++) shoot(a, 'fire', g + (i - (n - 1) / 2) * 0.2, 8.5, 8 * q * (a.t ? 0.62 : 1), { boom: a.t ? 0.9 * girth(a) * area() : 0, s: a.t ? 1.7 * girth(a) : 1.15, fire: 1 }); return 1.35 },
   fox(a, f, q) { const n = [1, 9, 9, 14, 14][a.t]; for (let i = 0; i < n; i++) shoot(a, 'bfire', a.t ? (i / n) * TAU : -Math.PI / 2 + rnd(0.8, -0.8), 5, 11 * q * (a.t ? 0.42 : 1), { home: f, life: 2.4, s: a.t ? 1.5 : 1.15, fire: 1 }); return 1.7 },
@@ -249,7 +253,47 @@ const RITE = {
   tanuki(a, q) { a.beat = 0.3; for (let i = 0; i < 3; i++) wait(i * 0.22, () => { fx(3, a.x, 0.1, a.z, 1, [1.6, 1.3, 0.7], 0.7, { grow: 26, p: 0.08 }); blast(a.x, a.z, 9, 9 * q, { by: a.k, stun: 1.8 }); shake = Math.max(shake, 0.25); sfx('drum', 0.1, () => drum(ac.currentTime, 0.45, 52)) }); me.hp = Math.min(me.max, me.hp + 14) },
 }
 const boomFx = (a, c) => { fx(3, a.x, 0.08, a.z, 1, c, 0.5, { grow: 14, p: 0.14 }); shake = Math.max(shake, 0.18); sfx('rite', 0.2, () => { drum(ac.currentTime, 0.3, 70); tone(440, 0.5, 0.05, 'triangle', 880) }) }
-const REACH = { chochin: 6.4, fox: 7.2, kappa: 5.6, karakasa: 3.8, hitotsu: 6, itachi: 4.2, tanuki: 2 }
+Object.assign(ACT, {
+  azuki(a, f, q) { const g = Math.atan2(f.z - a.z, f.x - a.x), n = [1, 2, 2, 3, 3][a.t]; for (let i = 0; i < n; i++) shoot(a, 'bean', g + (i - (n - 1) / 2) * 0.17 + rnd(0.1, -0.1), 12.5, 1.75 * q * [1, 1.25, 1.2, 1, 0.8][a.t], { life: 0.6, s: a.t ? 1.25 : 1, pierce: a.t > 2 ? 1 : 0 }); sfx('bean', 0.09, () => hiss(0.03, 0.05, 3600, 0, 3)); return 0.17 },
+  kotsu(a, f, q) { const g = Math.atan2(f.z - a.z, f.x - a.x), n = [1, 3, 3, 4, 4][a.t]; for (let i = 0; i < n; i++) shoot(a, 'bone', g + (i - (n - 1) / 2) * 0.35, 9, 6.6 * q * (a.t ? 0.52 : 1), { bounce: [3, 6, 6, 9, 9][a.t], life: 1.5, s: a.t ? 1.35 : 1.05, push: 1.5 }); return 1.7 },
+  rokuro(a, f, q) { const g = Math.atan2(f.z - a.z, f.x - a.x), r = [2.5, 3.6, 3.6, 4, 4.4][a.t] * area(); whip(a, g, r, a.t ? 2.4 : 1.05, 12.5 * q * (a.t ? 0.72 : 1)); if (a.t > 2) wait(0.26, () => whip(a, g + Math.PI, r, 2.4, 9 * q * 0.72)); return 1.7 },
+  tsurube(a, f, q) { const n = a.t > 2 ? 3 : 1, r = (a.t ? 2.15 : 1.25) * girth(a) * area(); for (let i = 0; i < n; i++) wait(i * 0.22, () => { const p = thick(a, 6.4, r); if (p) plunge(p.x, p.z, r, 17 * q * (a.t ? (n > 1 ? 0.42 : 0.72) : 1), a) }); return 2.2 },
+  raiju(a, f, q) { strikes(a, [2, 5, 5, 8, 8][a.t], 7 * (0.6 + 0.4 * area()), 9.5 * q * (a.t ? 0.9 : 1)); return 1.5 },
+  yukion(a, f, q) { frost(f.x, f.z, (a.t ? 2.1 : 1.15) * girth(a) * area(), 11 * q * (a.t ? 0.95 : 1), [0.8, 1.3, 1.3, 1.7, 2][a.t], a); return 2 },
+  kumo(a, f, q) { for (let i = 0; i < (a.t > 2 ? 2 : 1); i++) { const p = i ? nearest(f.x + rnd(3, -3), f.z + rnd(3, -3), 5) || f : f; web(p.x, p.z, (a.t ? 2 : 1.2) * girth(a) * area(), 4 * q * (a.t ? 0.62 : 1), [2.6, 3.2, 3.2, 3.6, 4][a.t], a) } return 2.6 },
+  nuri(a, f, q) { const g = Math.atan2(f.z - a.z, f.x - a.x); for (let h = 0; h < (a.t > 2 ? 2 : 1); h++) wall(a, g + h * Math.PI, [3, 5, 5, 6, 7][a.t], 10.5 * q, a.t ? 15 : 12); return 2.3 },
+})
+function whip(a, g, r, w, d) {
+  a.lash = 0.24; a.lg = g; fx(5, a.x, 0.75, a.z, r * 2, [1.5, 0.75, 0.9], 0.24, { rot: -g, p: 0.6, q: w + 0.25, grow: 1.5 }); fx(5, a.x, 0.9, a.z, r * 1.8, [1.4, 1.1, 0.8], 0.18, { rot: -g, p: 0.86, q: w })
+  each(a.x, a.z, r, (f) => { let u = Math.atan2(f.z - a.z, f.x - a.x) - g; u = Math.abs(Math.atan2(Math.sin(u), Math.cos(u))); if (u < w) hit(f, d, { by: a.k, kx: Math.cos(u + g) * 5, kz: Math.sin(u + g) * 5 }) }); sfx('whip', 0.08, () => { hiss(0.14, 0.12, 1500, 0, 0.6); tone(620, 0.12, 0.03, 'triangle', 240) })
+}
+function thick(a, R, r) { let best = null, m = -1; for (let i = 0; i < 6; i++) { const f = nearest(a.x + rnd(R, -R) * 0.7, a.z + rnd(R, -R) * 0.7, R * 0.6); if (!f) continue; let n = 0; each(f.x, f.z, r, () => { n++ }); if (n > m) { m = n; best = f } } return best || nearest(a.x, a.z, R) } // where the crowd is thickest
+function plunge(x, z, r, d, a, vast) { if (drops.length < 40) drops.push({ x, z, t: 0, s: vast ? 4 : r * 0.75, k: 'tsurube' + SKIN[a.t] + '0' }); fx(3, x, 0.06, z, r * 2, [1.5, 0.6, 0.2], 0.4, { p: 0.08, grow: -r }); wait(0.38, () => { boom(x, z, r, d, a.k); if (vast) { shake = 0.8; slowmo = 0.3 } }) }
+function boom(x, z, r, d, by) {
+  fx(1, x, 0.8, z, r * 3, [1.7, 1, 0.35], 0.26, { a: 0.8 }); fx(3, x, 0.08, z, r, [1.6, 0.7, 0.2], 0.4, { grow: r * 5, p: 0.2 }); fx(6, x, 0.05, z, r * 2.1, [1.4, 0.45, 0.08], 0.7); puff(x, 0.5, z, 10, [0.5, 0.35, 0.35], r * 2.4, 0.5); puff(x, 0.6, z, 9, [1.6, 0.7, 0.15], r * 3, 0.28)
+  blast(x, z, r, d, { by, push: 5, fire: 1 }); shake = Math.max(shake, 0.1 + r * 0.04); sfx('boom', 0.06, () => { tone(110, 0.35, 0.2, 'sine', 34); hiss(0.3, 0.18, 420, 0, 0.6) })
+}
+function strikes(a, n, R, d) { // lightning picks at random
+  const pool = []; each(a.x, a.z, R, (f) => { pool.push(f) }); for (let i = 0; i < n && pool.length; i++) { const f = pool.splice((Math.random() * pool.length) | 0, 1)[0]; wait(i * 0.035, () => { if (f.hp > 0) zap(f, d, a.k) }) }
+}
+function zap(f, d, by) { let x = f.x, y = 0; for (let i = 0; i < 4; i++) { const nx = f.x + (i < 3 ? rnd(0.7, -0.7) : rnd(1.6, -1.6)); fx(4.2, x + (nx - x) / 2, 0, f.z, 0, [1.5, 1.6, 0.8], 0.2, { seg: [x, y, nx, y + 2.1] }); x = nx; y += 2.1 } fx(1, f.x, 0.6, f.z, 1.8, [1.2, 1.2, 0.5], 0.22); fx(3, f.x, 0.06, f.z, 0.5, [1.4, 1.4, 0.7], 0.25, { grow: 6, p: 0.2 }); hit(f, d, { by, stun: 0.3 }); sfx('zap', 0.07, () => { hiss(0.16, 0.13, 2800, 0, 0.5); tone(1500, 0.1, 0.03, 'sawtooth', 180) }) }
+function frost(x, z, r, d, s, a) {
+  fx(2, x, 0.06, z, r * 2, [0.6, 1.2, 1.6], 0.5, { p: 0.15, q: 0.45, add: 0.6 }); for (let i = 0; i < 6 + r * 4; i++) { const u = rnd(TAU), l = Math.sqrt(Math.random()) * r; fx(1, x + Math.cos(u) * l, rnd(1, 0.1), z + Math.sin(u) * l, 0.22, [0.9, 1.5, 1.7], rnd(0.8, 0.4), { vy: rnd(1.6, 0.4) }) }
+  each(x, z, r, (f) => hit(f, d, { by: a.k, ice: s, slow: s + 1.2 })); sfx('frost', 0.09, () => { hiss(0.3, 0.09, 6200, 0, 1.4); tone(1760, 0.25, 0.03, 'sine', 2640) })
+}
+function web(x, z, r, d, life, a) { if (webs.length > 44) webs.shift(); webs.push({ x, z, r, d, life, by: a.k, t: 0, tick: 0, rot: rnd(1) }); sfx('web', 0.12, () => hiss(0.1, 0.05, 5000, 0, 2)) }
+function wall(a, g, n, d, push) { for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 0.72 * area(); shoot({ x: a.x - Math.sin(g) * o, z: a.z + Math.cos(g) * o, k: a.k }, 'slab', g, 6.5, d * 0.62, { pierce: 60, push, life: 0.8, s: 1.3 }) } sfx('wall', 0.1, () => { tone(85, 0.3, 0.16, 'sine', 50); hiss(0.2, 0.1, 260) }) }
+Object.assign(RITE, {
+  azuki(a, q) { for (let i = 0; i < 46; i++) wait(i * 0.032, () => { for (let j = 0; j < 4; j++) shoot(a, 'bean', i * 0.29 + (j / 4) * TAU, 10, 2.6 * q, { life: 0.95, s: 1.5, pierce: 1 }) }); boomFx(a, [1.5, 0.4, 0.4]) },
+  kotsu(a, q) { for (let i = 0; i < 14; i++) shoot(a, 'bone', (i / 14) * TAU, 9.5, 9 * q * 0.62, { bounce: 14, life: 2, s: 1.7, push: 2 }); boomFx(a, [1.4, 1.3, 1]) },
+  rokuro(a, q) { for (let i = 0; i < 3; i++) wait(i * 0.3, () => { whip(a, i * 2.1, (4.5 + i * 1.5) * area(), 3.2, 15 * q); shake = Math.max(shake, 0.2) }) },
+  tsurube(a, q) { const p = thick(a, 8, 5) || me; plunge(p.x, p.z, 5.2 * area(), 42 * q, a, true) },
+  raiju(a, q) { for (let i = 0; i < 26; i++) wait(i * 0.055, () => { const pool = []; each(me.x, me.z, 9, (f) => { pool.push(f) }); const f = pool[(Math.random() * pool.length) | 0]; if (f) zap(f, 12 * q, a.k) }); boomFx(a, [1.5, 1.5, 0.6]) },
+  yukion(a, q) { fx(3, me.x, 0.1, me.z, 1, [0.7, 1.4, 1.8], 0.8, { grow: 30, p: 0.1 }); frost(me.x, me.z, 9.5, 14 * q, 2.6, a); shake = Math.max(shake, 0.25) },
+  kumo(a, q) { const seen = new Set(); for (let i = 0; i < 9; i++) wait(i * 0.08, () => { const f = nearest(me.x + rnd(6, -6), me.z + rnd(7, -7), 6, seen); if (f) { seen.add(f); web(f.x, f.z, 2.3 * area(), 2.4 * q, 4.5, a) } }); boomFx(a, [1.3, 1.3, 1.5]) },
+  nuri(a, q) { for (let i = 0; i < 22; i++) shoot({ x: a.x + Math.cos((i / 22) * TAU) * 0.8, z: a.z + Math.sin((i / 22) * TAU) * 0.8, k: a.k }, 'slab', (i / 22) * TAU, 6.2, 15 * q, { pierce: 80, push: 15, life: 1.25, s: 1.6 }); boomFx(a, [1.1, 1.1, 1.2]); shake = Math.max(shake, 0.35) },
+})
+const REACH = { azuki: 6, kotsu: 6.4, rokuro: 2.7, tsurube: 6.4, raiju: 6.5, yukion: 5, kumo: 5.6, nuri: 4.6, chochin: 6.4, fox: 7.2, kappa: 5.6, karakasa: 3.8, hitotsu: 6, itachi: 4.2, tanuki: 2 }
 function beam(a, g, len, d, w) {
   const x = a.x + Math.cos(g) * len / 2, z = a.z + Math.sin(g) * len / 2; fx(4, x, 0.95, z, len, [0.7, 1.5, 1.7], 0.26, { h: w * 1.5, rot: -g, p: 0.1 }); fx(1, a.x, 1.1, a.z, 0.9, [0.8, 1.6, 1.8], 0.2)
   const c = Math.cos(g), s = Math.sin(g); each(x, z, len / 2, (f) => { const u = (f.x - a.x) * c + (f.z - a.z) * s, v = Math.abs(-(f.x - a.x) * s + (f.z - a.z) * c); if (u > -0.3 && u < len + f.r && v < w + f.r) hit(f, d, { by: a.k, slow: 1.4 }) }); sfx('beam', 0.08, () => tone(900, 0.16, 0.035, 'sawtooth', 300))
@@ -257,7 +301,7 @@ function beam(a, g, len, d, w) {
 const ghost = (a, i) => { if (!i) return [a.x, a.z]; const c = Math.cos((i / 3) * TAU), s = Math.sin((i / 3) * TAU), x = a.x - me.x, z = a.z - me.z; return [me.x + x * c - z * s, me.z + x * s + z * c] }
 function fight(dt) {
   for (const a of troop) {
-    if (a.hop > 0) a.hop -= dt; if (a.beat > 0) a.beat -= dt
+    if (a.lash > 0) a.lash -= dt; if (a.hop > 0) a.hop -= dt; if (a.beat > 0) a.beat -= dt
     const q = might(a); if (a.pulse > 0) a.pulse -= dt
     if (a.t === 4 && (a.rite -= dt * pace()) <= 0) { a.rite = nearest(a.x, a.z, 9) ? (has('rite') ? 5.1 : 8.5) : 0.5; if (a.rite > 1) RITE[a.k](a, q) }
     if (a.k === 'onibi') { a.cd -= dt * pace(); if (a.cd <= 0) { a.cd = 0.26; for (let i = 0; i < (a.t > 2 ? 3 : 1); i++) { const [x, z] = ghost(a, i); each(x, z, (a.t ? 0.95 : 0.5) * girth(a) * area(), (f) => hit(f, 5.2 * q * (a.t > 2 ? 0.45 : a.t ? 0.62 : 1), { by: a.k, fire: 1 })) } } }
@@ -288,8 +332,9 @@ function spawn(dt) {
     happen(what, k, n)
   }
 }
-function arrive(kinds, max) { while (run.bud > 1) { run.bud--; if (foes.length >= max) continue; const p = spot(); if (!p) continue; let r = rnd(Object.values(kinds).reduce((a, b) => a + b)), k; for (const [n, v] of Object.entries(kinds)) { k = n; if ((r -= v) < 0) break } foe(k, ...p) } }
+function arrive(kinds, max) { while (run.bud > 1) { run.bud--; if (foes.length >= max) continue; const p = spot(); if (!p) continue; let r = rnd(Object.values(kinds).reduce((a, b) => a + b)), k; for (const [n, v] of Object.entries(kinds)) { k = n; if ((r -= v) < 0) break } foe(run.cast[k] || k, ...p) } }
 function happen(what, k, n) {
+    k = run.cast[k] || k
     if (what === 'elite') { const p = spot() || [me.x + 8, me.z]; foe(k, ...p, true); say(`<b>${nameOf(k, 1)}</b>がやって来る<small>倒せば、そのまま仲間にできる</small>`, 3.4); sfx('warn', 1, () => { drum(ac.currentTime, 0.4, 60); drum(ac.currentTime + 0.18, 0.4, 60) }) }
     if (what === 'ring') { say('囲まれた', 1.6); for (let i = 0; i < n; i++) { const a = (i / n) * TAU, x = me.x + Math.cos(a) * 7.6, z = me.z + Math.sin(a) * 9; if (YOKAI[k].fly || TOWN.free(x, z, 0.35)) foe(k, x, z) } }
     if (what === 'boss') bossIn(k)
@@ -297,17 +342,17 @@ function happen(what, k, n) {
 // After dawn is refused the night only thickens: one kind leads each spell, and lords come in turn.
 const WATCH = 110
 function endless(dt) {
-  const t = time - run.e0, n = 1 + Math.floor(t / WATCH), lead = KEYS[Math.floor(t / 24) % 8], boss = run.bosses.some((b) => b.hp > 0)
+  const t = time - run.e0, n = 1 + Math.floor(t / WATCH), kinds = bill(), lead = kinds[Math.floor(t / 24) % kinds.length], boss = run.bosses.some((b) => b.hp > 0)
   if (n > run.night) { run.night = n; say(`<b>第${kan(n)}夜</b><small>闇がまた一段、濃くなった</small>`, 3.6); sfx('warn', 1, () => { drum(ac.currentTime, 0.5, 52); drum(ac.currentTime + 0.3, 0.5, 52) }) }
-  run.bud += dt * Math.min(24, 12 + t * 0.03) * (boss ? 0.6 : 1); arrive(Object.fromEntries(KEYS.map((k) => [k, k === lead ? 7 : 1])), Math.min(250, 130 + t * 0.35) * (boss ? 0.7 : 1))
-  if ((run.tE -= dt) < 0) { run.tE = Math.max(9, 25 - n * 2); happen('elite', KEYS[(Math.random() * 8) | 0]) }
-  if ((run.tR -= dt) < 0) { run.tR = 38; happen('ring', KEYS[(Math.random() * 8) | 0], Math.min(44, 22 + n * 4)) }
+  run.bud += dt * Math.min(24, 12 + t * 0.03) * (boss ? 0.6 : 1); arrive(Object.fromEntries(kinds.map((k) => [k, k === lead ? 7 : 1])), Math.min(250, 130 + t * 0.35) * (boss ? 0.7 : 1))
+  if ((run.tE -= dt) < 0) { run.tE = Math.max(9, 25 - n * 2); happen('elite', kinds[(Math.random() * kinds.length) | 0]) }
+  if ((run.tR -= dt) < 0) { run.tR = 38; happen('ring', kinds[(Math.random() * kinds.length) | 0], Math.min(44, 22 + n * 4)) }
   if ((run.tB -= dt) < 0) { run.tB = WATCH; run.boss = (run.boss || 0) + 1; for (const k of run.boss % 3 === 0 ? ['wheel', 'gasha'] : run.boss % 2 ? ['wheel'] : ['gasha']) happen('boss', k) }
 }
 function onward() { audio(); run.endless = 1; run.e0 = time; run.night = 1; run.tE = 10; run.tR = 24; run.tB = 70; run.dusk = 1; dawn = 0; me.inv = 3; me.hp = Math.min(me.max, me.hp + me.max * 0.5); run.bosses = []; stick.on = false; stick.x = stick.z = 0; hudKey = ''; show('play'); say('<b>終わらない夜</b><small>灯が消えるまで、どこまで歩けるか</small>', 4.5) }
 function step(dt) {
   for (let i = 0; i < foes.length; i++) {
-    const f = foes[i], y = YOKAI[f.k]; f.flash -= dt; if (frozen()) { f.age += dt; f.kx = f.kz = 0; continue } f.t += dt; f.age += dt; if (f.slow > 0) f.slow -= dt; if (f.stun > 0) f.stun -= dt
+    const f = foes[i], y = YOKAI[f.k]; f.flash -= dt; if (frozen()) { f.age += dt; f.kx = f.kz = 0; continue } f.t += dt; f.age += dt; if (f.slow > 0) f.slow -= dt; if (f.stun > 0) f.stun -= dt; if (f.ice > 0) f.ice -= dt
     if (f.burn > 0) { f.burn -= dt; f.bt = (f.bt || 0) - dt; if (f.bt <= 0) { f.bt = 0.5; hit(f, f.burnD * 0.5, { by: 'ember' }); if (f.hp <= 0) continue } if (Math.random() < 0.12) fx(1, f.x + rnd(0.3, -0.3), rnd(1.2, 0.4), f.z, 0.3, [1.4, 0.6, 0.15], 0.4, { vy: 1.4 }) }
     let gx = me.x - f.x, gz = me.z - f.z, D = hyp(gx, gz) || 1
     if (D > 21) { const p = spot(); if (p) { f.x = p[0]; f.z = p[1]; f.age = 0 } continue }
@@ -321,7 +366,7 @@ function step(dt) {
     let v = f.v * (f.slow > 0 ? f.slowK : 1) * (f.stun > 0 ? 0 : 1)
     if (f.k === 'karakasa') v *= Math.max(0.15, Math.sin(f.t * 5.2)) * 1.75
     if (f.k === 'itachi' && !f.stun) { f.cd -= dt; if (f.cd < 0 && D < 5.5 && D > 1.6) { f.cd = rnd(6, 4); f.rush = 0.85; f.rx = gx / D; f.rz = gz / D } if (f.rush > 0) { f.rush -= dt; if (f.rush > 0.4) v = 0; else { f.dx = f.rx; f.dz = f.rz; v = f.v * 3.6; if (Math.random() < 0.4) fx(1, f.x, 0.4, f.z, 0.5, [0.5, 0.9, 0.9], 0.25) } } }
-    if ((f.k === 'fox' || f.k === 'chochin') && time > 120 && !f.stun) { f.cd -= dt; if (f.cd < 0 && D < 8) { f.cd = rnd(13, 7) * (f.big ? 0.35 : 1); if (bolts.length < 26 || f.big) { const g = Math.atan2(gz, gx); for (let n = f.big ? -1 : 0; n <= (f.big ? 1 : 0); n++) bolt(f.x, f.z, g + n * 0.3, 3.1, f.d * 0.9) } } }
+    if ((f.k === 'fox' || f.k === 'chochin' || f.k === 'azuki' || f.k === 'kotsu') && time > 120 && !f.stun) { f.cd -= dt; if (f.cd < 0 && D < 8) { f.cd = rnd(13, 7) * (f.big ? 0.35 : 1); if (bolts.length < 26 || f.big) { const g = Math.atan2(gz, gx); for (let n = f.big ? -1 : 0; n <= (f.big ? 1 : 0); n++) bolt(f.x, f.z, g + n * 0.3, 3.1, f.d * 0.9, f.k === 'kotsu' ? { k: 'bone' } : {}) } } }
     if (f.big) { f.cd2 = (f.cd2 ?? 3) - dt; if (f.cd2 < 0 && D < 5) { f.cd2 = 4.5; slam(f.x + (gx / D) * Math.min(D, 2.4), f.z + (gz / D) * Math.min(D, 2.4), 1.9, 0.85, f.d * 1.2); f.stun = 0.9 } }
     let sx = 0, sz = 0, c = 0
     for (let k = head[cell(f.x, f.z)]; k >= 0 && c < 6; k = next[k]) { const o = foes[k]; if (!o || o === f) continue; const a = f.x - o.x, b = f.z - o.z, l = hyp(a, b) || 0.01, m = (f.r + o.r) * 1.05; if (l < m) { sx += (a / l) * (m - l); sz += (b / l) * (m - l); c++ } }
@@ -412,6 +457,8 @@ function take(id) {
   else { run.f[id] = lvl(id) + 1; if (id === 'body') { me.max += 25; me.hp = Math.min(me.max, me.hp + 40) } fx(3, me.x, 0.08, me.z, 0.6, GOLD, 0.5, { grow: 7, p: 0.15 }) }
   me.inv = Math.max(me.inv, 0.8); sfx('take', 0.1, () => { hiss(0.12, 0.14, 2600); drum(ac.currentTime, 0.2, 120) }); tray()
 }
+const bill = () => [...new Set(Object.values(run.cast))]
+function tonight(must) { const c = {}; for (const [s, two] of Object.entries(SLOT)) { const w = two.map((k) => (must.includes(k) ? 1e6 : save.book[k] === undefined ? 2.4 : 1)); c[s] = rnd(w[0] + w[1]) < w[0] ? two[0] : two[1] } return c }
 const kan = (n) => { if (n > 99) return String(n); const d = '〇一二三四五六七八九'; return n < 10 ? d[n] : (n > 19 ? d[(n / 10) | 0] : '') + '十' + (n % 10 ? d[n % 10] : '') }
 
 // ---- one tick
@@ -427,17 +474,21 @@ function tick(dt) {
   if (dawn) { dawn += dt / 3.4; if (dawn > 1.35 && mode === 'play') over(true) }
   if (run.ups > 0 && mode === 'play' && !dawn && slowmo <= 0) { run.ups--; choose() }
 }
+const TRAIL = { fire: [1.3, 0.5, 0.12], bfire: [0.25, 0.6, 1.4], bone: [0.9, 0.85, 0.6] }, SHINE = { fire: [1.2, 0.5, 0.1], bfire: [0.15, 0.55, 1.2], water: [0.15, 0.55, 1.2], bean: [1, 0.2, 0.2], bone: [1, 0.9, 0.55] }
 function things(dt) {
   for (const s of shots) {
     s.t += dt; s.life -= dt
     if (s.home) { if (s.home.hp <= 0) s.home = nearest(s.x, s.z, 6) || null; if (s.home) { const a = Math.atan2(s.home.z - s.z, s.home.x - s.x), v = 4 + s.t * 7, k = 1 - Math.exp(-dt * (4 + s.t * 7)); s.vx += (Math.cos(a) * v - s.vx) * k; s.vz += (Math.sin(a) * v - s.vz) * k } }
+    if (s.bounce) { if (TOWN.solid(s.x + s.vx * dt * 1.5, s.z)) { s.vx = -s.vx; s.bounce--; s.life = Math.max(s.life, 0.8) } if (TOWN.solid(s.x, s.z + s.vz * dt * 1.5)) { s.vz = -s.vz; s.bounce--; s.life = Math.max(s.life, 0.8) } }
     s.x += s.vx * dt; s.z += s.vz * dt
     if (s.whirl) { s.tick -= dt; const go = s.tick <= 0; if (go) s.tick = 0.22; each(s.x, s.z, s.whirl, (f) => { if (!f.boss && !f.big) { f.kx += (s.x - f.x) * dt * 26; f.kz += (s.z - f.z) * dt * 26 } if (go) hit(f, s.d, { by: s.by }) }); continue }
-    if (s.kind !== 'water' && Math.random() < 0.35) fx(1, s.x, s.y, s.z, 0.26 * s.s, s.kind === 'fire' ? [1.3, 0.5, 0.12] : [0.25, 0.6, 1.4], 0.25)
+    if (TRAIL[s.kind] && Math.random() < 0.35) fx(1, s.x, s.y, s.z, 0.26 * s.s, TRAIL[s.kind], 0.25)
     each(s.x, s.z, s.r * (s.s > 1.4 ? 1.35 : 1), (f) => {
       if (s.seen?.has(f)) return; const l = hyp(s.vx, s.vz) || 1, o = { by: s.by, fire: s.fire, slow: s.slow }; if (s.push) { o.kx = (s.vx / l) * s.push; o.kz = (s.vz / l) * s.push }
       if (s.boom) { fx(1, s.x, 0.7, s.z, s.boom * 2.4, [1.2, 0.5, 0.12], 0.2, { a: 0.4 }); blast(s.x, s.z, s.boom, s.d, o); s.life = 0; return false }
-      hit(f, s.d, o); if (s.pierce-- <= 0) { s.life = 0; puff(s.x, s.y, s.z, 3, s.kind === 'fire' ? [1.4, 0.6, 0.2] : [0.3, 0.8, 1.5], 2, 0.2); return false } (s.seen ??= new Set()).add(f)
+      hit(f, s.d, o)
+      if (s.bounce > 0) { s.bounce--; s.seen = new Set([f]); const n = nearest(s.x, s.z, 5.5, s.seen), v = hyp(s.vx, s.vz), g = n ? Math.atan2(n.z - s.z, n.x - s.x) : Math.atan2(s.vz, s.vx) + Math.PI + rnd(0.8, -0.8); s.vx = Math.cos(g) * v; s.vz = Math.sin(g) * v; s.life = 1; fx(3, s.x, 0.5, s.z, 0.4, [1.5, 1.4, 1.1], 0.16, { grow: 5, p: 0.3 }); sfx('clack', 0.06, () => tone(rnd(1500, 1100), 0.05, 0.04, 'square')); return false }
+      if (s.pierce-- <= 0) { s.life = 0; puff(s.x, s.y, s.z, 3, s.kind === 'fire' ? [1.4, 0.6, 0.2] : [0.3, 0.8, 1.5], 2, 0.2); return false } (s.seen ??= new Set()).add(f)
     })
   }
   shots = shots.filter((s) => s.life > 0)
@@ -493,7 +544,8 @@ function paint(dt) {
   for (const f of foes) {
     if (!see(f.x, f.z)) continue
     const hop = f.k === 'karakasa' ? Math.max(0, Math.sin(f.t * 5.2)) * 0.5 : f.fly ? 0.35 + Math.sin(f.t * 3) * 0.12 : 0, st = f.stun > 0, sh = f.rush > 0.4 ? Math.sin(clock * 60) * 0.06 : 0
-    GFX.stand(f.k + (f.big ? 'B' : '') + (st ? 0 : Math.floor(f.t * (f.slow > 0 ? 2.5 : 5)) & 3), f.x + sh, hop, f.z, { s: f.big ? 1.12 : 0.9, edge: f.rush > 0.4 ? [1.8, 0.4, 0.3] : EVIL, tint: frozen() ? [0.5, 0.72, 0.95] : f.slow > 0.2 ? [0.55, 0.8, 1.15] : [0.78, 0.66, 0.92], flip: f.face, flash: f.flash > 0 ? 0.75 : 0, fade: Math.min(1.1, f.age * 2.2), light: TOWN.light(f.x, f.z) })
+    GFX.stand(f.k + (f.big ? 'B' : '') + (st ? 0 : Math.floor(f.t * (f.slow > 0 ? 2.5 : 5)) & 3), f.x + sh, hop, f.z, { s: f.big ? 1.12 : 0.9, edge: f.rush > 0.4 ? [1.8, 0.4, 0.3] : EVIL, tint: frozen() ? [0.5, 0.72, 0.95] : f.ice > 0 ? [0.5, 1, 1.5] : f.slow > 0.2 ? [0.55, 0.8, 1.15] : [0.78, 0.66, 0.92], flip: f.face, flash: f.flash > 0 ? 0.75 : 0, fade: Math.min(1.1, f.age * 2.2), light: TOWN.light(f.x, f.z) })
+    if (f.ice > 0) { const z = f.big ? 2.6 : 1.55; GFX.icon(GFX.fx, 'ice', f.x, f.big ? 0.9 : 0.6, f.z + 0.15, z, Math.min(0.7, f.ice * 4), 0.35) }
     if (f.big) { GFX.spark(GFX.fx, 9, f.x, 0.02, f.z + 0.45, 1.6, 0.14, [0.05, 0.02, 0.06], 0.8, 0); GFX.spark(GFX.fx, 9, f.x - 0.78 * (1 - f.hp / f.max), 0.03, f.z + 0.46, 1.56 * (f.hp / f.max), 0.09, [1.3, 0.25, 0.3], 1, 0) }
   }
   for (const b of run.bosses || []) {
@@ -519,11 +571,14 @@ function paint(dt) {
   for (const o of zones) { const k = Math.min(1, o.t * 5, (o.life - o.t) * 2), p = 0.5 + 0.5 * Math.sin(clock * 5); GFX.stand('toro0' in ART.f ? 'toro0' : 'toro', o.x, 0, o.z, { s: 0.85, edge: GOLD, light: TOWN.light(o.x, o.z), fade: k * 1.1 }); GFX.spark(GFX.fx, 2, o.x, 0.05, o.z, o.r * 2 * k, o.r * 2 * k, [1.4, 0.75, 0.25], 0.42, 0.7, 0, 0.08, 0.35 + p * 0.15); lamp(o.x, 1.5, o.z + 0.5, [2, 1.1, 0.4], 8); GFX.spark(GFX.fx, 1, o.x, 1, o.z, 3, 3, [1.3, 0.7, 0.2], 0.4 * k, 1) }
   if (run.decoy) { const o = run.decoy, q = o.t < 1.2 ? Math.sin(clock * 40) * 0.05 : 0; GFX.stand('jizo', o.x + q, 0, o.z, { s: 1.15, edge: GOLD, light: TOWN.light(o.x, o.z), flash: o.t < 1.2 && Math.floor(clock * 10) % 2 ? 0.5 : 0 }); GFX.spark(GFX.fx, 3, o.x, 0.05, o.z, 1.8 + Math.sin(clock * 5) * 0.2, 1.8, GOLD, 0.7, 1, 0, 0.14) }
   if (who('yuki') && mode === 'play') GFX.spark(GFX.fx, 2, me.x, 0.04, me.z, 5, 5, [0.35, 0.8, 1.3], 0.13, 0.9, 0, 0.06, 0.4)
+  for (const a of troop) if (a.lash > 0) { const u = 1 - a.lash / 0.24, r = [2.4, 3.4, 3.4, 3.8, 4.2][a.t], w = a.t ? 2.4 : 1.05; for (let i = 1; i < 9; i++) { const g = a.lg - w + 2 * w * u - (1 - i / 8) * 0.5, l = (r * i) / 8; GFX.spark(GFX.fx, 1, a.x + Math.cos(g) * l, 1.1, a.z + Math.sin(g) * l, 0.5, 0.5, [1.5, 1.05, 0.8], 0.9, 0.4) } }
   if (lvl('lamp') && mode === 'play') { const r = (1.5 + 0.2 * lvl('lamp')) * area() * 2; GFX.spark(GFX.fx, 2, me.x, 0.04, me.z, r, r, [1.3, 0.6, 0.15], 0.22 + 0.05 * Math.sin(clock * 7), 0.9, 0, 0.1, 0.4) }
   if (run.rush > 0) for (const a of troop) GFX.spark(GFX.fx, 3, a.x, 0.05, a.z, 1.5, 1.5, [1.6, 1, 0.3], 0.5 + 0.3 * Math.sin(clock * 16), 1, 0, 0.18)
   if (run.rage > 0) { GFX.spark(GFX.fx, 7, me.x, 0.06, me.z, 3.4, 3.4, [1.3, 0.35, 1], 0.5, 1, 0, -clock * 5); for (const a of troop) if (Math.random() < 0.09 && see(a.x, a.z)) fx(1, a.x + rnd(0.4, -0.4), rnd(1.2, 0.3), a.z, 0.34, [1.3, 0.3, 1.1], 0.45, { vy: 2 }) }
-  for (const s of shots) { if (!see(s.x, s.z)) continue; if (s.whirl) { for (let j = 0; j < 4; j++) GFX.spark(GFX.fx, 7, s.x, 0.15 + j * 0.45, s.z, s.whirl * (1.2 + j * 0.35), s.whirl * (1.2 + j * 0.35), [0.5, 1.3, 1.3], 0.55 * Math.min(1, s.life * 3), 0.7, 0, clock * 9 + j); continue } const a = -Math.atan2(s.vz, s.vx); GFX.icon(GFX.fx, s.kind, s.x, s.y, s.z, 1.25 * s.s, 1, 0.45, s.kind === 'water' ? a : clock * 6); GFX.spark(GFX.fx, 1, s.x, s.y, s.z, 1.1 * s.s, 1.1 * s.s, s.kind === 'fire' ? [1.2, 0.5, 0.1] : [0.15, 0.55, 1.2], 0.2, 1) }
-  for (const f of fxs) { const u = f.t / f.life, a = f.tele ? 0.55 + 0.45 * u : (1 - u) * f.a; GFX.spark(GFX.fx, f.mode, f.x, f.y, f.z, f.w, f.h, f.c, f.tele ? a * f.a : a, f.add, f.rot, f.p, f.tele && f.mode === 2 ? 0.1 + 0.35 * u : f.q); if (f.tele && f.mode === 2) GFX.spark(GFX.fx, 2, f.x, f.y + 0.01, f.z, f.w * u, f.w * u, [1.6, 0.35, 0.2], 0.3, 0.5, 0, 0.1, 1) }
+  for (const w of webs) { const k = Math.min(1, w.t * 6, (w.life - w.t) * 3); GFX.spark(GFX.fx, 7.35, w.x, 0.06, w.z, w.r * 2 * k, w.r * 2 * k, [1.15, 1.15, 1.35], 0.9 * k, 0.5, w.rot); GFX.spark(GFX.fx, 2, w.x, 0.05, w.z, w.r * 2 * k, w.r * 2 * k, [0.7, 0.6, 1.1], 0.22, 0.6, 0, 0.1, 0.5) }
+  for (const o of drops) { const u = Math.min(1, o.t / 0.38); GFX.stand(o.k, o.x, 8.5 * (1 - u * u), o.z, { s: o.s, edge: GOLD, light: 8.3, rot: Math.sin(o.t * 30) * 0.08 }) }
+  for (const s of shots) { if (!see(s.x, s.z)) continue; if (s.kind === 'slab') { GFX.stand('slab', s.x, 0, s.z, { s: 0.95 * s.s, sy: Math.min(1, s.t * 9, s.life * 6), edge: [0.9, 0.75, 0.4], light: 8.3 }); continue } if (s.whirl) { for (let j = 0; j < 4; j++) GFX.spark(GFX.fx, 7, s.x, 0.15 + j * 0.45, s.z, s.whirl * (1.2 + j * 0.35), s.whirl * (1.2 + j * 0.35), [0.5, 1.3, 1.3], 0.55 * Math.min(1, s.life * 3), 0.7, 0, clock * 9 + j); continue } const a = -Math.atan2(s.vz, s.vx); GFX.icon(GFX.fx, s.kind, s.x, s.y, s.z, 1.25 * s.s, 1, 0.45, s.kind === 'water' ? a : clock * 6); GFX.spark(GFX.fx, 1, s.x, s.y, s.z, 1.1 * s.s, 1.1 * s.s, SHINE[s.kind], 0.2, 1) }
+  for (const f of fxs) { if (f.seg) { const [x0, y0, x1, y1] = f.seg, sy = (y1 - y0) * 0.645, l = hyp(x1 - x0, sy); GFX.spark(GFX.fx, 9.5, (x0 + x1) / 2, (y0 + y1) / 2, f.z, 0.11, l + 0.05, f.c, 1 - f.t / f.life, 1, -Math.atan2(x1 - x0, sy)); continue } const u = f.t / f.life, a = f.tele ? 0.55 + 0.45 * u : (1 - u) * f.a; GFX.spark(GFX.fx, f.mode, f.x, f.y, f.z, f.w, f.h, f.c, f.tele ? a * f.a : a, f.add, f.rot, f.p, f.tele && f.mode === 2 ? 0.1 + 0.35 * u : f.q); if (f.tele && f.mode === 2) GFX.spark(GFX.fx, 2, f.x, f.y + 0.01, f.z, f.w * u, f.w * u, [1.6, 0.35, 0.2], 0.3, 0.5, 0, 0.1, 1) }
   // enemy fire always reads above everything else on the ground
   for (const b of bolts) { GFX.spark(GFX.over, 1, b.x, 0.7, b.z, 1.3 * b.s, 1.3 * b.s, [1.4, 0.12, 0.3], 0.75, 0.8); GFX.icon(GFX.over, b.k, b.x, 0.7, b.z, 1.35 * b.s, 1, 0.1, clock * 7, [1.3, 0.75, 0.9]) }
   for (const n of nums) { const s = String(n.v), z = n.crit ? 1.6 : 0.95, u = n.t / 0.7; for (let i = 0; i < s.length; i++) GFX.icon(GFX.over, 'd' + s[i], n.x + (i - (s.length - 1) / 2) * 0.24 * z, n.y + u * 0.9, n.z, z, Math.min(1, 3 - u * 3), 0, 0, n.crit ? [1.6, 1.1, 0.3] : [1, 1, 1]) }
@@ -561,12 +616,12 @@ function status() { // what is in force, and where things lie beyond the edge
 }
 const plain = (k) => { const f = ART.f[k], c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; c.getContext('2d').drawImage(GFX.tex.colorImg, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); return c }
 function reset() {
-  zones = []; ghosts = []; me.rush = 0; foes = []; dazed = []; troop = []; shots = []; bolts = []; souls = []; items = []; fires = []; fxs = []; nums = []; later = []; time = 0; dawn = 0; slowmo = 0; shake = 0; hurtFlash = 0
+  webs = []; drops = []; zones = []; ghosts = []; me.rush = 0; foes = []; dazed = []; troop = []; shots = []; bolts = []; souls = []; items = []; fires = []; fxs = []; nums = []; later = []; time = 0; dawn = 0; slowmo = 0; shake = 0; hurtFlash = 0
   Object.assign(me, { x: 3.5, z: 19.5, dx: 0, dz: 1, vx: 0, vz: 0, hp: 100, max: 100, lv: 1, xp: 0, need: need(1), inv: 0, flash: 0, walk: 0, ring: 0.6 }); trail = Array.from({ length: 60 }, (_, i) => [me.x, me.z - 9 + i * 0.15])
-  run = { f: {}, kills: 0, hits: 0, bud: 0, ev: 0, bosses: [], since: 0, last: 0, xp: 0, ups: 0, by: {}, met: new Set(), fresh: [], long: 0, fused: 0, top: 0, stop: 0, stopM: 1, rage: 0, rageM: 1, ward: 0, drop: 0, lay: 14, used: {}, act: save.act, pas: save.pas, cool: 0, casts: 0, rush: 0, glow: 0, stood: 0, hero: save.hero, deep: save.deep, rolls: up('roll'), lords: [], paid: 0, night: 0, dusk: 0, decoy: null, taught: 0 }; trayKey = hudKey = ''; buffKey = '-'; $('marks').replaceChildren(); $('boss').hidden = true; $('say').classList.remove('on'); TOWN.flow(me.x, me.z)
+  run = { f: {}, kills: 0, hits: 0, bud: 0, ev: 0, bosses: [], since: 0, last: 0, xp: 0, ups: 0, by: {}, met: new Set(), fresh: [], long: 0, fused: 0, top: 0, stop: 0, stopM: 1, rage: 0, rageM: 1, ward: 0, drop: 0, lay: 14, used: {}, act: save.act, pas: save.pas, cool: 0, casts: 0, rush: 0, glow: 0, stood: 0, hero: save.hero, deep: save.deep, rolls: up('roll'), cast: tonight([save.mate, up('friend') ? save.friend : '', save.hero === 'neko' ? 'onibi' : '']), lords: [], paid: 0, night: 0, dusk: 0, decoy: null, taught: 0 }; trayKey = hudKey = ''; buffKey = '-'; $('marks').replaceChildren(); $('boss').hidden = true; $('say').classList.remove('on'); TOWN.flow(me.x, me.z)
 }
 const show = (m) => { mode = m; document.body.dataset.mode = m }
-function start() { audio(); reset(); me.hp = me.max = 110 + 10 * up('oil') - (who('tengu') ? 15 : who('neko') ? 25 : 0); if (who('neko')) for (let i = 0; i < 2; i++) join('onibi', 0, me.x, me.z - 1, true); if (YOKAI[save.friend]) for (let i = 0; i < up('friend'); i++) join(save.friend, 0, me.x, me.z - 1, true); $('ck').textContent = ACTIVE[run.act][0]; $('cast').setAttribute('aria-label', `技：${ACTIVE[run.act][1]}`); if (has('pack')) for (const k of ['karakasa', 'hitotsu']) join(k, 0, me.x, me.z - 1, true); cam.x = me.x; cam.z = me.z; join('chochin', 0, me.x, me.z - 1, true); tray(); hud(); show('play'); say(`指をすべらせて歩く<small>攻撃は行列がひとりでに行う。右下で「${ACTIVE[run.act][1]}」</small>`, 5.5) }
+function start() { audio(); reset(); me.hp = me.max = 110 + 10 * up('oil') - (who('tengu') ? 15 : who('neko') ? 25 : 0); if (who('neko')) for (let i = 0; i < 2; i++) join('onibi', 0, me.x, me.z - 1, true); if (YOKAI[save.friend]) for (let i = 0; i < up('friend'); i++) join(save.friend, 0, me.x, me.z - 1, true); $('ck').textContent = ACTIVE[run.act][0]; $('cast').setAttribute('aria-label', `技：${ACTIVE[run.act][1]}`); if (has('pack')) for (const k of [run.cast.karakasa, run.cast.hitotsu]) join(k, 0, me.x, me.z - 1, true); cam.x = me.x; cam.z = me.z; join(YOKAI[save.mate] ? save.mate : 'chochin', 0, me.x, me.z - 1, true); tray(); hud(); show('play'); say(`指をすべらせて歩く<small>攻撃は行列がひとりでに行う。右下で「${ACTIVE[run.act][1]}」</small>`, 5.5) }
 // what a night was worth; paid once at dawn and topped up if the walk goes on
 const worth = () => Math.floor((run.kills / 60 + time / 10 + run.lords.reduce((s, k) => s + (k === 'wheel' ? 10 : 30), 0) + troop.reduce((s, a) => s + (a.t === 4 ? 12 : a.t === 3 ? 5 : 0), 0)) * (1 + 0.3 * run.deep) * (1 + 0.1 * up('luck')))
 function over(won, left) {
@@ -595,6 +650,7 @@ function openGear() {
     if (hero) b.querySelector('i').append(plain(v[3] + 'F0'))
     b.onclick = () => { audio(); if (!mine) { if (save.virtue < cost) return tone(180, 0.16, 0.06, 'square'); save.virtue -= cost; save[bag].push(k); [0, 4, 7, 12].forEach((s, i) => tone(523 * 2 ** (s / 12), 0.3, 0.06, 'triangle', ac ? ac.currentTime + i * 0.07 : 0)) } save[key] = k; keep(); tone(700, 0.15, 0.05); const y = $('gearp').scrollTop; openGear(); $('gearp').scrollTop = y }; return b
   }))
+  $('mates').replaceChildren(...KEYS.map((k) => { const b = document.createElement('button'), met = save.book[k] !== undefined; b.append(portrait(k, 0)); b.disabled = !met; b.setAttribute('aria-pressed', save.mate === k); b.setAttribute('aria-label', met ? nameOf(k, 0) : 'まだ出会っていない'); b.onclick = () => { audio(); save.mate = k; keep(); tone(700, 0.15, 0.05); const y = $('gearp').scrollTop; openGear(); $('gearp').scrollTop = y }; return b })); $('mt').innerHTML = `<b>${nameOf(save.mate, 0)}</b>${YOKAI[save.mate].act[0]}`
   list('whos', HERO, 'hero', 'heroes'); list('acts', ACTIVE, 'act', 'own'); list('pass', PASSIVE, 'pas', 'own')
 }
 function openShrine() {
@@ -610,14 +666,14 @@ function openBook() {
     const top = save.book[k] ?? -1, li = document.createElement('li'), row = document.createElement('div'), p = document.createElement('p')
     for (const t of [0, 1, 3, 4]) { const c = portrait(k, t); if (top >= t) n++; else c.className = 'no'; row.append(c) }
     p.innerHTML = top < 0 ? '<b>？</b>まだ出会っていない' : `<b>${nameOf(k, top)}</b>${top < 3 ? YOKAI[k].act[Math.min(1, top)] : top === 3 ? HIGH[k][0] : `奥義「${HIGH[k][1]}」：${HIGH[k][2]}`}`; li.append(row, p); return li
-  })); $('bc').textContent = `三十二の姿のうち ${n}`
+  })); $('bc').textContent = `${kan(KEYS.length * 4)}の姿のうち ${n}`
   $('tools').replaceChildren(...Object.entries(TOOL).map(([k, T]) => { const li = document.createElement('li'), has = save.tools.includes(k), c = plain(k), p = document.createElement('p'); if (!has) c.className = 'no'; p.innerHTML = has ? `<b>${T[0]}</b>${T[1]}` : `<b>？</b>${T[4]}の道具`; li.append(c, p); return li }))
 }
 const label = () => { document.querySelectorAll('.snd').forEach((b) => (b.textContent = '音 ' + (save.snd ? '入' : '切'))); document.querySelectorAll('.gfx').forEach((b) => (b.textContent = '画質 ' + ['軽', '中', '高'][GFX.quality])) }
 document.querySelectorAll('.snd').forEach((b) => (b.onclick = () => { save.snd = save.snd ? 0 : 1; keep(); if (save.snd) audio(); else ac?.suspend(); label() }))
 document.querySelectorAll('.gfx').forEach((b) => (b.onclick = () => { GFX.quality = (GFX.quality + 2) % 3; save.q = GFX.quality; keep(); fit(); label() }))
 $('play').onclick = $('again').onclick = start; $('home').onclick = $('bb').onclick = $('gb').onclick = $('sb').onclick = title; $('quit').onclick = () => (time < 15 ? title() : over(false, true)); $('more').onclick = onward; $('shrine').onclick = $('toShrine').onclick = () => { audio(); openShrine() }; $('deep').onclick = () => { audio(); save.deep = (save.deep + 1) % (save.deepest + 1); keep(); tone(500 + save.deep * 60, 0.15, 0.05); title() }; $('gear').onclick = () => { audio(); openGear() }; $('cast').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cast() }); $('cast').onclick = (e) => { if (!e.detail) cast() }; $('book').onclick = () => { audio(); openBook() }
-const rest = () => { if (mode === 'play') { show('rest'); label(); const l = Object.entries(run.f); $('own').textContent = `${HERO[run.hero][0]}　技「${ACTIVE[run.act][1]}」　心得「${PASSIVE[run.pas][1]}」${run.deep ? `　深さ${kan(run.deep)}` : ''}`; $('pl').innerHTML = l.length ? l.map(([k, v]) => `<li><b>${FUDA[k][0]}</b>${FUDA[k][1]} ×${v}</li>`).join('') : '<li>お札はまだない</li>' } else if (mode === 'rest') { show('play'); audio() } }
+const rest = () => { if (mode === 'play') { show('rest'); label(); $('tonight').replaceChildren(...bill().map((k) => { const d = document.createElement('figure'), c = portrait(k, 0), n = document.createElement('figcaption'); const met = run.met.has(k) || save.book[k] !== undefined; if (!met) c.className = 'no'; n.textContent = met ? nameOf(k, 0) : '？'; d.append(c, n); return d })); const l = Object.entries(run.f); $('own').textContent = `${HERO[run.hero][0]}　技「${ACTIVE[run.act][1]}」　心得「${PASSIVE[run.pas][1]}」${run.deep ? `　深さ${kan(run.deep)}` : ''}`; $('pl').innerHTML = l.length ? l.map(([k, v]) => `<li><b>${FUDA[k][0]}</b>${FUDA[k][1]} ×${v}</li>`).join('') : '<li>お札はまだない</li>' } else if (mode === 'rest') { show('play'); audio() } }
 $('stop').onclick = $('cont').onclick = rest
 const st = $('stage'), knob = $('knob'); let pid = null, px = 0, py = 0
 st.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || mode !== 'play') return; audio(); pid = e.pointerId; px = e.clientX; py = e.clientY; stick.on = true; stick.x = stick.z = 0; try { st.setPointerCapture(pid) } catch {} aim(e) })
