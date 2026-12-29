@@ -1,0 +1,152 @@
+// Trace the animal pictures for the stacking game and cut them into convex pieces.
+// npm install poly-decomp-es, then run from kids-game-land: BROWSER=chrome node tests/shapes.cjs
+const { chromium } = require('playwright-core'),
+  fs = require('node:fs'),
+  path = require('node:path')
+const root = path.dirname(require.resolve('openmoji/package.json'))
+// Token and size in the world, where the platform is about five units wide.
+const animals = {
+  '🐘': 2.5,
+  '🦒': 2.7,
+  '🐫': 2.2,
+  '🦏': 2.2,
+  '🐄': 2,
+  '🐖': 1.7,
+  '🐑': 1.7,
+  '🐎': 2.2,
+  '🐢': 1.5,
+  '🐊': 2.3,
+  '🐇': 1.4,
+  '🐕': 1.7,
+  '🐈': 1.6,
+  '🦘': 2,
+  '🐧': 1.5,
+  '🦆': 1.4,
+  '🦔': 1.4,
+  '🐓': 1.5,
+  '🦛': 2.2,
+  '🐿️': 1.4,
+  '🐅': 2,
+  '🦥': 1.7,
+  '🐳': 2.1,
+  '🦭': 1.8,
+  '🐻': 1.7,
+  '🐼': 1.7,
+}
+;(async () => {
+  const { quickDecomp, makeCCW, removeCollinearPoints } = require('poly-decomp-es')
+  const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' }),
+    p = await browser.newPage()
+  const out = {}
+  for (const [token, size] of Object.entries(animals)) {
+    const code = token.codePointAt(0).toString(16).toUpperCase()
+    const file = ['', '-FE0F'].map((x) => path.join(root, 'color/svg', code + x + '.svg')).find(fs.existsSync)
+    const line = await p.evaluate(
+      async (src) => {
+        const S = 144,
+          im = new Image()
+        im.src = src
+        await im.decode()
+        const cv = Object.assign(document.createElement('canvas'), { width: S, height: S }),
+          g = cv.getContext('2d')
+        g.drawImage(im, 0, 0, S, S)
+        const a = g.getImageData(0, 0, S, S).data,
+          solid = new Uint8Array(S * S)
+        for (let i = 0; i < S * S; i++) solid[i] = a[i * 4 + 3] > 90 ? 1 : 0
+        // Keep the largest connected blob.
+        const seen = new Uint8Array(S * S)
+        let blob = []
+        for (let i = 0; i < S * S; i++) {
+          if (!solid[i] || seen[i]) continue
+          const q = [i]
+          seen[i] = 1
+          for (const k of q)
+            for (const j of [k - 1, k + 1, k - S, k + S]) if (solid[j] && !seen[j]) ((seen[j] = 1), q.push(j))
+          if (q.length > blob.length) blob = q
+        }
+        const on = new Uint8Array(S * S)
+        blob.forEach((i) => (on[i] = 1))
+        // Moore boundary tracing from the first pixel.
+        const at = (x, y) => x >= 0 && y >= 0 && x < S && y < S && on[y * S + x]
+        const first = Math.min(...blob),
+          dirs = [
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [-1, 1],
+            [-1, 0],
+            [-1, -1],
+            [0, -1],
+            [1, -1],
+          ]
+        let x = first % S,
+          y = Math.floor(first / S),
+          d = 0
+        const sx = x,
+          sy = y,
+          pts = []
+        for (let n = 0; n < 4000; n++) {
+          pts.push([x, y])
+          let k = 0
+          for (; k < 8; k++) {
+            const t = (d + 6 + k) % 8
+            if (at(x + dirs[t][0], y + dirs[t][1])) {
+              d = t
+              break
+            }
+          }
+          x += dirs[d][0]
+          y += dirs[d][1]
+          if (x === sx && y === sy) break
+        }
+        return pts
+      },
+      'data:image/svg+xml;base64,' + fs.readFileSync(file).toString('base64'),
+    )
+    const thin = (pts, e) => {
+      const [a, b] = [pts[0], pts.at(-1)],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1])
+      let far = 0,
+        k = 0
+      pts.forEach((q, i) => {
+        const h = L
+          ? Math.abs((b[0] - a[0]) * (a[1] - q[1]) - (a[0] - q[0]) * (b[1] - a[1])) / L
+          : Math.hypot(q[0] - a[0], q[1] - a[1])
+        if (h > far) ((far = h), (k = i))
+      })
+      return far > e ? [...thin(pts.slice(0, k + 1), e).slice(0, -1), ...thin(pts.slice(k), e)] : [a, b]
+    }
+    let parts,
+      e = 1.8
+    for (; e < 5; e += 0.4) {
+      const half = Math.floor(line.length / 2)
+      const poly = [
+        ...thin(line.slice(0, half + 1), e).slice(0, -1),
+        ...thin([...line.slice(half), line[0]], e).slice(0, -1),
+      ].map(([x, y]) => [x / 144 - 0.5, y / 144 - 0.5])
+      makeCCW(poly)
+      removeCollinearPoints(poly, 0.02)
+      // A convex piece stays convex when it is cut across, and the engine wants short ones.
+      const cut = (q) => (q.length > 8 ? [...cut(q.slice(0, 7)), ...cut([q[0], ...q.slice(6)])] : [q])
+      parts = quickDecomp(poly)
+        .flatMap(cut)
+        .filter((q) => {
+          let s = 0
+          q.forEach(([x, y], i) => (s += x * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * y))
+          return Math.abs(s) / 2 > 0.0012
+        })
+      if (parts.length && parts.length <= 13) break
+    }
+    out[token] = [size, parts.map((q) => q.flat().map((n) => +n.toFixed(3)))]
+    console.log(token, e.toFixed(1), parts.length, parts.map((q) => q.length).join())
+  }
+  fs.writeFileSync(
+    'shapes.js',
+    '// Generated by tests/shapes.cjs: size and convex pieces for each animal, as x, y pairs.\nconst animalShapes = {\n' +
+      Object.entries(out)
+        .map(([k, v]) => "  '" + k + "': " + JSON.stringify(v))
+        .join(',\n') +
+      ',\n}\n',
+  )
+  await browser.close()
+})()

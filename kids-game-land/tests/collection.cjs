@@ -11,7 +11,7 @@ const dest = (process.env.TEMP || require('node:os').tmpdir()) + '/kids-qa/'
   await p.goto('http://127.0.0.1:4189/my-tools/kids-game-land/')
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await p.evaluate(() => {
-    if (document.body.innerText.includes('さい〜') || document.querySelectorAll('article').length !== 60)
+    if (document.body.innerText.includes('さい〜') || document.querySelectorAll('article').length !== 68)
       throw Error('home')
     let legacy = { stars: 2, plays: 1, moves: 0, time: 44, score: 120, miss: 1 }
     localStorage.setItem(

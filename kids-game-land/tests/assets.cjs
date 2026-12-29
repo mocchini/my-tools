@@ -2,9 +2,9 @@ const fs = require('node:fs'),
   path = require('node:path')
 const root = path.dirname(require.resolve('openmoji/package.json'))
 const icons = Array.from(
-  '🍓🎈🐹🐠🐇🎯🥁🧩🥕🔍👀🐾🧺🔺🔢🧮📖⏰🃏🎵🗾🏯🌏🔤🍎🎧⚽🧤🏓🎳🐬🎿🎨👾🌟🎹👗🎂🚀💎🏗🐸💡🚰🛒💰🌻♻🍳🚂🏅🦉🎓🐘🦋🏆🦄🐉👑🍉🧪🚗🍡🏃🐲💯🔠🔡✏',
+  '🍓🎈🐹🐠🐇🎯🥁🧩🥕🔍👀🐾🧺🔺🔢🧮📖⏰🃏🎵🗾🏯🌏🔤🍎🎧⚽🧤🏓🎳🐬🎿🎨👾🌟🎹👗🎂🚀💎🏗🐸💡🚰🛒💰🌻♻🍳🚂🏅🦉🎓🐘🦋🏆🦄🐉👑🍉🧪🚗🍡🏃🐲💯🔠🔡✏🦒🚲🧵🌉👹🦘🐧🪓',
 )
-if (new Set(icons).size !== 69) throw Error(icons.length)
+if (new Set(icons).size !== 77) throw Error(icons.length)
 fs.mkdirSync('stickers', { recursive: true })
 for (let icon of icons) {
   let code = icon.codePointAt(0).toString(16).toUpperCase()
@@ -26,7 +26,17 @@ fs.writeFileSync(
 
 // Bundle additional OpenMoji illustrations so the first offline visit only
 // needs one download. Existing sticker SVGs are referenced by their path.
-const sourceFiles = ['app.js', 'games.js', 'plus.js', 'fresh.js', 'variety.js', 'learn.js', 'data.js']
+const sourceFiles = [
+  'app.js',
+  'games.js',
+  'plus.js',
+  'fresh.js',
+  'tap.js',
+  'shapes.js',
+  'variety.js',
+  'learn.js',
+  'data.js',
+]
 const tokens = new Set(
   sourceFiles.flatMap(
     (f) =>

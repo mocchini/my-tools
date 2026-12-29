@@ -1,6 +1,6 @@
 importScripts('./stickers.js')
 const prefix = 'kids-game-land-' + self.registration.scope + '-',
-  version = prefix + '6'
+  version = prefix + '7'
 const files = [
   './',
   './index.html',
@@ -10,6 +10,9 @@ const files = [
   './plus.js',
   './plus.css',
   './fresh.js',
+  './shapes.js',
+  './planck.js',
+  './tap.js',
   './fresh.css',
   ...decals,
   './styles.css',

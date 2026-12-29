@@ -29,9 +29,9 @@ fs.mkdirSync(dest, { recursive: true })
       if (!b) throw Error(s)
     }
     check(
-      games.length === 60 &&
-        new Set(games.map((g) => g.id)).size === 60 &&
-        new Set(games.map((g) => g.s)).size === 60 &&
+      games.length === 68 &&
+        new Set(games.map((g) => g.id)).size === 68 &&
+        new Set(games.map((g) => g.s)).size === 68 &&
         games.every((g) => g.description && g.howTo && g.cat && g.mount),
       'games',
     )
@@ -80,7 +80,7 @@ fs.mkdirSync(dest, { recursive: true })
   await p.reload()
   assert(
     await p.evaluate(
-      () => state.level === 'hard' && !state.sound && state.fav[0] === 'merge' && state.recent[0] === 'map',
+      () => state.level === 'hard' && !state.sound && state.fav[0] === 'animals' && state.recent[0] === 'map',
     ),
   )
   await p.evaluate(() => {
@@ -93,7 +93,7 @@ fs.mkdirSync(dest, { recursive: true })
   await p.reload()
   assert(
     await p.evaluate(
-      () => record(games[5]).score === 10 && record(games[5]).stars === 1 && games.length === 60,
+      () => record(games[5]).score === 10 && record(games[5]).stars === 1 && games.length === 68,
     ),
   )
   await p.evaluate(() => localStorage.setItem(key, '{oops'))
@@ -185,8 +185,8 @@ fs.mkdirSync(dest, { recursive: true })
               $('.field').dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY: 300 }))
             advance(700)
           }
-          if (d) doClick('.finish')
-          else if (run === c) throw Error('no overflow')
+          if (d && run === c) doClick('.finish')
+          else if (!d && run === c) throw Error('no overflow')
           break
         case 'water':
           solveWater(run.water.tubes, run.water.cap).flat().forEach(tap)
@@ -414,6 +414,30 @@ fs.mkdirSync(dest, { recursive: true })
             keyTap('flip')
           })
           break
+        case 'animals':
+          // Drop them near the edge until one falls.
+          for (let j = 0; j < 60 && run === c; j++) {
+            run.zoo.drop(2.6, j % 8)
+            advance(900)
+          }
+          break
+        case 'bike':
+        case 'thread':
+        case 'stick':
+        case 'daruma':
+        case 'climb':
+        case 'fling':
+        case 'chop':
+          // Poor timing, so every game has to end by itself.
+          for (let j = 0; j < 900 && run === c; j++) {
+            $('.field').dispatchEvent(
+              new PointerEvent('pointerdown', { bubbles: true, clientX: j % 3 ? 60 : 300, clientY: 300 }),
+            )
+            advance(100 + (j % 5) * 90)
+            window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 100, clientY: 300 }))
+            advance(150 + (j % 4) * 120)
+          }
+          break
         case 'train': {
           let n = 4 + d,
             at = 0
@@ -575,7 +599,7 @@ fs.mkdirSync(dest, { recursive: true })
       }
       filter = 0
     })
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 68; i++) {
       await p
         .evaluate((i) => {
           for (let d = 0; d < 3; d++) playOne(i, d)
@@ -589,17 +613,17 @@ fs.mkdirSync(dest, { recursive: true })
       state = read()
       album()
       if (
-        $('.albumHead h2').textContent.indexOf('69 / 69') < 0 ||
+        $('.albumHead h2').textContent.indexOf('77 / 77') < 0 ||
         document.querySelectorAll('.genre .unlocked').length !== 9 ||
-        new Set(decals).size !== 69
+        new Set(decals).size !== 77
       )
         throw Error('album')
       modal.close()
     })
-    console.log(width, '180 sessions', JSON.stringify(await p.evaluate(() => layout.slice(0, 20))))
+    console.log(width, '204 sessions', JSON.stringify(await p.evaluate(() => layout.slice(0, 20))))
     assert.equal(await p.evaluate(() => layout.length), 0)
     if (process.argv.includes('--shots')) {
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 68; i++) {
         await p.evaluate((i) => {
           playOne(i, 2, false)
           advance(1100)

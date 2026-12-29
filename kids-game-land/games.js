@@ -183,12 +183,13 @@ function moving(el, c) {
     })
   c.update = (dt) => {
     if (!fruit && c.elapsed >= change) {
+      items.forEach((o) => (o.old = true))
       target = (target + 1 + rand(icons.length - 1)) % icons.length
       change = d === 2 ? c.elapsed + 9000 : Infinity
       c.progress(d ? icons[target] + ' を タッチ！' : 'ぜんぶ OK！')
     }
     if (c.elapsed >= next) {
-      next = c.elapsed + (fruit ? [1650, 1060, 740] : [1280, 820, 570])[d]
+      next = c.elapsed + (fruit ? [1650, 1060, 740] : [1280, 820, 570])[d] / c.pace
       let i = fruit && rand(10) < d * 1.5 ? -1 : !fruit && rand(2) ? target : rand(icons.length)
       let small = fishMode && d && rand(2),
         dir = fishMode && d === 2 && rand(2) ? 1 : -1
@@ -211,7 +212,7 @@ function moving(el, c) {
     }
     items = items.filter((o) => {
       if (o.gone) return false
-      let v = [23, 34, 48][d] * dt * (fruit ? 0.83 : 1)
+      let v = [23, 34, 48][d] * dt * (fruit ? 0.83 : 1) * c.pace
       if (fishMode) o.x += v * o.dir
       else o.y += fruit ? v : -v
       place(o.b, o.x, o.y + (fishMode && d === 2 ? Math.sin(o.x / 12) * 8 : 0))
@@ -221,8 +222,11 @@ function moving(el, c) {
         return false
       }
       if (o.y > (fruit ? 90 : 112) || o.y < -12 || o.x < -12 || o.x > 112) {
-        if (fruit && o.i !== -1) c.streak = 0
         o.b.remove()
+        if (fruit && o.i !== -1) c.streak = 0
+        // Without a time limit, letting a good one go costs a heart.
+        if (c.endless && (fruit ? o.i !== -1 && o.i !== icons.length : !d || (o.i === target && !o.old)))
+          c.award(false, 0, fruit ? 'おとした！' : 'にげちゃった！')
         return false
       }
       return true
@@ -283,13 +287,15 @@ function moles(el, c) {
         friend ? guest : svg(group(60, 53, mole()) + (bonus ? star(60, 18, 17) : ''), 120, 100),
       )
       b.dataset.points = friend ? 0 : bonus ? 30 : 10
-      c.later([2100, 1280, 910][d], () => {
-        if (+b.dataset.points) c.streak = 0
+      c.later([2100, 1280, 910][d] / c.pace, () => {
+        const missed = +b.dataset.points > 0
+        if (missed) c.streak = 0
         b.innerHTML = ''
         delete b.dataset.points
+        if (missed && c.endless) c.award(false, 0, 'にげちゃった！')
       })
     }
-    c.later([1250, 740, 480][d], show)
+    c.later([1250, 740, 480][d] / c.pace, show)
   }
   taps(el, c, (i, b) => {
     if (b.dataset.points === undefined) return
@@ -372,7 +378,8 @@ function runner(el, c) {
     if (e.code === 'Space' && !e.repeat) jump()
   })
   c.update = (dt) => {
-    let dx = [34, 50, 67][d] * dt * (slow > c.elapsed ? 0.55 : 1)
+    if (c.over) return
+    let dx = [34, 50, 67][d] * dt * (slow > c.elapsed ? 0.55 : 1) * (1 + (c.pace - 1) * 0.6)
     dist += dx
     v -= 245 * dt
     h = Math.max(0, h + v * dt)
@@ -398,8 +405,8 @@ function runner(el, c) {
         if (o.coin) c.award()
         else {
           slow = c.elapsed + 700
-          if (d) lives--
-          c.award(false, 0, d ? 'あと ' + lives + ' かい' : 'ゆっくり')
+          if (d && !c.endless) lives--
+          c.award(false, 0, c.endless ? 'ぶつかった！' : d ? 'あと ' + lives + ' かい' : 'ゆっくり')
         }
       } else if (o.x < 6) {
         if (!o.coin) c.award(true, 5, 'ジャンプ！')
@@ -408,8 +415,12 @@ function runner(el, c) {
       }
     }
     objects = objects.filter((o) => !o.done)
-    c.progress((d ? '❤️'.repeat(lives) : '🏁') + ' ' + Math.floor(dist / 15) + '%')
-    if (!lives || dist >= 1500) {
+    c.progress(
+      c.endless
+        ? Math.floor(dist / 10) + ' m'
+        : (d ? '❤️'.repeat(lives) : '🏁') + ' ' + Math.floor(dist / 15) + '%',
+    )
+    if (!c.endless && (!lives || dist >= 1500)) {
       if (!lives) c.rating = dist >= 750 ? 2 : 1
       c.end()
     }
@@ -435,16 +446,16 @@ function timing(el, c) {
         : d
           ? varied('timing', [28, 40, 50, 60, 72])
           : varied('timingEasy', [41, 50, 59])
-    width = [40, 27 - count, 14][d]
+    width = [Math.max(16, 40 - (c.endless ? count : 0)), Math.max(11, 27 - count), 14][d]
     $('.meter i').style.cssText = 'left:' + (center - width / 2) + '%;width:' + width + '%'
-    c.progress(count + 1 + ' / ' + total)
+    c.progress(c.endless ? count + 1 + ' かいめ' : count + 1 + ' / ' + total)
     locked = false
     t = 0
   }
   reset()
   c.update = (dt) => {
     if (!locked) {
-      t += dt * [1.4, 2 + count * 0.16, 3.7][d]
+      t += dt * [1.4, 2 + Math.min(count, 12) * 0.16, 3.7][d] * c.pace
       x = 50 - 47 * Math.cos(t)
       $('.meter b').style.left = x + '%'
     }
@@ -454,7 +465,7 @@ function timing(el, c) {
     locked = true
     let a = Math.abs(x - center)
     c.award(a <= width / 2, d === 2 && a < 3 ? 15 : 10)
-    c.later(680, ++count === total ? c.end : reset)
+    c.later(680, ++count === total && !c.endless ? c.end : reset)
   })
 }
 function rhythm(el, c) {
@@ -873,7 +884,7 @@ function search(el, c) {
       ])
       a = '<span style="display:inline-block;transform:scaleX(-1)">' + b + '</span>'
     }
-    c.progress(++round + ' / ' + c.goal / 10 + '　' + a + ' は？')
+    c.progress(++round + (c.endless ? 'もんめ' : ' / ' + c.goal / 10) + '　' + a + ' は？')
     grid(
       el,
       n,
@@ -896,7 +907,7 @@ function search(el, c) {
     showPicture(b, i === goal ? '⭕' : '・')
     if (i === goal) {
       locked = true
-      c.later(450, round * 10 === c.goal ? c.end : next)
+      c.later(450, round * 10 === c.goal && !c.endless ? c.end : next)
     }
   })
 }
@@ -1142,7 +1153,7 @@ function echoGame(el, c) {
     if (pos === song.length) {
       c.award()
       locked = true
-      if (c.hits === 5) {
+      if (c.hits === 5 && !c.endless) {
         c.rating = c.miss === 0 ? 3 : c.miss < 4 ? 2 : 1
         c.later(500, c.end)
       } else {

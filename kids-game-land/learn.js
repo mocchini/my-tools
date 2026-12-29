@@ -879,15 +879,18 @@ function makeQuestion(id, d, k) {
 }
 function quiz(el, c) {
   let { id, d } = c,
-    total = [5, 8, 10][d],
+    total = c.endless ? Infinity : [5, 8, 10][d],
     index = 0,
     review = [],
     q,
     parts = [],
     locked = false,
     seen = new Set()
-  c.goal = total * 10
+  c.goal = c.endless ? 100 : total * 10
+  // The answer stays on the screen until the last heart's button is pressed.
+  c.manual = c.endless
   function next() {
+    if (c.over) return c.end()
     if (index === total && !review.length) {
       c.rating = c.miss === 0 ? 3 : c.miss <= total * 0.4 ? 2 : 1
       return c.end()
@@ -904,7 +907,7 @@ function quiz(el, c) {
     }
     locked = false
     parts = []
-    c.progress(retry ? 'おさらい！' : index + ' / ' + total)
+    c.progress(retry ? 'おさらい！' : c.endless ? index + ' もんめ' : index + ' / ' + total)
     el.innerHTML = illustrate(
       '<div class="question">' +
         q.prompt +
@@ -967,7 +970,7 @@ function quiz(el, c) {
     c.award(ok, q.review ? 0 : 10)
     let solution = q.flagOptions ? '' : q.answer
     el.innerHTML = illustrate(
-      `<h2>${ok ? '⭕ できた！' : 'おしい！'}</h2><div class="answer">${solution}</div><p class="info">${q.info || ''}</p>${q.ja ? '<button id="ja" class="mini">🔊 にほんご</button>' : ''}${q.en ? '<button id="en" class="mini">🔊 えいご</button>' : ''}<button id="next" class="primary">${index === total && !review.length ? 'ゴール！' : 'つぎへ ▶'}</button>`,
+      `<h2>${ok ? '⭕ できた！' : 'おしい！'}</h2><div class="answer">${solution}</div><p class="info">${q.info || ''}</p>${q.ja ? '<button id="ja" class="mini">🔊 にほんご</button>' : ''}${q.en ? '<button id="en" class="mini">🔊 えいご</button>' : ''}<button id="next" class="primary">${c.over ? 'けっかを みる' : index === total && !review.length ? 'ゴール！' : 'つぎへ ▶'}</button>`,
     )
     if (q.en) $('#en').onclick = () => say(q.en, 'en-US')
     if (q.ja) $('#ja').onclick = () => say(q.ja)

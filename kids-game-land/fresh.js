@@ -123,7 +123,9 @@ const jars = [
   ].map((set) => set.map((pic, k) => [pic, fruits[k][1], fruits[k][2]])),
 ]
 function mergeGame(el, c) {
-  const fruits = varied('jar', jars),
+  // There is no time limit: the game ends when the jar is full.
+  c.open = true
+  const fruits = rand(2) ? jars[0] : varied('jar', jars),
     area = field(el, 'jar'),
     goal = [4, 5, 6][c.d],
     line = 24
@@ -158,7 +160,14 @@ function mergeGame(el, c) {
   }
   function status() {
     c.progress(
-      'つぎ ' + fruits[next][0] + '　' + (best >= goal ? '🏁 できた！' : 'めざせ ' + fruits[goal][0]),
+      'つぎ ' +
+        fruits[next][0] +
+        '　' +
+        (c.endless
+          ? 'さいこう ' + fruits[best][0]
+          : best >= goal
+            ? '🏁 できた！'
+            : 'めざせ ' + fruits[goal][0]),
     )
   }
   function hold() {
@@ -205,7 +214,8 @@ function mergeGame(el, c) {
   const finishButton = document.createElement('button')
   finishButton.className = 'mini finish'
   finishButton.textContent = 'おわりにする'
-  el.append(finishButton)
+  // In the endless mode the pause screen offers the same choice.
+  if (!c.endless) el.append(finishButton)
   function finish() {
     if (over) return
     over = true
@@ -232,7 +242,7 @@ function mergeGame(el, c) {
             reach = p.r + q.r,
             d2 = dx * dx + dy * dy
           if (d2 >= reach * reach) continue
-          if (p.k === q.k && p.k < fruits.length - 1) pair ??= [p, q]
+          if (p.k === q.k && (c.endless || p.k < fruits.length - 1)) pair ??= [p, q]
           const d = Math.sqrt(d2) || 0.01,
             push = (reach - d) / d,
             share = (q.r * q.r) / (p.r * p.r + q.r * q.r)
@@ -261,6 +271,7 @@ function mergeGame(el, c) {
     balls = balls.filter((o) => o !== p && o !== q)
     p.b.remove()
     q.b.remove()
+    if (p.k === fruits.length - 1) return c.award(true, 100, 'きえた！ +100')
     const o = ball(p.k + 1, (p.x + q.x) / 2, (p.y + q.y) / 2)
     o.age = 0.4
     o.b.classList.add('born')
@@ -745,7 +756,7 @@ function gateGame(el, c) {
         return b
       }),
     }
-    c.progress(round + 1 + ' / ' + total)
+    c.progress(c.endless ? round + 1 + ' こめ' : round + 1 + ' / ' + total)
   }
   crowd()
   place(hero, x, 64)
@@ -760,7 +771,7 @@ function gateGame(el, c) {
     x += (27 + lane * 46 - x) * Math.min(1, dt * 11)
     place(hero, x, 64)
     if (!row) return
-    row.y += (dt * 66) / [5, 4.4, 4][c.d]
+    row.y += ((dt * 66) / [5, 4.4, 4][c.d]) * c.pace
     row.nodes.forEach((b) => (b.style.top = row.y + '%'))
     if (row.y < 55) return
     const { op, v, sum } = row.options[lane],
@@ -768,9 +779,10 @@ function gateGame(el, c) {
     row.nodes.forEach((b) => b.remove())
     row = null
     c.award(ok, 10, n + ' ' + op + ' ' + v + ' ＝ ' + sum + (ok ? '！' : ''))
-    n = sum
+    // Large crowds would only slow the sums down.
+    n = c.endless && sum > 200 ? 2 + rand(8) : sum
     crowd()
-    c.later(700, ++round === total ? c.end : spawn)
+    c.later(700, ++round === total && !c.endless ? c.end : spawn)
   }
 }
 

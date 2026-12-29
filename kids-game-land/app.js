@@ -19,6 +19,13 @@ const labels = [
 ]
 const symbols = ['🎮', '🚀', '🧩', '🔢', '💡', '📚', '⚽', '🎨', '💎', '🍳', '💗', '🕒']
 const key = 'kids-game-land-state-v1'
+// Games that can also go on until three mistakes. The fruit jar ends when it is full instead.
+const endlessGames = new Set(
+  (
+    'fruit balloon mole fish run stop search shadow pattern count math kana clock echo pref flag abc english listen ' +
+    'kick save pong ski space tower shop cash merge gates hero kata word'
+  ).split(' '),
+)
 const getGame = (id) => games.find((g) => g.id === id)
 function read() {
   const clean = { level: 'easy', sound: true, voice: true, buzz: false, fav: [], recent: [], records: {} }
@@ -31,7 +38,7 @@ function read() {
       if (Array.isArray(v[k]))
         clean[k] = [...new Set(v[k].filter(getGame))].slice(0, k === 'fav' ? games.length : 8)
     for (let g of games)
-      for (let l of levels) {
+      for (let l of levels.flatMap((x) => [x, x + '-endless'])) {
         let k = g.id + l,
           r = v.records?.[k]
         if (
@@ -128,6 +135,7 @@ function button(action, title, cls = '', extra = '') {
   return `<button class="${cls}" data-do="${action}" ${extra}>${title}</button>`
 }
 const record = (g) => state.records[g.id + state.level]
+const endlessRecord = (g) => state.records[g.id + state.level + '-endless']
 const stars = (n) =>
   '<span class="stars">' +
   draw(3, (i) => svg(star(23, 23, 19, i < n ? '#ffbf16' : '#e1e4eb'), 46, 46)) +
@@ -191,7 +199,7 @@ function cards() {
   let list =
     filter > 9
       ? state[filter === 10 ? 'fav' : 'recent'].map(getGame)
-      : games.filter((g) => !filter || g.cat === filter).sort((a, b) => !!b.fresh - !!a.fresh)
+      : games.filter((g) => !filter || g.cat === filter).sort((a, b) => (b.fresh || 0) - (a.fresh || 0))
   $('#cards').innerHTML = illustrate(
     list
       .map((g) => {
@@ -252,7 +260,7 @@ function intro(g) {
   let r = record(g)
   app.innerHTML =
     illustrate(`<section class="panel"><div class="cover">${art(g)}</div><h2>${g.title}</h2><p>${g.description}<br>👆 ${g.howTo}</p>${tip(g, levels.indexOf(state.level))}${button('read', '🔊 あそびかた', 'mini')}<div class="selectLevel">${difficulty()}</div>🏆 ${r ? r.score + 'てん ・ ' + r.time + 'びょう ・ ' + r.plays + 'かい' : 'ベスト —'} ${stars(r?.stars || 0)}
-${button('start', '▶ スタート', 'primary')}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`)
+${button('start', '▶ スタート', 'primary')}${endlessGames.has(g.id) ? button('endless', '♾️ どこまでも' + (endlessRecord(g) ? '　🏆 ' + endlessRecord(g).score : ''), 'secondary') : ''}${g.versus ? '<div class="pair">' + button('two', '👫 ふたりで', 'secondary') + button('cpu', '🤖 ロボと', 'secondary') + '</div>' : ''}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`)
 }
 function settings() {
   hold()
@@ -280,12 +288,15 @@ function pause() {
   modal.innerHTML = illustrate(
     '<h2>ひとやすみ</h2>' +
       button('resume', '▶ つづける', 'primary') +
+      (run.open && !run.versus ? button('finish', '🏁 ここで おわる', 'secondary') : '') +
       button('home', '🏠 ホームにもどる', 'secondary'),
   )
   modal.showModal()
 }
 function finish(c) {
   if (c !== run) return
+  if (c.versus) return versusResult(c)
+  if (c.endless) return endlessResult(c)
   let seconds = c.limit || Math.ceil(c.elapsed / 1000),
     // c.tries marks games that always reach the end; their stars depend on mistakes.
     rating =
@@ -321,8 +332,38 @@ function finish(c) {
   )
   ;[523, 659, 784, 1047].forEach((n, i) => tone(n, 0.3, i * 0.105))
 }
+function endlessResult(c) {
+  let seconds = Math.ceil(c.elapsed / 1000),
+    prev = endlessRecord(chosen),
+    better = !prev || c.score > prev.score,
+    top = better ? { score: c.score, time: seconds, moves: c.moves, miss: c.miss } : prev
+  state.records[chosen.id + state.level + '-endless'] = {
+    score: top.score,
+    time: top.time,
+    moves: top.moves,
+    miss: top.miss,
+    stars: 0,
+    plays: (prev?.plays || 0) + 1,
+  }
+  save()
+  resetView('result')
+  app.innerHTML = illustrate(
+    `<section class="panel"><div class="celebrate">${svg(group(120, 73, bunny()) + star(48, 41, 21, gold, -12) + star(198, 68, 16, gold, 15))}</div><p>♾️ どこまでも</p><h2>${better ? 'しんきろく！' : 'よくがんばったね！'}</h2><div class="reward">${sticker(chosen.s, chosen.title)}${chosen.title}</div><h2>${c.score} てん</h2><p>⭕ ${c.hits}かい　⏱ ${Math.floor(seconds / 60)}ふん ${seconds % 60}びょう<br>🏆 ベスト ${top.score}てん</p>${button('again', '↻ もういちど', 'primary')}${button('random', '🎲 つぎのゲーム', 'secondary')}${button('home', '🏠 ホーム', 'plain')}</section>`,
+  )
+  ;[523, 659, 784, 1047].forEach((n, i) => tone(n, 0.3, i * 0.105))
+}
+function versusResult(c) {
+  let { title, text, color } = c.result
+  resetView('result')
+  app.innerHTML = illustrate(
+    `<section class="panel"><div class="celebrate">${svg(group(120, 73, bunny()) + star(48, 41, 21, gold, -12) + star(198, 68, 16, gold, 15))}</div><h2 style="color:${color}">${title}</h2><div class="reward">${sticker(chosen.s, chosen.title)}${chosen.title}</div><p>${text}</p>${button('again', '↻ もういちど', 'primary')}${button('home', '🏠 ホーム', 'plain')}</section>`,
+  )
+  ;[523, 659, 784, 1047].forEach((n, i) => tone(n, 0.3, i * 0.105))
+}
 // One pausable clock owns every game delay and frame.
-function start(all = false) {
+// The mode is false, true (all 47 prefectures), 'endless', 'two' or 'cpu'.
+function start(mode = false) {
+  lastMode = mode
   resetView('play')
   state.recent = [chosen.id, ...state.recent.filter((id) => id !== chosen.id)].slice(0, 8)
   save()
@@ -335,7 +376,13 @@ function start(all = false) {
     events = new AbortController()
   const c = (run = {
     d: levels.indexOf(state.level),
-    all,
+    all: mode === true,
+    endless: mode === 'endless',
+    versus: mode === 'two' || mode === 'cpu' ? mode : '',
+    // Without a time limit the clock shows hearts; the pace rises instead.
+    open: false,
+    lives: null,
+    pace: 1,
     score: 0,
     elapsed: 0,
     hits: 0,
@@ -361,7 +408,26 @@ function start(all = false) {
       c.lastProgress = t
       $('#progress').innerHTML = illustrate(t)
     },
+    hearts(n) {
+      c.open = true
+      c.lives = n
+    },
+    lose(msg = '') {
+      if (c.over) return
+      c.mark(false, 0, msg)
+      c.drain()
+    },
+    drain() {
+      if (c.lives === null || --c.lives > 0) return
+      c.over = true
+      if (!c.manual) c.later(1100, c.end)
+    },
     award(ok = true, amount = 10, msg = '') {
+      if (c.over && !c.versus) return
+      c.mark(ok, amount, msg)
+      if (!ok && c.endless) c.drain()
+    },
+    mark(ok, amount, msg) {
       if (ok) {
         c.hits++
         c.streak++
@@ -396,20 +462,26 @@ function start(all = false) {
       dispose?.()
     },
   })
+  if (c.endless) c.hearts(chosen.id === 'merge' ? null : 3)
   const dispose = chosen.mount($('#board'), c)
+  if (c.endless) c.limit = 0
   function tick(now) {
     if (run !== c) return
     let dt = Math.min(80, Math.max(0, now - last))
     last = now
     if (!c.paused) {
       c.elapsed += dt
+      if (c.endless) c.pace = 1 + Math.min(1, c.elapsed / 100000)
       let due = jobs.filter((j) => j.at <= c.elapsed)
       jobs = jobs.filter((j) => j.at > c.elapsed)
       for (let j of due) if (run === c) j.fn()
       if (run === c) c.update?.(dt / 1000)
       if (run !== c) return
       let t = c.limit ? Math.max(0, Math.ceil(c.limit - c.elapsed / 1000)) : Math.floor(c.elapsed / 1000)
-      showPicture($('#clock'), '⏱ ' + t)
+      showPicture(
+        $('#clock'),
+        !c.open ? '⏱ ' + t : c.lives === null ? '♾️' : c.lives > 0 ? '❤️'.repeat(c.lives) : '💔',
+      )
       if (c.limit && t === 0) return c.end()
     }
     frame = requestAnimationFrame(tick)
@@ -493,7 +565,15 @@ document.addEventListener('click', (e) => {
     case 'all':
       return start(true)
     case 'again':
-      return start(chosen.id === 'map' && lastAll)
+      return start(lastMode)
+    case 'endless':
+    case 'two':
+    case 'cpu':
+      return start(a)
+    case 'finish':
+      modal.close()
+      run.paused = false
+      return run.end()
     case 'start':
       return start()
   }
@@ -512,10 +592,15 @@ function tip(g, d) {
     maze: ['🔸 が ヒントだよ', '💡 で ヒント', '💡 で ヒント'],
     map: ['８こ ・ ⭐ が ヒント', '12こ ・ 💡 で ちほう', '20こ または 47こ に ちょうせん'],
     listen: ['ABC で もじを みる', 'ABC で もじを みる', 'ABC で もじを みる'],
+    animals: ['したに おちたら おしまい', 'したに おちたら おしまい', 'せまい だいに つもう！'],
+    merge: ['じかんは むせいげん', 'じかんは むせいげん', 'じかんは むせいげん'],
+    fling: ['３かい とばして あわせた ながさ', '🎈 と 🍄 で はねる！', '⛄ と 🪨 は おそくなる'],
   }
+  if (tapGames.some(([id]) => id === g.id) && !hints[g.id])
+    hints[g.id] = ['❤️ は ４つ', '❤️ は ３つ', '❤️ は ２つ']
   return hints[g.id] ? '<div class="tip">' + hints[g.id][d] + '</div>' : ''
 }
-let lastAll = false
+let lastMode = false
 home()
 // Ask early so that the voice list is ready before the first listening question.
 try {

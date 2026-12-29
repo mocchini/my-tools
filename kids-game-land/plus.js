@@ -114,7 +114,7 @@ function rounds(c, n, init) {
   c.goal = n * 10
   function next() {
     busy = false
-    c.progress(step + 1 + ' / ' + n)
+    c.progress(c.endless ? step + 1 + ' かいめ' : step + 1 + ' / ' + n)
     init(step)
   }
   next()
@@ -122,7 +122,7 @@ function rounds(c, n, init) {
     if (busy) return
     busy = true
     c.award(ok, points, msg)
-    c.later(700, ++step === n ? c.end : next)
+    c.later(700, ++step === n && !c.endless ? c.end : next)
   }
 }
 function localX(e, b) {
@@ -161,7 +161,7 @@ function kick(el, c) {
   })
   c.update = (dt) => {
     if (flight >= 1) return
-    let u = c.elapsed * [0.0012, 0.0021, 0.0032][d]
+    let u = c.elapsed * [0.0012, 0.0021, 0.0032][d] * (1 + (c.pace - 1) / 2)
     x =
       50 +
       36 *
@@ -209,7 +209,7 @@ function keeper(el, c) {
   })
   c.update = (dt) => {
     if (lock) return
-    t += dt / [2.1, 1.45, 0.94][c.d]
+    t += (dt / [2.1, 1.45, 0.94][c.d]) * c.pace
     ball.style.top = Math.min(t * 76, 76) + '%'
     if (t >= 1) {
       lock = true
@@ -245,8 +245,9 @@ function pong(el, c) {
   c.limit = 40
   c.progress('ラリー 0')
   c.update = (dt) => {
-    x += v * dt
-    y += speed * dt
+    if (c.over) return
+    x += v * dt * c.pace
+    y += speed * dt * c.pace
     if (x < 4 || x > 96) {
       v = -v
       x = Math.min(96, Math.max(4, x))
@@ -453,10 +454,10 @@ function ski(el, c) {
     if (c.elapsed >= next) {
       let pass = rand(n)
       rows.push({ pass, y: -5, items: seq(n, (i) => sprite(area, i === pass ? '🚩' : block, 34)) })
-      next = c.elapsed + [2050, 1500, 1100][d]
+      next = c.elapsed + [2050, 1500, 1100][d] / c.pace
     }
     for (let r of rows) {
-      r.y += dt * [24.5, 33.5, 46][d]
+      r.y += dt * [24.5, 33.5, 46][d] * c.pace
       r.items.forEach((b, i) => place(b, x(i), r.y))
       if (!r.done && r.y >= 65) {
         r.done = true
@@ -802,10 +803,10 @@ function space(el, c) {
         star: sprite(area, prize, 30),
         rocks: seq(2, () => sprite(area, rock, 44)),
       })
-      next = c.elapsed + [2300, 1700, 1220][d]
+      next = c.elapsed + [2300, 1700, 1220][d] / c.pace
     }
     for (let o of objects) {
-      o.x -= dt * [32, 43, 55][d]
+      o.x -= dt * [32, 43, 55][d] * c.pace
       place(o.star, o.x, o.center)
       o.rocks.forEach((b, i) => place(b, o.x, o.center + (i ? 1 : -1) * (25 - d * 4)))
       if (o.x <= 22 && !o.checked) {
@@ -886,32 +887,36 @@ function dig(el, c) {
 }
 function tower(el, c) {
   let area = field(el, 'stack'),
-    n = 6 + c.d * 3,
+    n = c.endless ? Infinity : 6 + c.d * 3,
+    // Without an end, the pile slides down once it is seven blocks high.
+    tall = c.endless ? 8 : 72 / n,
+    pile = [],
+    level = () => 88 - (c.hits - Math.max(0, c.hits - 7)) * tall,
     x = 50,
     last = 50,
     w = 48,
     t = 0,
     b,
     done = false
-  c.goal = n * 10
+  c.goal = c.endless ? 100 : n * 10
   function block() {
     b = sprite(area, '', 16)
     b.classList.add('block')
     b.style.background = palette[c.hits % 7]
     b.style.width = w + '%'
-    b.style.height = 72 / n + '%'
-    c.progress(c.hits + ' / ' + n)
+    b.style.height = tall + '%'
+    c.progress(c.endless ? c.hits + ' だん' : c.hits + ' / ' + n)
     t = 0
   }
   block()
   c.update = (dt) => {
-    if (done) return
-    t += dt * (1.6 + c.d * 0.7 + c.hits * 0.065)
+    if (done || c.over) return
+    t += dt * (1.6 + c.d * 0.7 + Math.min(c.hits, 30) * 0.065)
     x = 50 + Math.sin(t - 1.5) * (50 - w / 2)
-    place(b, x, 88 - (c.hits * 72) / n)
+    place(b, x, level())
   }
   c.on(area, 'pointerdown', () => {
-    if (done) return
+    if (done || c.over) return
     let delta = Math.abs(last - x)
     if (c.hits && delta >= w) {
       c.award(false, 0, 'もういちど！')
@@ -922,9 +927,17 @@ function tower(el, c) {
       x = (x + last) / 2
     }
     b.style.width = w + '%'
-    place(b, x, 88 - (c.hits * 72) / n)
+    place(b, x, level())
     last = x
+    pile.push([b, x])
     c.award(true, delta < 5 ? 15 : 10, delta < 5 ? 'ぴったり！' : '')
+    if (c.endless)
+      pile = pile.filter(([o, px], i) => {
+        const y = level() + (pile.length - i) * tall
+        if (y < 100) place(o, px, y)
+        else o.remove()
+        return y < 100
+      })
     if (c.hits === n) {
       done = true
       c.rating = c.miss === 0 ? 3 : c.miss <= 4 ? 2 : 1
