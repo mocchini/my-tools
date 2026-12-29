@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光輪</title>
+<meta name="theme-color" content="#0b1226">
+<meta name="description" content="弾の群れをひと筆で囲んで奪う、弾幕ローグライト。">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css">
+</head><body data-mode="load">
+<div id="stage"><canvas id="cv" aria-label="ゲーム画面"></canvas>
+<p id="load">庭園をひらいています</p>
+<div id="hud"><div class="l"><div id="life" role="img"></div><div class="lv"><span id="lv"></span><span id="tl"></span></div><div class="lv"><span id="sh">欠片 0</span><span id="rw"></span></div></div><div class="r"><output id="score">0</output><button id="stop">休む</button></div>
+<div id="boss" hidden><span id="bn"></span><span id="bs"></span><div><i id="bh"></i></div></div></div>
+<div id="buffs"></div>
+<div id="tags"></div>
+<p id="say" aria-live="polite"></p>
+<section class="panel" id="title"><h1>光輪</h1><div class="tabs"><button data-tab="birds">鳥</button><button data-tab="parts">部品</button><button data-tab="ups">灯火（<span id="embers">0</span>）</button></div><div id="birds"></div><div id="parts"><div class="loadout"></div></div><div id="ups" hidden></div><div class="row"><button class="main" id="play">夜へ飛ぶ</button><button id="fresh" hidden>新しい夜</button><button id="deep"></button><button id="ease"></button><button class="snd"></button><button class="gfx"></button></div></section>
+<section class="panel" id="route"><h2>夜の道</h2><div id="graph"><svg id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="nodes"></div></div><p id="info"></p><div id="mine"></div><details><summary>集めた恩恵</summary><ul class="bag" id="bag"></ul></details><div class="row"><button id="toTitle">中断して表紙へ</button></div></section>
+<section class="panel" id="choose"><h2 id="ch"></h2><p id="cs"></p><div id="cards"></div><div class="row" id="foot"></div></section>
+<section class="panel" id="pause"><h2>休憩</h2><ul class="bag" id="pb"></ul><div class="row"><button class="main" id="cont">続ける</button><button class="snd"></button><button class="gfx"></button><button id="quit">やめる</button></div></section>
+<section class="panel" id="end"><h2 id="et"></h2><dl id="es"></dl><p id="eg"></p><ul class="bag" id="eb"></ul><div class="row"><button class="main" id="again">もう一度飛ぶ</button><button id="home">表紙へ</button></div></section>
+</div>
+<script src="./art.js"></script><script src="./gl.js"></script><script src="./world.js"></script><script src="./rogue.js"></script><script src="./game.js"></script>
+<noscript>「光輪」を遊ぶには、ブラウザの設定でJavaScriptを有効にしてください。</noscript>
+</body></html>

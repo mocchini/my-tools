@@ -14,6 +14,7 @@
 | [わくわくゲームランド](./kids-game-land/) | [わくわくゲームランドを開く](https://mocchini.github.io/my-tools/kids-game-land/) | 都道府県パズル、フルーツがったい、もじなぞりなど9ジャンルのミニゲーム60種。難易度3段階とシール帳 | [遊び方・ゲーム一覧](./kids-game-land/README.md) |
 | [ピクセル発掘団](./pixels/) | [ピクセル発掘団を開く](https://mocchini.github.io/my-tools/pixels/) | 1,000万ピクセルを掘り尽くすPC向けゲーム。パーツ24種を組み合わせるボール作り、全6種のマップ | [遊び方](./pixels/README.md) |
 | [ことのは](./kotonoha/) | [ことのはを開く](https://mocchini.github.io/my-tools/kotonoha/) | 漢字の札をつないで呪文にする、スマホ向けのターン制ローグライト | [遊び方](./kotonoha/README.md) |
+| [光輪](./korin/) | [光輪を開く](https://mocchini.github.io/my-tools/korin/) | 弾の群れをひと筆で囲んで奪う、スマホ向けの弾幕ローグライト。HD-2D風の画面、自機7羽、恩恵26種 | [遊び方](./korin/README.md) |
 
 ## ローカルで起動する
 
@@ -29,6 +30,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ピクセル発掘団は <http://localhost:8000/pixels/> で遊べます。
 
 ことのはは <http://localhost:8000/kotonoha/> で遊べます。
+光輪は <http://localhost:8000/korin/> で遊べます。
 
 ## HTTPSで配信する
 

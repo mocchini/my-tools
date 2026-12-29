@@ -1,0 +1,86 @@
+@font-face{font-family:DotGothic16;src:url(./dot.woff2) format('woff2');font-display:swap}
+@font-face{font-family:DotGothic16;src:url(./dot-latin.woff2) format('woff2');font-display:swap;unicode-range:U+0020-00FF,U+2000-206F,U+2212}
+@font-face{font-family:"Yuji Syuku";src:url(./brush.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark;--ink:#fff7e6;--gold:#ffd06a;--deep:#0b1226}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#060914;color:var(--ink);font:16px/1.55 DotGothic16,"Hiragino Sans",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#stage{position:relative;height:100%;max-width:min(100%,62vh);margin:auto;overflow:hidden;touch-action:none;background:var(--deep)}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:45% 0 auto;text-align:center;margin:0}
+body:not([data-mode=load]) #load{display:none}
+#hud{position:absolute;inset:10px 12px auto;display:none;justify-content:space-between;pointer-events:none;text-shadow:0 2px 0 #0b1226,0 0 6px #0b1226}
+[data-mode=play] #hud,[data-mode=rest] #hud{display:flex}
+#life{display:flex;gap:4px}
+#life i{width:14px;height:18px;border-radius:5px 5px 6px 6px;border:2px solid #0b1226;background:#3a4260}
+#life i.on{background:linear-gradient(#ffe9a8,#ff8a35 60%,#d2452a);box-shadow:0 0 8px #ff9a3c}
+.lv{display:flex;gap:10px;font-size:14px;line-height:1.5}
+#boss div{height:6px;background:#0b1226b3;border:1px solid #ffffff40}
+.r{display:flex;align-items:start;gap:4px;font-size:18px}.r button{pointer-events:auto;font-size:14px;margin:-8px -8px 0 0}
+#boss{position:absolute;top:74px;left:0;right:0;font-size:15px}
+#boss[hidden]{display:none}
+#boss div{height:8px}#boss i{display:block;height:100%;background:#ff5f86}
+#bs{margin-left:8px;color:#ff9db4;font-size:13px}
+#say{position:absolute;left:16px;right:16px;bottom:7%;margin:0;text-align:center;font-size:17px;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 2px 0 #0b1226,0 0 8px #0b1226,0 0 3px #0b1226}
+#say.on{opacity:1}
+body:not([data-mode=play]) #say{display:none}
+.panel{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px 16px 20px;overflow-y:auto;background:linear-gradient(#0b122600 30%,#0b1226e0 64%);touch-action:pan-y}
+[data-mode=route] #route,[data-mode=choose] #choose,[data-mode=title] #title,[data-mode=rest] #pause,[data-mode=end] #end{display:flex}
+#end,#pause,#choose,#route{background:#0b1226c4}#choose{justify-content:center}
+h1{position:absolute;top:5%;left:0;right:0;margin:0;text-align:center;font:400 76px/1 "Yuji Syuku","Hiragino Mincho ProN",serif;text-shadow:0 0 26px #ffb347aa,0 3px 0 #0b1226}
+h2{margin:0;font:400 44px/1.1 "Yuji Syuku","Hiragino Mincho ProN",serif}
+.panel p{margin:0;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{padding:0 14px;border:2px solid #ffffff55;background:#0b1226a0}
+.row button{flex:1 1 auto}.row .main{flex:1 1 100%;min-height:54px;font-size:20px;color:#2a1206;background:var(--gold);border-color:#fff3c4;box-shadow:0 4px 0 #a65b1c}
+.loadout{display:grid;gap:6px}
+.slot{display:grid;grid-template-columns:42px repeat(4,1fr);gap:5px;align-items:center}
+.slot b{font-weight:400;font-size:14px}
+.slot button{min-height:66px;padding:3px 0;display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.2;border:2px solid #ffffff33;background:#0b1226b0}
+.slot canvas{width:38px;height:38px;image-rendering:pixelated}
+.slot [aria-pressed=true]{border-color:var(--gold);background:#4a3215d9}
+.slot .lock canvas{filter:brightness(0);opacity:.55}.slot .lock span{opacity:.7}
+.note{min-height:2.9em}
+dl{display:grid;gap:2px;margin:0}dl div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff2b}dd{margin:0;font-size:19px}
+@media(max-height:620px){h1{font-size:46px;top:2%}#title>p{font-size:13px;line-height:1.35}.note{font-size:13px;min-height:2.6em}.slot button{min-height:52px}.slot canvas{width:28px;height:28px}.panel{gap:7px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#tags b{position:absolute;transform:translateX(-50%);font-weight:400;font-size:17px;line-height:1.15;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 2px 0 #0b1226,0 0 6px #0b1226,0 0 3px #0b1226}#tags small{display:block;font-size:13px;color:var(--gold)}body:not([data-mode=play]) #tags{display:none}
+#buffs{position:absolute;left:10px;top:118px;display:none;gap:4px;pointer-events:none;font-size:13px;line-height:1.2;text-shadow:0 2px 0 #0b1226,0 0 5px #0b1226}
+[data-mode=play] #buffs,[data-mode=rest] #buffs{display:grid}
+#buffs div{display:flex;align-items:center;gap:5px}#buffs canvas{width:28px;height:28px;image-rendering:pixelated}
+#buffs i{display:block;width:58px;height:5px;margin-top:2px;background:#0b1226b3;border:1px solid #ffffff40}#buffs u{display:block;height:100%;background:var(--gold)}
+#buffs .end u{background:#ff5f6e}#buffs .end{opacity:.7}
+#tags .t{font-size:13px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px}.tabs button{background:#0b1226a8;flex:1;border-bottom:3px solid #ffffff33;font-size:15px}.tabs [aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#title .loadout{min-height:0}
+#ups{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#ups button{display:grid;grid-template-columns:30px 1fr auto;gap:5px;align-items:center;text-align:left;padding:7px 8px;border:2px solid var(--gold);background:#4a3215d9;line-height:1.25;font-size:15px}
+#ups button:disabled{border-color:#ffffff33;background:#0b1226b0;color:#fff7e6b8}#ups .full{border-color:#7fe0b0!important}
+#ups b,.card b,.bag b{font:400 24px/1 "Yuji Syuku",serif}#ups small{display:block;font-size:13px;opacity:.85}#ups i{font-style:normal;text-align:right}
+#route{justify-content:flex-start}#graph{position:relative;flex:none;height:clamp(330px,56vh,560px);margin:8px 0}
+#lines{position:absolute;inset:0;width:100%;height:100%}#lines line{stroke:#ffffff3d;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:3 6}#lines .on{stroke:var(--gold);stroke-dasharray:none;stroke-width:3}
+#nodes button{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;border:3px solid var(--gold);background:#5a3a12;font:400 23px/1 "Yuji Syuku",serif;box-shadow:0 0 14px #ffc94a88;padding:0}
+#nodes button:disabled{border-color:#ffffff40;background:#141c38;color:#ffffff9c;box-shadow:none;cursor:default}#nodes .been{border-color:var(--gold)!important;background:var(--gold)!important;color:#2a1206!important}
+#nodes .mod{outline:3px solid #ff8a35;outline-offset:2px}#nodes .n-boss{width:58px;height:58px;font-size:30px}
+#info{min-height:3em;line-height:1.5}#info b{color:var(--gold);font-weight:400}#mine{display:flex;gap:16px}
+details summary{min-height:36px;cursor:pointer;line-height:36px}
+.bag{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;max-height:34vh;overflow-y:auto;font-size:14px;line-height:1.3}
+.bag li{display:grid;grid-template-columns:28px 1fr;gap:4px;align-items:start}.bag .none{display:block;grid-column:1/-1}.bag small{display:block;font-size:13px;opacity:.8}
+#cards{display:grid;gap:8px}
+.card{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border:2px solid var(--c);background:#0f1730e6;min-height:78px;line-height:1.35}
+.card b{font-size:38px;color:var(--c);text-align:center}.card strong{font-weight:400;font-size:19px}.card em{font-style:normal;font-size:13px;margin-left:8px;color:var(--c)}.card small{display:block;font-size:15px}.card i{font-style:normal;font-size:19px;color:#7df0e4}.card:disabled{opacity:.45}
+.r0{--c:#c9d3ea}.r1{--c:#6fd6ff}.r2{--c:#ffc94a}.r3{--c:#ff6f8d}.bag b{color:var(--c)}
+.row button:disabled{opacity:.45}
+@media(max-height:620px){#ups button{padding:3px 6px}#nodes button{width:36px;height:36px;font-size:18px}#nodes .n-boss{width:44px;height:44px;font-size:23px}#route{gap:4px}#route h2{font-size:30px}.card{min-height:64px;padding:6px 10px}}
+#route>*{flex:none}
+.cage{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.cage button{display:grid;justify-items:center;align-content:center;min-height:78px;padding:2px 0 4px;font-size:14px;line-height:1.2;border:2px solid #ffffff33;background:#0b1226b0}
+.cage canvas{width:54px;height:54px;image-rendering:pixelated}.cage [aria-pressed=true]{border-color:var(--gold);background:#4a3215d9}.cage [data-peek]{outline:2px solid #ffffff99;outline-offset:1px}
+.cage .lock canvas{filter:brightness(0);opacity:.6}.cage .lock span{opacity:.7}
+#birds .note{min-height:4.4em}#birds .note b{font-weight:400;color:var(--gold)}#birds small{font-size:13px;opacity:.85}
+.call{width:100%;border:2px solid var(--gold)}.call:disabled{opacity:.5;border-color:#ffffff40}
+.tabs button{padding:0 4px}
+@media(max-height:620px){.cage button{min-height:58px}.cage canvas{width:42px;height:42px;margin:-4px 0}}
