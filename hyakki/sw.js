@@ -1,4 +1,4 @@
-const PREFIX = 'hyakki-pwa-', CACHE = PREFIX + 'v2'
+const PREFIX = 'hyakki-pwa-', CACHE = PREFIX + 'v3'
 const FILES = ['./', './index.html', './style.css', './art.js', './gl.js', './town.js', './beasts.js', './game.js', './dot.woff2', './dot-latin.woff2', './brush.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png']
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())))
 // 同じ配信元のほかのアプリのキャッシュには触れない

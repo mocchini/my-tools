@@ -177,7 +177,7 @@ function join(k, t = 0, x = me.x, z = me.z, quiet) {
   const same = troop.filter((a) => a.k === k && a.t === t)
   if (troop.length >= cap() && same.length < 2) { me.hp = Math.min(me.max, me.hp + 8); gain(6 + time / 20); if (!quiet) say('行列は満員。かわりに力を分けてもらった'); return false }
   troop.push({ k, t, x, z, cd: rnd(0.8, 0.2), age: 0, hop: 0, a: rnd(TAU), px: x, pz: z, face: 0, fed: 0, rite: 5 }); book(k, t); save.long = Math.max(save.long, troop.length); run.long = Math.max(run.long, troop.length)
-  if (!quiet) { fx(3, x, 0.08, z, 0.6, CALM, 0.5, { grow: 6, p: 0.18 }); puff(x, 0.8, z, 12, CALM, 3, 0.25); sfx('join', 0.1, () => [0, 4, 7].forEach((s, i) => tone(note(3) * 2 * 2 ** (s / 12), 0.22, 0.07, 'triangle', 0, ac.currentTime + i * 0.07))); const n = same.length + 1; say(`<b>${nameOf(k, t)}</b>が行列に加わった${t < 2 && n < 3 ? `<small>あと${3 - n}体で${nameOf(k, t + 1)}</small>` : ''}`) }
+  if (!quiet) { fx(3, x, 0.08, z, 0.6, CALM, 0.5, { grow: 6, p: 0.18 }); puff(x, 0.8, z, 12, CALM, 3, 0.25); sfx('join', 0.1, () => [0, 4, 7].forEach((s, i) => tone(note(3) * 2 * 2 ** (s / 12), 0.22, 0.07, 'triangle', 0, ac.currentTime + i * 0.07))); const n = same.length + 1; say(`<b>${nameOf(k, t)}</b>が行列に加わった${t < 2 && n < 3 ? `<small>${VAN(k) && !run.vanSaid ? '先頭に立ち、行く手を切り開く' : `あと${3 - n}体で${nameOf(k, t + 1)}`}</small>` : ''}`); if (VAN(k)) run.vanSaid = 1 }
   if (same.length >= 2 && t < 2) fuse([same[0], same[1], troop.at(-1)])
   tray(); return true
 }
@@ -207,9 +207,15 @@ function rise(a) {
   sfx('rise', 0.1, () => { drum(ac.currentTime, 0.55, 58); drum(ac.currentTime + 0.22, 0.5, 58); (god ? [0, 7, 12, 16, 19, 24, 28] : [0, 3, 7, 12, 15]).forEach((s, i) => tone(220 * 2 ** (s / 12), 0.9, 0.08, 'triangle', 0, ac.currentTime + i * 0.09)) })
   say(god ? `<b>${nameOf(a.k, 4)}</b>が降り立った<small>奥義「${HIGH[a.k][1]}」：${HIGH[a.k][2]}</small>` : `<b>${nameOf(a.k, 3)}</b>となった<small>${HIGH[a.k][0]}</small>`, 4.2)
 }
+const VAN = (k) => !!YOKAI[k].front
 function march(dt) { // everyone follows the path the lantern took
   const L = trail.at(-1); if (!L || hyp(L[0] - me.x, L[1] - me.z) > 0.14) { trail.push([me.x, me.z]); if (trail.length > 420) trail.splice(0, 120) }
-  const big = troop.filter((a) => a.t && a.k !== 'onibi').sort((a, b) => b.t - a.t), small = troop.filter((a) => !a.t && a.k !== 'onibi'), rings = troop.filter((a) => a.k === 'onibi')
+  if (hyp(me.vx, me.vz) > 0.4) { const g = Math.atan2(me.vz, me.vx) - me.hd, u = Math.atan2(Math.sin(g), Math.cos(g)); me.hd += clamp(u, -7 * dt, 7 * dt) }
+  for (const deep of [0, 1]) { // the vanguard fans out ahead of the lantern
+    const list = troop.filter((a) => VAN(a.k) && !a.t === !deep), n = list.length, gap = n > 1 ? Math.min(deep ? 0.95 : 0.8, 2 / (n - 1)) : 0
+    list.forEach((a, i) => { const g = me.hd + (i - (n - 1) / 2) * gap, R = deep ? 2.05 + a.t * 0.12 : troop.some((b) => b.t && VAN(b.k)) ? 1.15 : 1.5; let r = 0.4; while (r < R && !TOWN.solid(me.x + Math.cos(g) * (r + 0.35), me.z + Math.sin(g) * (r + 0.35))) r += 0.2; a.gx = me.x + Math.cos(g) * r + me.vx * 0.1; a.gz = me.z + Math.sin(g) * r + me.vz * 0.1 })
+  }
+  const big = troop.filter((a) => a.t && a.k !== 'onibi' && !VAN(a.k)).sort((a, b) => b.t - a.t), small = troop.filter((a) => !a.t && a.k !== 'onibi' && !VAN(a.k)), rings = troop.filter((a) => a.k === 'onibi')
   let d = 0.55
   const row = (list, per, gap, side) => {
     for (let i = 0; i < list.length; i += per) {
@@ -261,8 +267,22 @@ Object.assign(ACT, {
   raiju(a, f, q) { strikes(a, [2, 5, 5, 8, 8][a.t], 7 * (0.6 + 0.4 * area()), 9.5 * q * (a.t ? 0.9 : 1)); return 1.5 },
   yukion(a, f, q) { frost(f.x, f.z, (a.t ? 2.1 : 1.15) * girth(a) * area(), 11 * q * (a.t ? 0.95 : 1), [0.8, 1.3, 1.3, 1.7, 2][a.t], a); return 2 },
   kumo(a, f, q) { for (let i = 0; i < (a.t > 2 ? 2 : 1); i++) { const p = i ? nearest(f.x + rnd(3, -3), f.z + rnd(3, -3), 5) || f : f; web(p.x, p.z, (a.t ? 2 : 1.2) * girth(a) * area(), 4 * q * (a.t ? 0.62 : 1), [2.6, 3.2, 3.2, 3.6, 4][a.t], a) } return 2.6 },
-  nuri(a, f, q) { const g = Math.atan2(f.z - a.z, f.x - a.x); for (let h = 0; h < (a.t > 2 ? 2 : 1); h++) wall(a, g + h * Math.PI, [3, 5, 5, 6, 7][a.t], 10.5 * q, a.t ? 15 : 12); return 2.3 },
+  nuri(a, f, q) { const g = thrust(a, f); for (let h = 0; h < (a.t > 2 ? 2 : 1); h++) wall(a, g + h * Math.PI, [3, 5, 5, 6, 7][a.t], 10.5 * q, a.t ? 15 : 12); return 2.3 },
 })
+function thrust(a, f) { const u = Math.atan2(f.z - me.z, f.x - me.x) - me.hd, v = Math.atan2(Math.sin(u), Math.cos(u)); return Math.abs(v) < 1.4 ? me.hd + clamp(v, -0.5, 0.5) : Math.atan2(f.z - a.z, f.x - a.x) } // along the way we are going, unless the trouble is behind
+Object.assign(ACT, {
+  koma(a, f, q) { const go = (h) => charge(a, h, [2.9, 4.2, 4.2, 4.6, 5][a.t] * (0.7 + 0.3 * area()), (a.t ? 1.05 : 0.62) * girth(a) * area(), 13 * q * [1, 1.15, 1.15, 0.9, 0.85][a.t], a.t ? 11 : 7); go(thrust(a, f)); if (a.t > 2) wait(0.36, () => { const n = ahead(a.x, a.z, 5); go(n ? thrust(a, n) : me.hd) }); return 1.55 },
+  oni(a, f, q) { const g = thrust(a, f); a.beat = 0.3; for (const o of a.t > 2 ? [-0.45, 0, 0.45] : [0]) fissure(a, g + o, [3, 4, 4, 4, 5][a.t], (a.t ? 1.2 : 0.8) * girth(a) * area(), 13 * q * [1, 0.72, 0.72, 0.45, 0.45][a.t]); return 2 },
+})
+function charge(a, g, len, w, d, push) {
+  const c = Math.cos(g), s = Math.sin(g), x0 = a.x, z0 = a.z; a.dash = 0.17; a.vx = (c * len) / 0.17; a.vz = (s * len) / 0.17
+  fx(4, x0 + (c * len) / 2, 0.4, z0 + (s * len) / 2, len, [1.3, 1.05, 0.6], 0.3, { h: w * 1.9, rot: -g, p: 0.2, a: 0.6 }); for (let i = 0; i < 4; i++) puff(x0 + (c * len * i) / 4, 0.2, z0 + (s * len * i) / 4, 3, [0.8, 0.65, 0.5], 2.6, 0.32)
+  each(x0 + (c * len) / 2, z0 + (s * len) / 2, len / 2 + w, (f) => { const u = (f.x - x0) * c + (f.z - z0) * s, v = -(f.x - x0) * s + (f.z - z0) * c; if (u < -0.4 || u > len + f.r || Math.abs(v) > w + f.r) return; const o = v < 0 ? -1 : 1; hit(f, d, { by: a.k, kx: (-s * o * 0.9 + c * 0.45) * push, kz: (c * o * 0.9 + s * 0.45) * push, stun: 0.25 }) })
+  sfx('charge', 0.08, () => { hiss(0.2, 0.13, 700, 0, 0.6); tone(150, 0.2, 0.12, 'triangle', 60) })
+}
+function fissure(a, g, n, r, d) {
+  const x0 = a.x, z0 = a.z; for (let i = 0; i < n; i++) wait(0.14 + i * 0.065, () => { const l = 0.8 + i * r * 1.2, x = x0 + Math.cos(g) * l, z = z0 + Math.sin(g) * l; fx(3, x, 0.07, z, r, [1.4, 0.7, 0.3], 0.32, { grow: r * 4, p: 0.25 }); fx(6, x, 0.05, z, r * 1.7, [1.2, 0.35, 0.08], 0.45); puff(x, 0.2, z, 7, [0.75, 0.5, 0.35], r * 3, 0.4); fx(8, x, 0, z, r * 0.9, [1.3, 0.6, 0.2], 0.3, { h: 2.6, a: 0.6 }); blast(x, z, r, d, { by: a.k, push: 5, stun: 0.35 }); shake = Math.max(shake, 0.05 + r * 0.05); sfx('crack', 0.05, () => { tone(95 - i * 6, 0.2, 0.15, 'sine', 40); hiss(0.12, 0.1, 380) }) })
+}
 function whip(a, g, r, w, d) {
   a.lash = 0.24; a.lg = g; fx(5, a.x, 0.75, a.z, r * 2, [1.5, 0.75, 0.9], 0.24, { rot: -g, p: 0.6, q: w + 0.25, grow: 1.5 }); fx(5, a.x, 0.9, a.z, r * 1.8, [1.4, 1.1, 0.8], 0.18, { rot: -g, p: 0.86, q: w })
   each(a.x, a.z, r, (f) => { let u = Math.atan2(f.z - a.z, f.x - a.x) - g; u = Math.abs(Math.atan2(Math.sin(u), Math.cos(u))); if (u < w) hit(f, d, { by: a.k, kx: Math.cos(u + g) * 5, kz: Math.sin(u + g) * 5 }) }); sfx('whip', 0.08, () => { hiss(0.14, 0.12, 1500, 0, 0.6); tone(620, 0.12, 0.03, 'triangle', 240) })
@@ -293,33 +313,41 @@ Object.assign(RITE, {
   kumo(a, q) { const seen = new Set(); for (let i = 0; i < 9; i++) wait(i * 0.08, () => { const f = nearest(me.x + rnd(6, -6), me.z + rnd(7, -7), 6, seen); if (f) { seen.add(f); web(f.x, f.z, 2.3 * area(), 2.4 * q, 4.5, a) } }); boomFx(a, [1.3, 1.3, 1.5]) },
   nuri(a, q) { for (let i = 0; i < 22; i++) shoot({ x: a.x + Math.cos((i / 22) * TAU) * 0.8, z: a.z + Math.sin((i / 22) * TAU) * 0.8, k: a.k }, 'slab', (i / 22) * TAU, 6.2, 15 * q, { pierce: 80, push: 15, life: 1.25, s: 1.6 }); boomFx(a, [1.1, 1.1, 1.2]); shake = Math.max(shake, 0.35) },
 })
-const REACH = { azuki: 6, kotsu: 6.4, rokuro: 2.7, tsurube: 6.4, raiju: 6.5, yukion: 5, kumo: 5.6, nuri: 4.6, chochin: 6.4, fox: 7.2, kappa: 5.6, karakasa: 3.8, hitotsu: 6, itachi: 4.2, tanuki: 2 }
+Object.assign(RITE, {
+  koma(a, q) { const g = me.hd, c = Math.cos(g), s = Math.sin(g); for (let h = 0; h < 3; h++) wait(h * 0.24, () => { for (let i = -2; i < 3; i++) shoot({ x: a.x - s * i * 1.15 - c * 0.6, z: a.z + c * i * 1.15 - s * 0.6, k: a.k }, 'lion', g, 9.5, 11 * q, { pierce: 90, push: 13, life: 1.15, s: 2.1 }); shake = Math.max(shake, 0.2); sfx('roar', 0.2, () => { hiss(0.5, 0.2, 380); tone(120, 0.5, 0.14, 'sawtooth', 70) }) }) },
+  oni(a, q) { a.beat = 0.3; const g = me.hd; fissure(a, g, 9, 1.75 * area(), 24 * q); wait(0.3, () => { fissure(a, g - 0.3, 6, 1.4 * area(), 12 * q); fissure(a, g + 0.3, 6, 1.4 * area(), 12 * q) }); shake = 0.6 },
+})
+const REACH = { koma: 4, oni: 3.6, azuki: 6, kotsu: 6.4, rokuro: 2.7, tsurube: 6.4, raiju: 6.5, yukion: 5, kumo: 5.6, nuri: 4.6, chochin: 6.4, fox: 7.2, kappa: 5.6, karakasa: 3.8, hitotsu: 6, itachi: 4.2, tanuki: 2 }
 function beam(a, g, len, d, w) {
   const x = a.x + Math.cos(g) * len / 2, z = a.z + Math.sin(g) * len / 2; fx(4, x, 0.95, z, len, [0.7, 1.5, 1.7], 0.26, { h: w * 1.5, rot: -g, p: 0.1 }); fx(1, a.x, 1.1, a.z, 0.9, [0.8, 1.6, 1.8], 0.2)
   const c = Math.cos(g), s = Math.sin(g); each(x, z, len / 2, (f) => { const u = (f.x - a.x) * c + (f.z - a.z) * s, v = Math.abs(-(f.x - a.x) * s + (f.z - a.z) * c); if (u > -0.3 && u < len + f.r && v < w + f.r) hit(f, d, { by: a.k, slow: 1.4 }) }); sfx('beam', 0.08, () => tone(900, 0.16, 0.035, 'sawtooth', 300))
 }
 const ghost = (a, i) => { if (!i) return [a.x, a.z]; const c = Math.cos((i / 3) * TAU), s = Math.sin((i / 3) * TAU), x = a.x - me.x, z = a.z - me.z; return [me.x + x * c - z * s, me.z + x * s + z * c] }
+function ahead(x, z, r) { let b = null, m = 1e9; each(x, z, r, (f) => { const u = Math.atan2(f.z - me.z, f.x - me.x) - me.hd, q = hyp(f.x - x, f.z - z) - f.r + Math.abs(Math.atan2(Math.sin(u), Math.cos(u))) * 1.8 - (f.boss ? 1 : 0); if (q < m) { m = q; b = f } }); return b }
 function fight(dt) {
   for (const a of troop) {
     if (a.lash > 0) a.lash -= dt; if (a.hop > 0) a.hop -= dt; if (a.beat > 0) a.beat -= dt
     const q = might(a); if (a.pulse > 0) a.pulse -= dt
     if (a.t === 4 && (a.rite -= dt * pace()) <= 0) { a.rite = nearest(a.x, a.z, 9) ? (has('rite') ? 5.1 : 8.5) : 0.5; if (a.rite > 1) RITE[a.k](a, q) }
     if (a.k === 'onibi') { a.cd -= dt * pace(); if (a.cd <= 0) { a.cd = 0.26; for (let i = 0; i < (a.t > 2 ? 3 : 1); i++) { const [x, z] = ghost(a, i); each(x, z, (a.t ? 0.95 : 0.5) * girth(a) * area(), (f) => hit(f, 5.2 * q * (a.t > 2 ? 0.45 : a.t ? 0.62 : 1), { by: a.k, fire: 1 })) } } }
-    else { a.cd -= dt * pace(); if (a.cd <= 0 && a.age > 0.3) { const f = nearest(a.x, a.z, REACH[a.k] * (a.t ? 1.25 : 1) * (0.6 + 0.4 * area())); a.cd = f ? ACT[a.k](a, f, q) * rnd(1.08, 0.94) : 0.2; if (f && Math.abs(f.x - a.x) > 0.2) a.face = f.x > a.x ? 1 : 0 } }
-    if (a.k !== 'onibi') each(a.x, a.z, a.t ? 0.6 : 0.3, (f) => { if (f.boss) return; const g = Math.atan2(f.z - a.z, f.x - a.x), k = (f.big ? 1.5 : 5) * dt; f.kx += Math.cos(g) * k * 4; f.kz += Math.sin(g) * k * 4; f.slow = Math.max(f.slow, 0.12); f.slowK = 0.55 })
+    else { a.cd -= dt * pace(); if (a.cd <= 0 && a.age > 0.3) { const f = (VAN(a.k) ? ahead : nearest)(a.x, a.z, REACH[a.k] * (a.t ? 1.25 : 1) * (0.6 + 0.4 * area())); a.cd = f ? ACT[a.k](a, f, q) * rnd(1.08, 0.94) : 0.2; if (f && Math.abs(f.x - a.x) > 0.2) a.face = f.x > a.x ? 1 : 0 } }
+    if (VAN(a.k)) { // shoulders the crowd aside
+      a.bump = (a.bump || 0) - dt; const go = a.bump <= 0, c = Math.cos(me.hd), s = Math.sin(me.hd); if (go) a.bump = 0.35
+      each(a.x, a.z, [0.32, 0.58, 0.72, 0.84, 0.96][a.t], (f) => { if (!f.boss) { const v = -(f.x - me.x) * s + (f.z - me.z) * c, d = v < 0 ? -1 : 1, k = (f.big ? 0.15 : f.k === 'nuri' ? 0.35 : 1) * [3, 6, 9, 13, 18][a.t] * dt; f.kx += (-s * d * 0.85 + c * 0.5) * k; f.kz += (c * d * 0.85 + s * 0.5) * k; f.slow = Math.max(f.slow, 0.12); f.slowK = [1, 0.92, 0.88, 0.82, 0.75][a.t] } if (go) hit(f, 2.4 * q * (a.t ? 0.7 : 1), { by: a.k }) })
+    } else if (a.k !== 'onibi') each(a.x, a.z, a.t ? 0.6 : 0.3, (f) => { if (f.boss) return; const g = Math.atan2(f.z - a.z, f.x - a.x), k = (f.big ? 1.5 : 5) * dt; f.kx += Math.cos(g) * k * 4; f.kz += Math.sin(g) * k * 4; f.slow = Math.max(f.slow, 0.12); f.slowK = 0.55 })
   }
   me.ring -= dt * pace()
   if (me.ring <= 0) { me.ring = has('echo') ? 1.05 : 1.4; const b = lvl('bell'), r = (1.75 + 0.22 * b) * area(); fx(3, me.x, 0.1, me.z, 0.7, [1.5, 1.2, 0.6], 0.42, { grow: r * 4.4, p: 0.12 }); blast(me.x, me.z, r, 9 * (1 + 0.6 * b) * (1 + time / 400), { push: 3.4, by: 'bell' }); if (has('echo')) hush(r + 0.5); sfx('bell', 0.2, () => { tone(1480, 0.5, 0.022, 'sine'); tone(2230, 0.3, 0.012, 'sine') }) }
 }
 
 // ---- foes
-const grow = (t) => { const m = t / 60, o = Math.max(0, t - 480) / 60; return (1 + m * 0.6 + m * m * 0.2) * 1.32 ** o }, scale = () => grow(time) * 1.22 ** run.deep, bite = () => 1.09 ** run.deep * (run.endless ? 1 + (time - run.e0) / 480 : 1)
+const grow = (t) => { const m = t / 60, o = Math.max(0, t - 480) / 60; return (1 + m * 0.6 + m * m * 0.205) * 1.32 ** o }, scale = () => grow(time) * 1.22 ** run.deep, bite = () => 1.09 ** run.deep * (run.endless ? 1 + (time - run.e0) / 480 : 1)
 function spot() { // just out of sight, and reachable
   for (let i = 0; i < 24; i++) { const a = rnd(TAU), x = me.x + Math.cos(a) * rnd(10, 8.6), z = me.z + (Math.sin(a) > 0 ? Math.sin(a) * 12.5 : Math.sin(a) * 15); if (TOWN.free(x, z, 0.35) && TOWN.far(x, z) < 60) return [x, z] }
   return null
 }
 function foe(k, x, z, big) {
-  const y = YOKAI[k], s = scale(); foes.push({ k, x, z, big, hp: y.hp * s * (big ? 11 + Math.min(450, time) / 30 : 1), max: y.hp * s * (big ? 11 + Math.min(450, time) / 30 : 1), v: y.v * rnd(1.1, 0.92) * (1 + Math.min(time, 600) / 1500) * (big ? 0.85 : 1), d: y.d * Math.min(1.95, 0.75 + time / 290) * bite() * (big ? 1.6 : 1), r: big ? 0.75 : 0.32, fly: y.fly, t: rnd(4), age: 0, kx: 0, kz: 0, slow: 0, slowK: 1, stun: 0, burn: 0, flash: 0, dx: 0, dz: 0, think: rnd(0.1), cd: rnd(5, 2), face: 0 })
+  const y = YOKAI[k], s = scale(); foes.push({ k, x, z, big, hp: y.hp * s * (big ? 11 + Math.min(450, time) / 30 : 1), max: y.hp * s * (big ? 11 + Math.min(450, time) / 30 : 1), v: y.v * 1.04 * rnd(1.1, 0.92) * (1 + Math.min(time, 600) / 1500) * (big ? 0.85 : 1), d: y.d * Math.min(2, 0.78 + time / 285) * bite() * (big ? 1.6 : 1), r: big ? 0.75 : 0.32, fly: y.fly, t: rnd(4), age: 0, kx: 0, kz: 0, slow: 0, slowK: 1, stun: 0, burn: 0, flash: 0, dx: 0, dz: 0, think: rnd(0.1), cd: rnd(5, 2), face: 0 })
 }
 function spawn(dt) {
   if (dawn || frozen()) return
@@ -366,7 +394,7 @@ function step(dt) {
     let v = f.v * (f.slow > 0 ? f.slowK : 1) * (f.stun > 0 ? 0 : 1)
     if (f.k === 'karakasa') v *= Math.max(0.15, Math.sin(f.t * 5.2)) * 1.75
     if (f.k === 'itachi' && !f.stun) { f.cd -= dt; if (f.cd < 0 && D < 5.5 && D > 1.6) { f.cd = rnd(6, 4); f.rush = 0.85; f.rx = gx / D; f.rz = gz / D } if (f.rush > 0) { f.rush -= dt; if (f.rush > 0.4) v = 0; else { f.dx = f.rx; f.dz = f.rz; v = f.v * 3.6; if (Math.random() < 0.4) fx(1, f.x, 0.4, f.z, 0.5, [0.5, 0.9, 0.9], 0.25) } } }
-    if ((f.k === 'fox' || f.k === 'chochin' || f.k === 'azuki' || f.k === 'kotsu') && time > 120 && !f.stun) { f.cd -= dt; if (f.cd < 0 && D < 8) { f.cd = rnd(13, 7) * (f.big ? 0.35 : 1); if (bolts.length < 26 || f.big) { const g = Math.atan2(gz, gx); for (let n = f.big ? -1 : 0; n <= (f.big ? 1 : 0); n++) bolt(f.x, f.z, g + n * 0.3, 3.1, f.d * 0.9, f.k === 'kotsu' ? { k: 'bone' } : {}) } } }
+    if ((f.k === 'fox' || f.k === 'chochin' || f.k === 'azuki' || f.k === 'kotsu' || (time > 240 && (f.k === 'raiju' || f.k === 'kappa' || f.k === 'yukion'))) && time > 110 && !f.stun) { f.cd -= dt; if (f.cd < 0 && D < 8) { f.cd = rnd(11, 5.5) * (f.big ? 0.35 : 1); if (bolts.length < 24 + time / 25 || f.big) { const g = Math.atan2(gz, gx); for (let n = f.big ? -1 : 0; n <= (f.big ? 1 : 0); n++) bolt(f.x, f.z, g + n * 0.3, 3.1, f.d * 0.9, f.k === 'kotsu' ? { k: 'bone' } : {}) } } }
     if (f.big) { f.cd2 = (f.cd2 ?? 3) - dt; if (f.cd2 < 0 && D < 5) { f.cd2 = 4.5; slam(f.x + (gx / D) * Math.min(D, 2.4), f.z + (gz / D) * Math.min(D, 2.4), 1.9, 0.85, f.d * 1.2); f.stun = 0.9 } }
     let sx = 0, sz = 0, c = 0
     for (let k = head[cell(f.x, f.z)]; k >= 0 && c < 6; k = next[k]) { const o = foes[k]; if (!o || o === f) continue; const a = f.x - o.x, b = f.z - o.z, l = hyp(a, b) || 0.01, m = (f.r + o.r) * 1.05; if (l < m) { sx += (a / l) * (m - l); sz += (b / l) * (m - l); c++ } }
@@ -458,7 +486,9 @@ function take(id) {
   me.inv = Math.max(me.inv, 0.8); sfx('take', 0.1, () => { hiss(0.12, 0.14, 2600); drum(ac.currentTime, 0.2, 120) }); tray()
 }
 const bill = () => [...new Set(Object.values(run.cast))]
-function tonight(must) { const c = {}; for (const [s, two] of Object.entries(SLOT)) { const w = two.map((k) => (must.includes(k) ? 1e6 : save.book[k] === undefined ? 2.4 : 1)); c[s] = rnd(w[0] + w[1]) < w[0] ? two[0] : two[1] } return c }
+function tonight(must) { const c = {}; for (const [s, two] of Object.entries(SLOT)) { const w = two.map((k) => (must.includes(k) ? 1e6 : save.book[k] === undefined ? 2.4 : 1)); let r = rnd(w.reduce((a, b) => a + b)), i = 0; while (i < w.length - 1 && (r -= w[i]) > 0) i++; c[s] = two[i] }
+  if (c.karakasa !== 'koma' && c.hitotsu !== 'rokuro') { const free = [['karakasa', 'koma'], ['hitotsu', 'rokuro']].filter(([s]) => !must.includes(c[s])); if (free.length) { const [s, k] = free[(Math.random() * free.length) | 0]; c[s] = k } } // someone to break the way from early on
+  return c }
 const kan = (n) => { if (n > 99) return String(n); const d = '〇一二三四五六七八九'; return n < 10 ? d[n] : (n > 19 ? d[(n / 10) | 0] : '') + '十' + (n % 10 ? d[n % 10] : '') }
 
 // ---- one tick
@@ -492,7 +522,8 @@ function things(dt) {
     })
   }
   shots = shots.filter((s) => s.life > 0)
-  if (!frozen()) for (const b of bolts) { b.t += dt; b.x += b.vx * dt; b.z += b.vz * dt; if (hyp(b.x - me.x, b.z - me.z) < b.r + 0.24) { wound(b.d, b.x, b.z); b.t = 99 } } bolts = bolts.filter((b) => b.t < b.life)
+  const guard = troop.filter((a) => a.t && VAN(a.k))
+  if (!frozen()) for (const b of bolts) { b.t += dt; b.x += b.vx * dt; b.z += b.vz * dt; if (hyp(b.x - me.x, b.z - me.z) < b.r + 0.24) { wound(b.d, b.x, b.z); b.t = 99 } else for (const a of guard) if (hyp(b.x - a.x, b.z - a.z) < b.r + (a.t ? 0.7 : 0.42)) { b.t = 99; puff(b.x, 0.7, b.z, 5, [1.3, 0.9, 0.5], 2.4, 0.2); sfx('block', 0.06, () => tone(300, 0.07, 0.05, 'square', 180)); break } } bolts = bolts.filter((b) => b.t < b.life)
   if (!frozen()) for (const f of fires) { f.t += dt; if (hyp(f.x - me.x, f.z - me.z) < f.r * 0.8) wound(f.d, f.x, f.z) } fires = fires.filter((f) => f.t < f.life)
   const reach = 1.7 * (has('eye') ? 1.5 : 1) * (1 + 0.4 * lvl('pull'))
   for (const s of souls) { s.t += dt; const a = me.x - s.x, b = me.z - s.z, d = hyp(a, b); if (s.s || d < reach || dawn) { s.s = Math.min(16, (s.s || -2.5) + dt * 26); if (d < Math.max(0.35, s.s * dt)) { s.t = 1e9; gain(s.v); sfx('soul', 0.045, () => tone(880 + Math.min(700, (run.comb = (time - (run.ct || 0) < 0.5 ? run.comb : 0) + 45) || 0), 0.07, 0.022, 'sine')); run.ct = time } else { s.x += (a / d) * s.s * dt; s.z += (b / d) * s.s * dt } } } souls = souls.filter((s) => s.t < 90)
@@ -577,7 +608,7 @@ function paint(dt) {
   if (run.rage > 0) { GFX.spark(GFX.fx, 7, me.x, 0.06, me.z, 3.4, 3.4, [1.3, 0.35, 1], 0.5, 1, 0, -clock * 5); for (const a of troop) if (Math.random() < 0.09 && see(a.x, a.z)) fx(1, a.x + rnd(0.4, -0.4), rnd(1.2, 0.3), a.z, 0.34, [1.3, 0.3, 1.1], 0.45, { vy: 2 }) }
   for (const w of webs) { const k = Math.min(1, w.t * 6, (w.life - w.t) * 3); GFX.spark(GFX.fx, 7.35, w.x, 0.06, w.z, w.r * 2 * k, w.r * 2 * k, [1.15, 1.15, 1.35], 0.9 * k, 0.5, w.rot); GFX.spark(GFX.fx, 2, w.x, 0.05, w.z, w.r * 2 * k, w.r * 2 * k, [0.7, 0.6, 1.1], 0.22, 0.6, 0, 0.1, 0.5) }
   for (const o of drops) { const u = Math.min(1, o.t / 0.38); GFX.stand(o.k, o.x, 8.5 * (1 - u * u), o.z, { s: o.s, edge: GOLD, light: 8.3, rot: Math.sin(o.t * 30) * 0.08 }) }
-  for (const s of shots) { if (!see(s.x, s.z)) continue; if (s.kind === 'slab') { GFX.stand('slab', s.x, 0, s.z, { s: 0.95 * s.s, sy: Math.min(1, s.t * 9, s.life * 6), edge: [0.9, 0.75, 0.4], light: 8.3 }); continue } if (s.whirl) { for (let j = 0; j < 4; j++) GFX.spark(GFX.fx, 7, s.x, 0.15 + j * 0.45, s.z, s.whirl * (1.2 + j * 0.35), s.whirl * (1.2 + j * 0.35), [0.5, 1.3, 1.3], 0.55 * Math.min(1, s.life * 3), 0.7, 0, clock * 9 + j); continue } const a = -Math.atan2(s.vz, s.vx); GFX.icon(GFX.fx, s.kind, s.x, s.y, s.z, 1.25 * s.s, 1, 0.45, s.kind === 'water' ? a : clock * 6); GFX.spark(GFX.fx, 1, s.x, s.y, s.z, 1.1 * s.s, 1.1 * s.s, SHINE[s.kind], 0.2, 1) }
+  for (const s of shots) { if (!see(s.x, s.z)) continue; if (s.kind === 'lion') { GFX.stand('komaD' + (Math.floor(s.t * 14) & 3), s.x, 0, s.z, { s: 0.85, edge: [1.3, 1, 0.45], tint: [0.8, 0.95, 1.2], fade: Math.min(0.8, s.t * 6, s.life * 3), flip: s.vx > 0, light: 8.3 }); continue } if (s.kind === 'slab') { GFX.stand('slab', s.x, 0, s.z, { s: 0.95 * s.s, sy: Math.min(1, s.t * 9, s.life * 6), edge: [0.9, 0.75, 0.4], light: 8.3 }); continue } if (s.whirl) { for (let j = 0; j < 4; j++) GFX.spark(GFX.fx, 7, s.x, 0.15 + j * 0.45, s.z, s.whirl * (1.2 + j * 0.35), s.whirl * (1.2 + j * 0.35), [0.5, 1.3, 1.3], 0.55 * Math.min(1, s.life * 3), 0.7, 0, clock * 9 + j); continue } const a = -Math.atan2(s.vz, s.vx); GFX.icon(GFX.fx, s.kind, s.x, s.y, s.z, 1.25 * s.s, 1, 0.45, s.kind === 'water' ? a : clock * 6); GFX.spark(GFX.fx, 1, s.x, s.y, s.z, 1.1 * s.s, 1.1 * s.s, SHINE[s.kind], 0.2, 1) }
   for (const f of fxs) { if (f.seg) { const [x0, y0, x1, y1] = f.seg, sy = (y1 - y0) * 0.645, l = hyp(x1 - x0, sy); GFX.spark(GFX.fx, 9.5, (x0 + x1) / 2, (y0 + y1) / 2, f.z, 0.11, l + 0.05, f.c, 1 - f.t / f.life, 1, -Math.atan2(x1 - x0, sy)); continue } const u = f.t / f.life, a = f.tele ? 0.55 + 0.45 * u : (1 - u) * f.a; GFX.spark(GFX.fx, f.mode, f.x, f.y, f.z, f.w, f.h, f.c, f.tele ? a * f.a : a, f.add, f.rot, f.p, f.tele && f.mode === 2 ? 0.1 + 0.35 * u : f.q); if (f.tele && f.mode === 2) GFX.spark(GFX.fx, 2, f.x, f.y + 0.01, f.z, f.w * u, f.w * u, [1.6, 0.35, 0.2], 0.3, 0.5, 0, 0.1, 1) }
   // enemy fire always reads above everything else on the ground
   for (const b of bolts) { GFX.spark(GFX.over, 1, b.x, 0.7, b.z, 1.3 * b.s, 1.3 * b.s, [1.4, 0.12, 0.3], 0.75, 0.8); GFX.icon(GFX.over, b.k, b.x, 0.7, b.z, 1.35 * b.s, 1, 0.1, clock * 7, [1.3, 0.75, 0.9]) }
@@ -617,7 +648,7 @@ function status() { // what is in force, and where things lie beyond the edge
 const plain = (k) => { const f = ART.f[k], c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; c.getContext('2d').drawImage(GFX.tex.colorImg, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); return c }
 function reset() {
   webs = []; drops = []; zones = []; ghosts = []; me.rush = 0; foes = []; dazed = []; troop = []; shots = []; bolts = []; souls = []; items = []; fires = []; fxs = []; nums = []; later = []; time = 0; dawn = 0; slowmo = 0; shake = 0; hurtFlash = 0
-  Object.assign(me, { x: 3.5, z: 19.5, dx: 0, dz: 1, vx: 0, vz: 0, hp: 100, max: 100, lv: 1, xp: 0, need: need(1), inv: 0, flash: 0, walk: 0, ring: 0.6 }); trail = Array.from({ length: 60 }, (_, i) => [me.x, me.z - 9 + i * 0.15])
+  Object.assign(me, { x: 3.5, z: 19.5, dx: 0, dz: 1, hd: Math.PI / 2, vx: 0, vz: 0, hp: 100, max: 100, lv: 1, xp: 0, need: need(1), inv: 0, flash: 0, walk: 0, ring: 0.6 }); trail = Array.from({ length: 60 }, (_, i) => [me.x, me.z - 9 + i * 0.15])
   run = { f: {}, kills: 0, hits: 0, bud: 0, ev: 0, bosses: [], since: 0, last: 0, xp: 0, ups: 0, by: {}, met: new Set(), fresh: [], long: 0, fused: 0, top: 0, stop: 0, stopM: 1, rage: 0, rageM: 1, ward: 0, drop: 0, lay: 14, used: {}, act: save.act, pas: save.pas, cool: 0, casts: 0, rush: 0, glow: 0, stood: 0, hero: save.hero, deep: save.deep, rolls: up('roll'), cast: tonight([save.mate, up('friend') ? save.friend : '', save.hero === 'neko' ? 'onibi' : '']), lords: [], paid: 0, night: 0, dusk: 0, decoy: null, taught: 0 }; trayKey = hudKey = ''; buffKey = '-'; $('marks').replaceChildren(); $('boss').hidden = true; $('say').classList.remove('on'); TOWN.flow(me.x, me.z)
 }
 const show = (m) => { mode = m; document.body.dataset.mode = m }
@@ -637,11 +668,11 @@ function over(won, left) {
 const bestHint = () => (!run.fused ? '同じ妖怪が三体そろうと合体する。種類をしぼると早い。' : run.top < 3 && time > 240 ? '極になった妖怪は、同じ妖怪に触れるたびに育つ。ひとつの種類を集めて王をめざそう。' : time < 210 ? '行列の輪の中へ逃げこむと、妖怪たちが壁になってくれる。' : time < 420 ? '強敵は倒すとそのまま仲間になる。逃げずに引きつけよう。' : '赤い輪の外へ、早めに横へ歩こう。')
 function title() {
   reset(); show('title'); me.x = 3.5; me.z = 3.5; cam.x = me.x; cam.z = me.z; trail = []; for (let i = 0; i < 90; i++) trail.push([3.5 - 13.5 + i * 0.15, 3.5])
-  for (const [k, t] of [['fox', 4], ['hitotsu', 3], ['chochin', 0], ['kappa', 0], ['hitotsu', 0], ['karakasa', 1], ['itachi', 0], ['karakasa', 0], ['tanuki', 0], ['onibi', 0], ['onibi', 0], ['chochin', 0], ['fox', 0]]) troop.push({ k, t, x: me.x - rnd(8, 1), z: me.z, cd: 9, fed: 0, age: 1, hop: 0, a: rnd(TAU), face: 0 })
+  for (const [k, t] of [['fox', 4], ['hitotsu', 3], ['chochin', 0], ['kappa', 0], ['hitotsu', 0], ['karakasa', 1], ['itachi', 0], ['karakasa', 0], ['tanuki', 0], ['koma', 1], ['oni', 0], ['onibi', 0], ['onibi', 0], ['chochin', 0], ['fox', 0]]) troop.push({ k, t, x: me.x - rnd(8, 1), z: me.z, cd: 9, fed: 0, age: 1, hop: 0, a: rnd(TAU), face: 0 })
   $('intro').hidden = save.wins > 0; $('deep').hidden = !save.deepest; $('deep').innerHTML = `<span>夜の深さ　${save.deep ? kan(save.deep) : '浅い'}</span><small>${save.deep ? `敵が強く、徳 +${save.deep * 30}%` : '変える'}</small>`; $('shrine').textContent = `社（徳 ${save.virtue}）`
   $('rec').textContent = save.wins ? `夜明け ${save.wins}回${save.far ? `　終わらない夜 ${(save.far / 60) | 0}分${save.far % 60}秒（第${kan(save.nights)}夜）` : ''}` : save.best ? `最長 ${(save.best / 60) | 0}分${save.best % 60}秒` : ''; $('gt').textContent = `${HERO[save.hero][0]}／${ACTIVE[save.act][1]}／${PASSIVE[save.pas][1]}`; label()
 }
-function stroll(dt) { me.dx = 1; me.dz = 0; me.vx = 1.4; me.x += 1.4 * dt; me.walk += dt * 0.9; if (me.x > 131.5) { me.x -= 64; cam.x -= 64; for (const a of troop) a.x -= 64; for (const p of trail) p[0] -= 64; for (const f of fxs) f.x -= 64 } march(dt) }
+function stroll(dt) { me.dx = 1; me.dz = 0; me.vx = 1.4; me.hd = 0; me.x += 1.4 * dt; me.walk += dt * 0.9; if (me.x > 131.5) { me.x -= 64; cam.x -= 64; for (const a of troop) a.x -= 64; for (const p of trail) p[0] -= 64; for (const f of fxs) f.x -= 64 } march(dt) }
 function openGear() {
   show('gear'); $('gv').textContent = `徳 ${save.virtue}`
   const list = (box, all, key, bag) => $(box).replaceChildren(...Object.entries(all).map(([k, v]) => {

@@ -443,11 +443,62 @@ def nuri(t,big):
         for g in(-1,1):s.add(C(p,(g*w,y0-.1,.05),(g*(w+.3),y0-.45+.18*sw(t)*g,.3),.13,.15),'stone')
         feet(s,p,t,.36,'stone',y=-.12,r=.16);return s
     return fl(f,.05*abs(sw(t)),.28)
+# ---- the vanguard
+def koma(t,big):
+    def f(p):
+        s=Sc(len(p));m='steel' if not big else 'koiO';h='indigo' if not big else 'cream';w=1.0 if not big else 1.12;bob=.05*sw(t)
+        s.add(E(p,(0,.8,-.18),(.42*w,.42,.72)),m);s.add(E(p,(0,.86,.38),(.46*w,.48,.4)),m);s.add(E(p,(0,.72,.62),(.3,.34,.24)),'white')
+        c=np.array([0,1.36+bob,.62]);q=p-c;s.add(E(q,(0,0,.1),(.4,.36,.36)),m)
+        for i in range(12):
+            a=i*.5236;r=.45 if i%2 else .5;s.add(S(q,(math.cos(a)*r,math.sin(a)*r*.95,-.12),.17),h)
+        for i in range(6):a=i*1.047+.4;s.add(S(q,(math.cos(a)*.3,math.sin(a)*.32,-.32),.2),h)
+        x=q.copy();x[:,0]=np.abs(q[:,0]);s.add(E(x,(.3,.32,.02),(.12,.17,.08)),m);s.add(E(q,(0,-.1,.42),(.25,.16,.15)),m);s.add(E(q,(0,-.01,.56),(.1,.07,.07)),'black')
+        s.add(E(q,(0,-.24,.42),(.2,.09,.13)),'eyeR');s.add(C(x,(.13,-.14,.52),(.13,-.27,.53),.045,.015),'white')
+        s.add(S(x,(.16,.09,.4),.1),'white');s.add(S(x,(.16,.09,.47),.055),'gold' if not big else 'eyeR');s.add(C(x,(.06,.2,.42),(.28,.26,.36),.055,.03),h)
+        for g in(-1,1):
+            for z,ph in((.42,1),(-.6,-1)):
+                l=.32*sw(t)*g*ph;s.add(C(p,(g*.27*w,.6,z),(g*.28*w,.1,z+l),.15,.13),m);s.add(E(p,(g*.28*w,.08,z+l+.07),(.15,.08,.19)),m);s.add(S(p,(g*.3*w,.36,z-.1+l*.5),.12),h)
+        for i in range(5):a=-.3+i*.62;s.add(S(p,(math.cos(a+1.6)*.26,1.25+math.sin(a)*.3+.06*i,-.92-.05*i),.17-.012*i),h)
+        if big:
+            s.add(C(q,(0,.38,.16),(0,.78,.02),.1,.02),'goldG')
+            for g in(-1,1):s.add(E(p,(g*.44,1.0,-.12),(.09,.2,.28)),'goldG')
+        return s
+    return hop(f,.07*abs(sw(t)),.55)
+def oni(t,big):
+    def f(p):
+        s=Sc(len(p));k='eyeR';w=1 if not big else 1.12
+        s.add(E(p,(0,1.02,0),(.46*w,.46,.36)),k);s.add(E(p,(0,.68,.02),(.4*w,.32,.34)),k)
+        r=np.hypot(p[:,0]/w,p[:,2]);st=np.sin(p[:,1]*16+np.sin(np.arctan2(p[:,2],p[:,0])*4)*1.4)>.35
+        if not big:s.add(np.maximum(r-.42-.05*np.clip(.7-p[:,1],0,1),np.abs(p[:,1]-.55)-.17)*.85,pick(st,'black','gold'))
+        else:
+            s.add(np.maximum(r-(.36+.2*np.clip((1.0-p[:,1])/.8,0,1)),np.abs(p[:,1]-.55)-.38)*.8,pick(np.abs(p[:,1]-.82)<.08,'gold','plum'));s.add(E(p,(-.32,1.18,.12),(.26,.34,.32)),'plum')
+        y=1.66 if not big else 1.72;x=p.copy();x[:,0]=np.abs(p[:,0])
+        s.add(E(p,(0,y,.06),(.36,.35,.34)),k)
+        hc='black' if not big else 'koiO'
+        for i in range(9):a=i*.7;s.add(S(p,(math.cos(a)*.3,y+.2+.1*math.sin(i*2.1),-.08+.24*math.sin(a)),.17 if not big else .21),hc)
+        if big:
+            for i in range(5):a=3.5+i*.6;s.add(C(p,(math.cos(a)*.32,y+.05,-.15+.1*math.sin(a)),(math.cos(a)*.62,y-.62,-.32),.2,.06),hc)
+        s.add(C(x,(.15,y+.26,.2),(.24,y+.66,.2),.09,.015),'bone')
+        if big:s.add(C(p,(0,y+.3,.24),(0,y+.76,.2),.09,.015),'goldG')
+        s.add(S(x,(.13,y+.03,.32),.095),'white');s.add(S(x,(.13,y+.03,.39),.05),'gold');s.add(C(x,(.05,y+.13,.36),(.24,y+.2,.3),.05,.03),'black');s.add(E(p,(0,y-.05,.4),(.08,.07,.08)),k)
+        s.add(E(p,(0,y-.2,.33),(.18,.075,.08)),'black');s.add(C(x,(.1,y-.24,.39),(.11,y-.08,.42),.035,.01),'bone')
+        for g in(-1,1):s.add(C(p,(g*.17,.42,0),(g*.2,.12+max(0,sw(t)*g)*.25,.05+.1*sw(t)*g),.15,.13),k);s.add(E(p,(g*.2,.09+max(0,sw(t)*g)*.25,.14+.1*sw(t)*g),(.15,.08,.21)),k)
+        h=np.array([.66*w,1.08+.08*sw(t),.42]);s.add(C(p,(.42*w,1.22,.05),h,.15,.13),k);s.add(S(p,h,.15),k)
+        s.add(C(p,(-.42*w,1.22,.05),(-.7*w,.82+.12*sw(t),.24),.15,.13),k);s.add(S(p,(-.72*w,.78+.12*sw(t),.27),.14),k)
+        L=1.15 if not big else 1.45;a=h+np.array([-.08,-.3,.05]);b=h+np.array([.38,L,-.2]);s.add(C(p,a,h+np.array([.08,.25,0]),.07),'brown');d=(b-h)
+        s.add(C(p,h+d*.22,b,.13,.24 if not big else .3),'lacq')
+        for i in range(8):
+            u=.35+.62*(i/7);n=np.array([math.cos(i*2.3)*.8,-.1,math.sin(i*2.3)]);s.add(S(p,h+d*u+n*(.12+.14*u),.055),'gold')
+        if big:s.add(S(p,(-.74*w,.5+.12*sw(t),.34),.19),'wood');s.add(S(p,(-.74*w,.74+.12*sw(t),.34),.11),'wood')
+        return s
+    return fl(f,.04*abs(sw(t)),.25)
 # ---- the two highest ranks: lacquer and crest for a king, pale gold and a halo for a god
 R.update({'crimG':['#7a0f2a','#b81a34','#ee3c3c','#ff7a4e','#ffd0a0'],'holyG':['#8f7be0','#b9a8f6','#dccfff','#f4ecff','#ffffff'],'moonG':['#3f7fd0','#6fb2f2','#a9dcff','#dcf6ff','#ffffff'],
  'goldW':['#7a4a20','#bd8434','#ecc05c','#ffe6a0','#fffdf0'],'lacq':['#0c0a18','#1d1630','#352548','#5d4066','#a67c9c'],'aqua':['#1f6a8a','#3fa6b8','#7fdccc','#c4f8e4','#ffffff']})
 names[:]=list(R)
-SWAP={'azuki':({'straw':'lacq','plum':'lacq','skin':'eyeR','wood':'gold','eyeR':'crimG'},{'plum':'white','skin':'goldW','wood':'gold','eyeR':'pinkG'}),
+SWAP={'koma':({'koiO':'lacq','cream':'eyeR','white':'gold','goldG':'crimG'},{'koiO':'white','cream':'aqua','eyeR':'gold'}),
+ 'oni':({'eyeR':'indigo','plum':'eyeR','koiO':'crimG','bone':'gold','lacq':'gold','gold':'crimG','wood':'red'},{'eyeR':'goldW','plum':'white','koiO':'holyG','lacq':'white','bone':'goldG','wood':'aqua'}),
+ 'azuki':({'straw':'lacq','plum':'lacq','skin':'eyeR','wood':'gold','eyeR':'crimG'},{'plum':'white','skin':'goldW','wood':'gold','eyeR':'pinkG'}),
  'kotsu':({'white':'lacq','steel':'eyeR','bone':'gold','cyanG':'crimG'},{'white':'goldW','steel':'white','black':'holyG','cyanG':'goldG'}),
  'rokuro':({'plum':'lacq','white':'gold','skin':'eyeR','gold':'crimG'},{'plum':'white','white':'gold','black':'aqua','skin':'goldW'}),
  'tsurube':({'lacq':'eyeR','flameG':'crimG','straw':'gold'},{'lacq':'goldW','flameG':'holyG','black':'white','straw':'goldG'}),
@@ -464,7 +515,7 @@ SWAP={'azuki':({'straw':'lacq','plum':'lacq','skin':'eyeR','wood':'gold','eyeR':
  'itachi':({'steel':'lacq','cyanG':'crimG','cream':'eyeR'},{'steel':'white','cyanG':'goldG','cream':'goldW'}),
  'tanuki':({'brown':'lacq','cream':'eyeR','straw':'red'},{'brown':'goldW','cream':'white','straw':'white','black':'brown'})}
 # yaw, head top y, head z, head width
-HEAD={'azuki':(.3,1.9,.1,.44),'kotsu':(.3,2.0,.05,.45),'rokuro':(.3,3.5,.3,.4),'tsurube':(.15,1.75,.2,.62),'raiju':(.62,1.6,.55,.42),'yukion':(.3,2.0,.1,.45),'kumo':(.35,2.1,.15,.36),'nuri':(.28,2.35,.1,.6),'chochin':(0,1.78,.2,.62),'karakasa':(.3,2.35,.2,.62),'fox':(.62,1.5,.62,.4),'kappa':(.3,1.86,.05,.5),'onibi':(.3,1.35,.3,.5),'hitotsu':(.3,1.95,.05,.5),'itachi':(.45,1.85,.4,.36),'tanuki':(.3,2.2,.05,.62)}
+HEAD={'koma':(.55,1.85,.6,.5),'oni':(.25,2.15,.1,.45),'azuki':(.3,1.9,.1,.44),'kotsu':(.3,2.0,.05,.45),'rokuro':(.3,3.5,.3,.4),'tsurube':(.15,1.75,.2,.62),'raiju':(.62,1.6,.55,.42),'yukion':(.3,2.0,.1,.45),'kumo':(.35,2.1,.15,.36),'nuri':(.28,2.35,.1,.6),'chochin':(0,1.78,.2,.62),'karakasa':(.3,2.35,.2,.62),'fox':(.62,1.5,.62,.4),'kappa':(.3,1.86,.05,.5),'onibi':(.3,1.35,.3,.5),'hitotsu':(.3,1.95,.05,.5),'itachi':(.45,1.85,.4,.36),'tanuki':(.3,2.2,.05,.62)}
 def risen(k,t,rank):
     fn=K[k][0](t,True);yaw,hy,hz,w=HEAD[k];sm=np.arange(len(names))
     for a,b in SWAP[k][rank].items():sm[names.index(a)]=names.index(b)
@@ -504,8 +555,8 @@ def jizo(p):
     s=Sc(len(p));s.add(E(p,(0,.62,0),(.4,.6,.34)),'stone');s.add(S(p,(0,1.36,.02),.36),'stone');s.add(np.maximum(E(p,(0,.94,.16),(.36,.26,.24)),-.01),'red');a=p.copy();a[:,0]=np.abs(p[:,0]);s.add(E(a,(.13,1.38,.35),(.07,.018,.03)),'black');s.add(B(p,(0,.08,0),(.5,.09,.42)),'stone');return s
 F={}
 def put(name,*a,**k):F[name]=render(*a,**k)
-K=dict(chochin=(chochin,30,36,1.02),karakasa=(karakasa,32,42,1.2),fox=(fox,38,36,.98),kappa=(kappa,32,34,.95),onibi=(onibi,28,38,1.15),hitotsu=(hitotsu,28,36,1.02),itachi=(itachi,38,36,.98),tanuki=(tanuki,34,34,.98),azuki=(azuki,30,34,.95),kotsu=(kotsu,38,38,1.1),rokuro=(rokuro,36,56,1.75),tsurube=(tsurube,32,44,1.3),raiju=(raiju,38,38,1.05),yukion=(yukion,34,36,1.05),kumo=(kumo,46,38,1.0),nuri=(nuri,42,38,1.0))
-KB=dict(chochin=(52,64,1.15),karakasa=(56,74,1.45),fox=(96,84,1.5),kappa=(50,54,.95),onibi=(46,58,1.15),hitotsu=(48,64,1.15),itachi=(58,58,.98),tanuki=(58,60,1.15),azuki=(48,56,1.05),kotsu=(60,62,1.2),rokuro=(56,86,1.85),tsurube=(48,64,1.35),raiju=(58,66,1.25),yukion=(52,64,1.2),kumo=(76,66,1.2),nuri=(74,62,1.2))
+K=dict(chochin=(chochin,30,36,1.02),karakasa=(karakasa,32,42,1.2),fox=(fox,38,36,.98),kappa=(kappa,32,34,.95),onibi=(onibi,28,38,1.15),hitotsu=(hitotsu,28,36,1.02),itachi=(itachi,38,36,.98),tanuki=(tanuki,34,34,.98),azuki=(azuki,30,34,.95),kotsu=(kotsu,38,38,1.1),rokuro=(rokuro,36,56,1.75),tsurube=(tsurube,32,44,1.3),raiju=(raiju,38,38,1.05),yukion=(yukion,34,36,1.05),kumo=(kumo,46,38,1.0),nuri=(nuri,42,38,1.0),koma=(koma,42,44,1.15),oni=(oni,42,46,1.35))
+KB=dict(chochin=(52,64,1.15),karakasa=(56,74,1.45),fox=(96,84,1.5),kappa=(50,54,.95),onibi=(46,58,1.15),hitotsu=(48,64,1.15),itachi=(58,58,.98),tanuki=(58,60,1.15),azuki=(48,56,1.05),kotsu=(60,62,1.2),rokuro=(56,86,1.85),tsurube=(48,64,1.35),raiju=(58,66,1.25),yukion=(52,64,1.2),kumo=(76,66,1.2),nuri=(74,62,1.2),koma=(62,68,1.2),oni=(72,78,1.6))
 for k,(fn,w,h,cy) in K.items():
     for i in range(4):put(f'{k}{i}',fn(i/4,False),w,h,15,28,cy=cy*math.cos(math.radians(28))+.0,bias=-.1)
     w,h,cy=KB[k]

@@ -12,12 +12,14 @@ window.LORE = (() => {
     tanuki: { n: ['豆狸', '隠神刑部'], hp: 42, v: 1.1, d: 14, xp: 3, act: ['腹鼓で敵を止め、あなたを少し癒す', '地鳴りの腹鼓で敵を止め、よく癒す'], tag: '鼓' },
     azuki: { n: ['小豆洗い', '小豆婆'], hp: 9, v: 1.45, d: 7, xp: 1, act: ['小豆を休みなく投げつける', '両手で小豆をばらまき続ける'], tag: '豆' },
     kotsu: { n: ['狂骨', '大狂骨'], hp: 13, v: 1.6, d: 8, xp: 1, act: ['敵から敵へ跳ね返る骨を投げる', 'よく跳ねる骨を三本投げる'], tag: '骨' },
-    rokuro: { n: ['ろくろ首', '大ろくろ'], hp: 18, v: 1.4, d: 9, xp: 1, act: ['伸びる首で前をなぎ払う', '長い首でぐるりとなぎ払う'], tag: '首' },
+    rokuro: { n: ['ろくろ首', '大ろくろ'], hp: 18, v: 1.4, d: 9, xp: 1, act: ['先頭に立ち、伸びる首で前をなぎ払う', '先頭に立ち、長い首でぐるりとなぎ払う'], tag: '首', front: 1 },
     tsurube: { n: ['釣瓶落とし', '大釣瓶'], hp: 10, v: 1.6, d: 8, xp: 1, fly: 1, act: ['敵の頭上に落ちて爆ぜる', '群れの真ん中に落ち、大爆発を起こす'], tag: '爆' },
     raiju: { n: ['雷獣', '鵺'], hp: 16, v: 2.2, d: 9, xp: 2, act: ['近くの敵二体に、気まぐれな雷を落とす', '五体の敵へ気まぐれに雷を落とす'], tag: '雷' },
     yukion: { n: ['雪女', '吹雪御前'], hp: 25, v: 1.4, d: 11, xp: 2, act: ['冷たい息で、敵を一瞬凍らせる', '吹雪で群れをまとめて凍らせる'], tag: '氷' },
     kumo: { n: ['絡新婦', '女郎大蜘蛛'], hp: 18, v: 1.85, d: 11, xp: 2, act: ['糸の罠を張り、敵の足をからめ取る', '大きな巣を張り、毒でじわじわ削る'], tag: '糸' },
-    nuri: { n: ['塗壁', '大塗壁'], hp: 50, v: 1.0, d: 14, xp: 3, act: ['壁を走らせ、敵を遠くへ押しのける', '幅の広い壁で、群れごと押し返す'], tag: '壁' },
+    nuri: { n: ['塗壁', '大塗壁'], hp: 50, v: 1.0, d: 14, xp: 3, act: ['先頭に立ち、壁を走らせて敵を押しのける', '先頭に立ち、幅の広い壁で群れごと押し返す'], tag: '壁', front: 1 },
+    koma: { n: ['狛犬', '大獅子'], hp: 15, v: 1.75, d: 9, xp: 1, act: ['先頭に立ち、前へ突進して敵を左右へ跳ね飛ばす', '先頭に立ち、太い突進で道をこじ開ける'], tag: '牙', front: 1 },
+    oni: { n: ['赤鬼', '酒呑童子'], hp: 31, v: 1.3, d: 13, xp: 2, act: ['先頭に立ち、金棒で前へ地割れを走らせる', '先頭に立ち、大きな地割れで行く手を砕く'], tag: '鬼', front: 1 },
   }
   const RANK = ['', '', '極', '王', '神'], name = (k, t) => (t > 1 ? RANK[t] + '・' : '') + YOKAI[k].n[Math.min(1, t)]
   // past rank two a yokai grows by taking in its own kind. small = 1, great = 3
@@ -41,6 +43,8 @@ window.LORE = (() => {
     yukion: ['吹雪がさらに広がり、長く凍らせる', '白魔', '見える敵をすべて凍らせる'],
     kumo: ['巣を二つ同時に張る', '千の巣', '敵の足もとへ九つの巣を張る'],
     nuri: ['前と後ろへ同時に壁を走らせる', '万里の壁', '四方へ壁を走らせ、すべてを押し返す'],
+    koma: ['続けて二度、突進する', '獅子奮迅', '獅子の群れが、行く手を駆け抜ける'],
+    oni: ['地割れが三方へ広がる', '大江山', '行く手の果てまで大地を割る'],
   }
   // id: [seal, name, text, max, weight]
   const FUDA = {
@@ -110,8 +114,8 @@ window.LORE = (() => {
     ofuda: ['結界札', '三度まで傷を防ぐ', 1.7, [1.4, 0.5, 0.3], '結界'],
     fue: ['人魂の笛', '落ちている人魂をすべて集める', 1.1, [0.3, 0.9, 1.3], '集める'],
   }
-  // each place in the night's order can be filled by either of two; the pick changes nightly
-  const SLOT = { chochin: ['chochin', 'azuki'], karakasa: ['karakasa', 'kotsu'], hitotsu: ['hitotsu', 'rokuro'], onibi: ['onibi', 'tsurube'], fox: ['fox', 'raiju'], kappa: ['kappa', 'yukion'], itachi: ['itachi', 'kumo'], tanuki: ['tanuki', 'nuri'] }
+  // each place in the night's order can be filled by one of a few; the pick changes nightly
+  const SLOT = { chochin: ['chochin', 'azuki'], karakasa: ['karakasa', 'kotsu', 'koma'], hitotsu: ['hitotsu', 'rokuro'], onibi: ['onibi', 'tsurube'], fox: ['fox', 'raiju'], kappa: ['kappa', 'yukion', 'oni'], itachi: ['itachi', 'kumo'], tanuki: ['tanuki', 'nuri'] }
   // from second: kinds with weights, how many walk at once, arrivals per second
   const NIGHT = [
     [0, { chochin: 1 }, 16, 1.5], [30, { chochin: 3, karakasa: 2 }, 26, 2.1], [65, { karakasa: 2, hitotsu: 2, chochin: 2 }, 40, 2.8], [100, { hitotsu: 3, onibi: 2, chochin: 1 }, 55, 3.4],
