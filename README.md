@@ -16,6 +16,7 @@
 | [ことのは](./kotonoha/) | [ことのはを開く](https://mocchini.github.io/my-tools/kotonoha/) | 漢字の札をつないで呪文にする、スマホ向けのターン制ローグライト | [遊び方](./kotonoha/README.md) |
 | [光輪](./korin/) | [光輪を開く](https://mocchini.github.io/my-tools/korin/) | 弾の群れをひと筆で囲んで奪う、スマホ向けの弾幕ローグライト。HD-2D風の画面、自機7羽、恩恵26種 | [遊び方](./korin/README.md) |
 | [百鬼夜行](./hyakki/) | [百鬼夜行を開く](https://mocchini.github.io/my-tools/hyakki/) | 倒した妖怪を引き連れて歩く、スマホ向けのサバイバーアクション。HD-2D風の画面、合体で神まで育つ妖怪18種、終わらない夜 | [遊び方](./hyakki/README.md) |
+| [残り1%で送りたい](./one-percent/) | [残り1%で送りたいを開く](https://mocchini.github.io/my-tools/one-percent/) | スマホの画面が邪魔してくる、スマホ向けのミニゲーム集。邪魔30種、終わりのないモード、1つずつの練習 | [遊び方](./one-percent/README.md) |
 
 ## ローカルで起動する
 
@@ -33,6 +34,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ことのはは <http://localhost:8000/kotonoha/> で遊べます。
 光輪は <http://localhost:8000/korin/> で遊べます。
 百鬼夜行は <http://localhost:8000/hyakki/> で遊べます。
+残り1%で送りたいは <http://localhost:8000/one-percent/> で遊べます。
 
 ## HTTPSで配信する
 
