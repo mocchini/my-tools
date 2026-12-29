@@ -1,0 +1,74 @@
+@font-face{font-family:DotGothic16;src:url(./dot.woff2) format('woff2');font-display:swap}
+@font-face{font-family:DotGothic16;src:url(./dot-latin.woff2) format('woff2');font-display:swap;unicode-range:U+0020-00FF,U+2000-206F,U+2212}
+@font-face{font-family:"Yuji Boku";src:url(./brush.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark;--night:#0d1230;--paper:#f1e2bd;--sumi:#20182a;--shu:#d23a2a;--lamp:#ffb04a;--fox:#7fd8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#070918;color:#fff4dc;font:16px/1.55 DotGothic16,"Hiragino Sans",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--fox);outline-offset:2px}
+[hidden]{display:none!important}
+#stage{position:relative;height:100%;max-width:min(100%,62vh);margin:auto;overflow:hidden;touch-action:none;background:var(--night)}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#load{position:absolute;inset:45% 24px auto;text-align:center;margin:0}
+body:not([data-mode=load]) #load{display:none}
+#hud,#foot{display:none;position:absolute;left:0;right:0;pointer-events:none;text-shadow:0 2px 0 var(--night),0 0 6px var(--night)}
+[data-mode=play] :is(#hud,#foot),[data-mode=rest] :is(#hud,#foot),[data-mode=choose] #foot{display:block}
+#hud{top:0}#xpbar{height:7px;background:#0d1230cc}#xp{display:block;height:100%;background:linear-gradient(90deg,#3fb4ff,#a9f3ff);transform-origin:0 0;transform:scaleX(0)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:7px 12px 0}.bar>div:first-child{display:grid;font-size:15px;line-height:1.4}
+.mid{text-align:center;display:grid;line-height:1.05}.mid small{font-size:13px;line-height:1.3}#left{font-size:27px;color:var(--lamp)}
+#stop{pointer-events:auto;justify-self:end;margin:-6px -8px 0 0;font-size:15px}
+#boss{padding:4px 40px 0;text-align:center;font:400 21px/1.3 "Yuji Boku",serif}#boss div{height:9px;background:#0d1230cc;border:1px solid #ffffff55}#bh{display:block;height:100%;background:var(--shu);transform-origin:0 0}
+#foot{bottom:max(10px,env(safe-area-inset-bottom));padding:0 10px}#count{font-size:14px}
+#tray{max-width:calc(100% - 82px);display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+#tray div{display:grid;justify-items:center;align-content:end;width:42px;height:50px;padding-bottom:3px;background:#0d1230b8;border-bottom:3px solid #6f7fb8}
+#tray canvas{height:34px;max-width:40px;object-fit:contain;image-rendering:pixelated}#tray :is(.t1,.t2,.t3,.t4){border-color:var(--lamp);background:#3a2418c8}#tray .t3{border-color:var(--shu);background:#5a1420d0}#tray .t4{border-color:#fff4dc;background:#6b5a2ad0}#tray :is(.t2,.t3,.t4) span{display:grid;justify-items:center;gap:2px;height:14px;line-height:1}#tray u{display:block;width:34px;height:4px;background:#0d1230}#tray s{display:block;height:100%;background:var(--lamp)}#tray .t4 s{background:#fff4dc}#tray :is(.t2,.t3,.t4) canvas{height:29px}
+#tray span{display:flex;gap:3px;height:9px;font-size:13px;line-height:.7;color:#ffd98a}#tray i{width:7px;height:7px;border-radius:50%;border:1px solid #fff4dc99}#tray i.on{background:var(--lamp);border-color:var(--lamp)}
+#say{position:absolute;left:14px;right:14px;top:21%;margin:0;text-align:center;font-size:18px;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 2px 0 var(--night),0 0 9px var(--night),0 0 4px var(--night)}
+#say.on{opacity:1}#say b{font:400 27px/1.3 "Yuji Boku",serif;color:var(--lamp);margin:0 .15em}#say small{display:block;font-size:15px}
+body:not([data-mode=play]) #say{display:none}
+#knob{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}#knob:before,#knob i{content:"";position:absolute;border-radius:50%}
+#knob:before{inset:-44px;width:88px;height:88px;border:2px solid #fff4dc55}#knob i{width:36px;height:36px;margin:-18px;background:#fff4dc66}
+body:not([data-mode=play]) #knob{display:none}
+.panel{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;padding:20px 16px max(20px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+[data-mode=title] #title,[data-mode=choose] #choose,[data-mode=rest] #rest,[data-mode=end] #end,[data-mode=book] #bookp,[data-mode=gear] #gearp,[data-mode=shrine] #shrinep{display:flex}
+.panel p{margin:0}
+h1{position:absolute;top:max(22px,env(safe-area-inset-top));right:18px;margin:0;writing-mode:vertical-rl;font:400 clamp(58px,10.5vh,92px)/1.02 "Yuji Boku","Hiragino Mincho ProN",serif;color:#fff4dc;text-shadow:0 0 28px #ff8a2acc,3px 3px 0 var(--night)}
+h2{margin:0;font:400 40px/1.15 "Yuji Boku","Hiragino Mincho ProN",serif}
+#title{justify-content:flex-end;padding:0}.sheet{display:grid;gap:10px;padding:64px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0d123000,#0d1230e8 38%)}
+#rec{color:var(--lamp);font-size:15px}#rec:empty{display:none}
+.main{width:100%;flex:none;min-height:58px;font:400 27px/1 "Yuji Boku",serif;color:#fff4dc;background:var(--shu);box-shadow:0 4px 0 #7a1a18}
+.main:active{transform:translateY(3px);box-shadow:0 1px 0 #7a1a18}
+.row{display:flex;gap:8px;flex:none}.row button{flex:1;border:2px solid #fff4dc55;background:#0d1230b0;padding:0 6px;white-space:nowrap}
+#choose,#rest{background:#0d1230b5;justify-content:center;text-align:center}#cl{color:var(--lamp)}
+#strips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.strip{position:relative;display:grid;grid-template-rows:84px 1fr auto auto;justify-items:center;gap:8px;min-height:min(56vh,430px);padding:20px 11px 14px;background:var(--paper);color:var(--sumi);box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 6px #b89a62;animation:hang .4s calc(var(--i)*70ms) cubic-bezier(.2,1.3,.4,1) backwards;transform-origin:50% -20px}
+.strip:before{content:"";position:absolute;top:-14px;left:50%;width:2px;height:22px;background:var(--shu)}
+.strip strong{writing-mode:vertical-rl;font:400 clamp(28px,8.6vw,36px)/1 "Yuji Boku",serif;letter-spacing:.04em;align-self:center;max-height:12em}
+.strip small{font-size:13px;line-height:1.4;min-height:5.6em;text-align:left;word-break:auto-phrase}.strip em{font-style:normal;font-size:13px;line-height:1.35;color:#8a2a1c;min-height:2.7em}
+.top{display:grid;place-items:center;height:84px}.top canvas{max-height:84px;max-width:96px;height:100%;object-fit:contain;image-rendering:pixelated}
+.seal{display:grid;place-items:center;width:58px;height:58px;font:400 38px/1 "Yuji Boku",serif;color:var(--paper);background:var(--shu)}
+.call{--paper:#cfdcee;box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 6px #5b78b0}.rare,.merge{--paper:#ffd982;box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 6px #b8721c,0 0 26px #ffb04a88}
+.strip:active{transform:translateY(4px)}
+@keyframes hang{from{transform:translateY(-60px) rotate(-7deg);opacity:0}}
+#pl{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:auto auto;gap:4px 18px;text-align:left}#pl b{font:400 22px/1 "Yuji Boku",serif;color:var(--lamp);margin-right:7px}
+#end{background:linear-gradient(#0d123088,#0d1230d8 40%)}#end>*{flex:none}#et{margin-top:auto}#et{font-size:62px}
+dl{margin:0;display:grid;gap:3px}dl div{display:flex;justify-content:space-between;border-bottom:1px solid #fff4dc33}dd{margin:0;font-size:19px}
+#walk{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:end}figure{margin:0;display:grid;justify-items:center}figure canvas{height:46px;max-width:60px;object-fit:contain;image-rendering:pixelated}figcaption{font-size:14px;line-height:1.2}
+#bookp,#gearp,#shrinep{background:var(--night)}#pages{list-style:none;margin:0;padding:0;display:grid;gap:14px}#pages div{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;align-items:end}
+#pages li{border-bottom:1px solid #fff4dc2b;padding-bottom:10px}#pages canvas{width:100%;max-width:82px;height:72px;object-fit:contain;image-rendering:pixelated}#pages p{font-size:14px;line-height:1.4}#pages b{display:block;font:400 20px/1.25 "Yuji Boku",serif;color:var(--lamp)}
+#pages canvas.no{filter:brightness(0) invert(.25)}
+#buffs,#marks{display:none;position:absolute;pointer-events:none}[data-mode=play] :is(#buffs,#marks),[data-mode=rest] :is(#buffs,#marks){display:grid}
+#buffs{left:10px;top:66px;gap:5px}#buffs div{display:flex;align-items:center;gap:7px;font-size:14px;line-height:1.2;text-shadow:0 2px 0 var(--night),0 0 6px var(--night)}#buffs canvas{width:26px;height:30px;object-fit:contain;image-rendering:pixelated}
+#buffs u{display:block;width:74px;height:6px;margin-top:2px;background:#0d1230cc}#buffs s{display:block;height:100%;background:var(--fox)}
+#marks{inset:0}#marks div{position:absolute;left:0;top:0;width:0;height:0}#marks canvas{position:absolute;width:30px;height:30px;margin:-15px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 5px #ffb04a)}#marks i{position:absolute;width:0;height:0}#marks i:after{content:"";position:absolute;left:18px;top:-6px;border:6px solid transparent;border-left:9px solid var(--lamp)}
+h3{margin:14px 0 0;font:400 30px/1.2 "Yuji Boku",serif}#tools{list-style:none;margin:0;padding:0;display:grid;gap:10px}#tools li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}#tools canvas{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}#tools canvas.no{filter:brightness(0) invert(.25)}#tools p{font-size:14px;line-height:1.4}#tools b{display:block;font:400 20px/1.25 "Yuji Boku",serif;color:var(--lamp)}
+#cast{display:none;position:absolute;right:14px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 6px);width:72px;height:72px;border-radius:50%;touch-action:none;place-items:center;background:conic-gradient(#5b6796 var(--c,0deg),var(--lamp) 0);padding:5px}
+[data-mode=play] #cast{display:grid}#cast>*{grid-area:1/1}#ck{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:#2a1d3a;color:#8f8aa8;font:400 36px/1 "Yuji Boku",serif}#cs{font-size:24px;text-shadow:0 2px 0 var(--night),0 0 6px var(--night)}
+#cast.ready #ck{background:var(--shu);color:#fff4dc}#cast.ready{box-shadow:0 0 18px #ffb04a99}#cast:active #ck{transform:scale(.9)}
+#title .wide{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:0 12px;border:2px solid #fff4dc55;background:#0d1230b0;text-align:left;font-size:15px}.wide small{color:var(--lamp);font-size:14px;white-space:nowrap}
+.picks{display:grid;gap:8px;flex:none}.picks button{display:grid;grid-template-columns:50px 1fr;gap:12px;align-items:center;text-align:left;padding:9px 12px;border:2px solid #fff4dc3a;line-height:1.4;font-size:14px}.picks .seal{width:50px;height:50px;font-size:32px;background:#3a3558}.picks strong{display:block;font:400 22px/1.2 "Yuji Boku",serif}.picks em{font-style:normal;color:var(--lamp);display:block}.picks [aria-pressed=true]{border-color:var(--lamp);background:#3a2418}.picks [aria-pressed=true] .seal{background:var(--shu)}#gearp>*,#shrinep>*{flex:none}
+.line{width:100%;flex:none;min-height:46px;border:2px solid #fff4dc55;background:#0d1230b0}.line:not(.main){box-shadow:none;font:16px/1.4 DotGothic16,sans-serif}#gv,#sv{color:var(--lamp);font-size:18px}#ev b{font:400 28px/1 "Yuji Boku",serif;color:var(--lamp)}#ev small{margin-left:12px;font-size:14px}#ed{color:var(--fox)}#ed:empty{display:none}
+.picks i{display:grid;place-items:center;height:62px}.picks i canvas{width:50px;height:60px;object-fit:contain;image-rendering:pixelated}.picks .lock canvas{filter:brightness(0) invert(.3)}.picks .lock{opacity:.85}.picks button:disabled{opacity:.6}.picks .full{opacity:1;border-color:#7fd8a0}#reroll{margin-top:14px}
+@media(max-height:620px){#intro{display:none}h1{font-size:46px}#title .sheet{gap:6px;padding-top:40px}#title .main{min-height:50px}.strip{min-height:0;grid-template-rows:56px 1fr auto auto;padding-top:12px}.top{height:56px}.top canvas{max-height:56px}.seal{width:44px;height:44px;font-size:28px}.strip strong{font-size:23px}h2{font-size:30px}#et{font-size:42px}}
+@media(prefers-reduced-motion:reduce){.strip{animation:none}#say{transition:none}}
