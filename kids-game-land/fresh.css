@@ -446,3 +446,107 @@
     height: 76dvh;
   }
 }
+
+/* Choosing what to trace */
+.ask {
+  margin: 6px 0 12px;
+}
+.scripts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 420px;
+  margin: auto;
+}
+.scripts button {
+  min-height: min(13.5dvh, 92px);
+  padding: 4px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.scripts b {
+  display: block;
+  font-size: min(6.4dvh, 42px);
+  line-height: 1.15;
+}
+.scripts button:last-child {
+  grid-column: 1 / -1;
+}
+.scripts .last {
+  outline: 4px solid #ffb52e;
+}
+.model i {
+  font-style: normal;
+  font-size: 30px;
+  line-height: 1;
+}
+.model small {
+  font-size: 16px;
+}
+
+/* Digging, scratching and the other classics */
+.field.cave {
+  background: radial-gradient(ellipse at 50% 45%, #8d6a50, #4a3428);
+}
+.field.lucky {
+  background: repeating-conic-gradient(from 0deg at 50% 40%, #ffe9a8 0 15deg, #ffdf86 15deg 30deg);
+}
+.field.night {
+  background: linear-gradient(#6f8fe0, #b7a6ee 70%, #f2c3dd);
+}
+.field.calm {
+  background: linear-gradient(#bfefff, #6cbcf0);
+}
+.field.lawn2 {
+  background: linear-gradient(#a8dff5, #d9f3c0);
+}
+.field.ice2 {
+  background: linear-gradient(#c9e4ff, #a9c8f3);
+}
+.cave .scenery,
+.lucky .scenery,
+.night .scenery,
+.calm .scenery,
+.lawn2 .scenery,
+.ice2 .scenery {
+  display: none;
+}
+#board .field.short {
+  height: min(63dvh, 560px);
+}
+.tools2 {
+  margin-top: 6px;
+}
+.tools2 .mini {
+  min-height: 48px;
+  font-size: 19px;
+}
+.tools2 .go {
+  background: #ff7a45;
+  color: white;
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #board .field.short {
+    height: 60dvh;
+  }
+  .scripts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 600px;
+  }
+  .scripts button:last-child {
+    grid-column: auto;
+  }
+  .scripts button {
+    min-height: 24dvh;
+  }
+  .scripts b {
+    font-size: 9dvh;
+  }
+  .ask {
+    margin: 0 0 4px;
+    font-size: 20px;
+  }
+}
+.pair button:only-child {
+  grid-column: 1 / -1;
+}

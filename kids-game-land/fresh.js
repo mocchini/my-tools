@@ -1070,15 +1070,107 @@ const traceSets = [
     'アイウエオカキクケコサシスセソタチツテトナヌネノヒホマミムメモヤユヨラリルレロワンをむぬねほ一二三四五六七八九十山川口日月木田人大小中上下土石目手足耳犬虫花車',
   ),
 ]
+const voiced = 'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ'
+const allKana = Array.from(kanaRow),
+  capitals = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+const shortWords = words.filter((w) => /^[a-z]{3}$/.test(w.en)).map((w) => w.en)
+// What can be traced: the label on the button, its name, and a set for each level.
+const scripts = [
+  [
+    'あ',
+    'ひらがな',
+    [Array.from('くしつへのいこりてうそとけにたろちもらよるす'), allKana, Array.from(voiced)],
+  ],
+  [
+    'ア',
+    'カタカナ',
+    [
+      Array.from('ノフヘレハニコトイリメナスクワマアセヒケエ'),
+      allKana.map(toKatakana),
+      Array.from(toKatakana(voiced)),
+    ],
+  ],
+  ['5', 'すうじ', [Array.from('0123456789'), seq(21, (i) => String(i + 10)), seq(69, (i) => String(i + 31))]],
+  [
+    'A',
+    'ABC おおもじ',
+    [Array.from('ILTCOVXJUHFEDPSNZA'), capitals, capitals.map((x) => x + x.toLowerCase())],
+  ],
+  ['a', 'abc こもじ', [Array.from('lciovxtujnrszhay'), capitals.map((x) => x.toLowerCase()), shortWords]],
+  [
+    '山',
+    'かんじ',
+    [
+      Array.from('一二三十八人山川口日月木大小上下土力'),
+      Array.from('四五六七九中田石目手足耳犬虫花車白青赤火水金右左天本'),
+      Array.from('林森空雨雪町村学校先生男女子年草竹糸貝音気見出入立休早'),
+    ],
+  ],
+]
+let lastScript = -1
+// Say which things to trace first; the tracing itself starts after that.
 function writeGame(el, c) {
+  c.progress('えらんでね')
+  el.innerHTML = illustrate(
+    '<h2 class="ask">なにを なぞる？</h2><div class="scripts">' +
+      [...scripts, ['🎲', 'おまかせ']]
+        .map(
+          ([mark, name], i) =>
+            '<button data-script="' +
+            i +
+            '" class="' +
+            (i === lastScript ? 'last' : '') +
+            '"><b>' +
+            mark +
+            '</b>' +
+            name +
+            '</button>',
+        )
+        .join('') +
+      '</div>',
+  )
+  let begun = false
+  c.on(el, 'click', (e) => {
+    const b = e.target.closest('[data-script]')
+    if (!b || begun) return
+    begun = true
+    lastScript = +b.dataset.script
+    tone(620, 0.1)
+    traceLetters(el, c, scripts[lastScript], lastScript)
+  })
+}
+// A word that begins with the letter, to look at while tracing.
+function exampleOf(letter, k) {
+  if (k === 3 || k === 4) {
+    const w =
+      letter.length === 3
+        ? words.find((w) => w.en === letter)
+        : words.find((w) => w.en[0] === letter[0].toLowerCase())
+    return w && [w.pic, w.en.replaceAll('_', ' ')]
+  }
+  if (k > 1) return
+  const w = words.find((w) => [letter, toKatakana(letter)].includes(w.ja[0]))
+  return w && [w.pic, w.ja]
+}
+function traceLetters(el, c, script, kind) {
   const size = 300,
-    brush = 19,
     total = 3 + c.d
-  let points, left, drawing, last, lock, letter, inside, off, on, ctx
+  let px = 236,
+    brush = 19,
+    points,
+    left,
+    drawing,
+    last,
+    lock,
+    letter,
+    inside,
+    off,
+    on,
+    ctx
   c.tries = total
   const font = (px) => '800 ' + px + 'px "Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif'
   function glyph(g, color) {
-    g.font = font(236)
+    g.font = font(px)
     g.textAlign = 'center'
     g.textBaseline = 'alphabetic'
     const m = g.measureText(letter)
@@ -1103,12 +1195,22 @@ function writeGame(el, c) {
     el.querySelector('.ink i').style.width = rate + '%'
   }
   const done = rounds(c, total, () => {
-    letter = varied('write' + c.d, traceSets[c.d])
+    letter = varied('write' + kind + c.d, script[2]?.[c.d] || traceSets[c.d])
+    // several letters side by side are smaller, and so is the brush
+    px = 236
+    const probe = document.createElement('canvas').getContext('2d')
+    probe.font = font(px)
+    const wide = probe.measureText(letter).width
+    if (letter.length > 1) px = Math.min(236, (px * 278) / wide)
+    brush = Math.max(12, (19 * px) / 236)
+    const example = exampleOf(letter, kind)
     lock = false
     el.innerHTML =
       '<div class="write"><div class="model">おてほん <b>' +
       letter +
-      '</b></div><canvas width="600" height="600"></canvas><div class="ink"><i></i></div>' +
+      '</b>' +
+      (example ? illustrate(' <i>' + example[0] + '</i> <small>' + example[1] + '</small>') : '') +
+      '</div><canvas width="600" height="600"></canvas><div class="ink"><i></i></div>' +
       control('↻ けす', 'clear', 'mini') +
       '</div>'
     const canvas = el.querySelector('canvas')
@@ -1164,7 +1266,10 @@ function writeGame(el, c) {
       lock = true
       drawing = false
       const neat = off <= (on + off) * 0.3
-      say(letter)
+      say(
+        exampleOf(letter, kind)?.[1] && letter.length === 3 ? letter : letter.toLowerCase(),
+        kind === 3 || kind === 4 ? 'en-US' : 'ja-JP',
+      )
       done(neat, neat ? 'じょうず！' : 'はみださないように してみよう')
     }
   }

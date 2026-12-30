@@ -120,6 +120,33 @@ const { chromium } = require('playwright-core'),
       if (run.versus !== mode) problems.push('again ' + mode)
       home()
     }
+    // Air hockey for two: both sides follow their own finger, and the clock ends the match.
+    intro(getGame('hockey'))
+    if ($('[data-do="cpu"]')) problems.push('hockey has a robot button')
+    $('[data-do="two"]').click()
+    size('hockey two')
+    const f = $('.field'),
+      r = f.getBoundingClientRect(),
+      k = f.clientHeight / 560
+    const hold = (type, id, x, y) =>
+      f.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: id,
+          clientX: r.left + x * k,
+          clientY: r.top + y * k,
+        }),
+      )
+    hold('pointerdown', 1, 120, 60)
+    hold('pointerdown', 2, 260, 520)
+    advance(1000)
+    const [red, blue] = run.peek().bats
+    if (Math.abs(red.x - 120) > 5 || Math.abs(blue.x - 260) > 5 || red.y > 280 || blue.y < 280)
+      problems.push('hockey fingers')
+    advance(95000)
+    if (screen !== 'result' || !/かち|ひきわけ/.test($('h2').textContent) || record(getGame('hockey')))
+      problems.push('hockey result ' + screen)
+    home()
     return { plays, problems }
   })
   console.log(JSON.stringify(result))

@@ -23,7 +23,7 @@ const key = 'kids-game-land-state-v1'
 const endlessGames = new Set(
   (
     'fruit balloon mole fish run stop search shadow pattern count math kana clock echo pref flag abc english listen ' +
-    'kick save pong ski space tower shop cash merge gates hero kata word'
+    'kick save pong ski space tower shop cash merge gates hero kata word scratch'
   ).split(' '),
 )
 const getGame = (id) => games.find((g) => g.id === id)
@@ -260,7 +260,7 @@ function intro(g) {
   let r = record(g)
   app.innerHTML =
     illustrate(`<section class="panel"><div class="cover">${art(g)}</div><h2>${g.title}</h2><p>${g.description}<br>👆 ${g.howTo}</p>${tip(g, levels.indexOf(state.level))}${button('read', '🔊 あそびかた', 'mini')}<div class="selectLevel">${difficulty()}</div>🏆 ${r ? r.score + 'てん ・ ' + r.time + 'びょう ・ ' + r.plays + 'かい' : 'ベスト —'} ${stars(r?.stars || 0)}
-${button('start', '▶ スタート', 'primary')}${endlessGames.has(g.id) ? button('endless', '♾️ どこまでも' + (endlessRecord(g) ? '　🏆 ' + endlessRecord(g).score : ''), 'secondary') : ''}${g.versus ? '<div class="pair">' + button('two', '👫 ふたりで', 'secondary') + button('cpu', '🤖 ロボと', 'secondary') + '</div>' : ''}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`)
+${button('start', '▶ スタート', 'primary')}${endlessGames.has(g.id) ? button('endless', '♾️ どこまでも' + (endlessRecord(g) ? '　🏆 ' + endlessRecord(g).score : ''), 'secondary') : ''}${g.versus ? '<div class="pair">' + button('two', '👫 ふたりで', 'secondary') + (g.versus === 'two' ? '' : button('cpu', '🤖 ロボと', 'secondary')) + '</div>' : ''}${g.id === 'map' && state.level === 'hard' ? button('all', '🗾 47ぜんぶに ちょうせん', 'secondary') : ''}${button('home', '🏠 ホームにもどる', 'plain')}</section>`)
 }
 function settings() {
   hold()
@@ -594,6 +594,23 @@ function tip(g, d) {
     listen: ['ABC で もじを みる', 'ABC で もじを みる', 'ABC で もじを みる'],
     animals: ['したに おちたら おしまい', 'したに おちたら おしまい', 'せまい だいに つもう！'],
     merge: ['じかんは むせいげん', 'じかんは むせいげん', 'じかんは むせいげん'],
+    write: ['やさしい もじ', 'もじが ふえるよ', 'むずかしい もじに ちょうせん'],
+    bone: ['せんから すこし ずれても OK', 'せんの うえを ゆっくり', 'せんを よく みて なぞろう'],
+    scratch: ['３つから えらぶ', '４つから えらぶ', '５つから えらぶ'],
+    blocks: ['こまったら 💡 ヒント', 'こまったら 💡 ヒント', 'こまったら 💡 ヒント'],
+    link: ['こまったら 💡 ヒント', 'こまったら 💡 ヒント', 'こまったら 💡 ヒント'],
+    drops: ['３つ つながると きえる', '４つ つながると きえる', '５しょく！ ４つで きえる'],
+    breaker: ['❤️ は ４つ', '❤️ は ３つ', 'はいいろは ２かい あてよう'],
+    bubble: ['３しょく', '４しょく', '５しょく'],
+    snake: ['はしは つうりぬけ できるよ', 'かべに ぶつからないで', '🪨 にも きをつけて'],
+    double: ['32 を つくろう', '64 を つくろう', '128 を つくろう'],
+    hockey: [
+      '90びょう。３てん とったら かち',
+      '90びょう。５てん とったら かち',
+      'ロボが はやい！ ５てんで かち',
+    ],
+    crane: ['６かい つかめるよ', '６かい つかめるよ', 'まんなかを つかまないと おちる'],
+    pour: ['なんども ためしてね', 'じゃまな いたが あるよ', 'じゃまな いたが ふたつ！'],
     fling: ['３かい とばして あわせた ながさ', '🎈 と 🍄 で はねる！', '⛄ と 🪨 は おそくなる'],
   }
   if (tapGames.some(([id]) => id === g.id) && !hints[g.id])
