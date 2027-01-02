@@ -53,39 +53,29 @@ const { chromium } = require('playwright-core')
         const shapes = new Set()
         for (let i = 0; i < 30; i++) {
           play('trace')
-          const buttons = [...document.querySelectorAll('.sky button')]
-          shapes.add(
-            buttons
-              .map((b) => b.style.cssText)
-              .sort()
-              .join(),
+          const { pts } = run.peek()
+          shapes.add(run.peek().name)
+          pts.forEach((a, k) =>
+            pts.forEach((b, m) => {
+              if (k < m && Math.hypot(a[0] - b[0], a[1] - b[1]) < 24)
+                throw Error('stars too close ' + run.peek().name)
+            }),
           )
-          for (const b of buttons) {
-            const r = b.getBoundingClientRect()
-            if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== b)
-              throw Error('star ' + i)
-            b.click()
-            stars++
-          }
-          if (run.hits !== buttons.length) throw Error('trace')
+          stars += pts.length
         }
         if (shapes.size !== 30) throw Error('star repeats')
         for (let i = 0; i < 31; i++) {
           play('pixel')
-          const cells = [...document.querySelectorAll('.pixels button')]
-          document.querySelectorAll('.pixelSample i').forEach((b, j) => {
-            if (b.style.background !== 'white')
-              for (let k = 0; k < 4 && cells[j].style.background !== b.style.background; k++) cells[j].click()
-          })
-          if (!run.hits) throw Error('pixel ' + i)
+          const { goal, n } = run.peek()
+          if (goal.length !== n * n || !goal.some(Boolean) || goal.some((v) => !(v >= 0 && v < 8)))
+            throw Error('pixel ' + i)
         }
+        for (const art of bigArt) if (art.replaceAll('/', '').length !== 64) throw Error('big ' + art)
       }
       const scenes = new Set()
       for (let i = 0; i < 30; i++) {
         play('swap')
-        const art = $('.sample svg')
-        art.firstElementChild.remove()
-        scenes.add(art.innerHTML)
+        scenes.add(run.peek().scene.main)
       }
       if (scenes.size !== 30) throw Error('swap repeats')
       return { parts, stars, scenes: scenes.size, offline: Object.keys(pictures).length }

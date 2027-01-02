@@ -806,3 +806,53 @@ article .fresh {
   font-style: normal;
   pointer-events: none;
 }
+
+/* Canvas games with their own scenery */
+.field.arena {
+  background: #cdeefe;
+}
+.arena .scenery {
+  display: none;
+}
+.maze .trail {
+  background: #fff3c4;
+}
+.maze .got {
+  animation: gotIt 0.6s;
+}
+@keyframes gotIt {
+  40% {
+    transform: scale(1.8);
+  }
+}
+.row.paints {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.paints button {
+  min-height: 0;
+  max-width: none;
+}
+.paints i {
+  height: 30px;
+}
+/* The status line keeps to one row; long messages get smaller (see c.progress). */
+#score,
+#clock,
+#progress {
+  white-space: nowrap;
+}
+#score {
+  min-width: 62px;
+}
+#clock {
+  min-width: 52px;
+  text-align: right;
+}
+#progress {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  text-align: center;
+}

@@ -88,18 +88,14 @@ const { chromium } = require('playwright-core'),
     intro(getGame('tower'))
     start('endless')
     for (let i = 0; i < 6000 && run.hits < 20; i++) {
-      const blocks = [...document.querySelectorAll('.block')],
-        last = blocks.at(-1),
-        under = blocks.at(-2)
-      if (!under || Math.abs(parseFloat(last.style.left) - parseFloat(under.style.left)) < 6)
+      const { now: block, last } = run.peek()
+      if (!block.fall && Math.abs(block.x - last.x) < 9)
         $('.field').dispatchEvent(
           new PointerEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 300 }),
         )
       advance(50)
     }
-    const tops = [...document.querySelectorAll('.block')].map((b) => parseFloat(b.style.top))
-    if (run.hits < 20 || Math.min(...tops) < 20 || tops.length > 12)
-      problems.push('tower ' + run.hits + ' ' + tops)
+    if (run.hits < 20 || run.peek().pile.length !== 21) problems.push('tower ' + run.hits)
     home()
     // Two players: the one who lets an animal fall loses, and nothing is recorded.
     for (const mode of ['two', 'cpu']) {

@@ -29,9 +29,9 @@ fs.mkdirSync(dest, { recursive: true })
       if (!b) throw Error(s)
     }
     check(
-      games.length === 80 &&
-        new Set(games.map((g) => g.id)).size === 80 &&
-        new Set(games.map((g) => g.s)).size === 80 &&
+      games.length === 100 &&
+        new Set(games.map((g) => g.id)).size === 100 &&
+        new Set(games.map((g) => g.s)).size === 100 &&
         games.every((g) => g.description && g.howTo && g.cat && g.mount),
       'games',
     )
@@ -80,7 +80,7 @@ fs.mkdirSync(dest, { recursive: true })
   await p.reload()
   assert(
     await p.evaluate(
-      () => state.level === 'hard' && !state.sound && state.fav[0] === 'bone' && state.recent[0] === 'map',
+      () => state.level === 'hard' && !state.sound && state.fav[0] === 'homer' && state.recent[0] === 'map',
     ),
   )
   await p.evaluate(() => {
@@ -93,7 +93,7 @@ fs.mkdirSync(dest, { recursive: true })
   await p.reload()
   assert(
     await p.evaluate(
-      () => record(games[5]).score === 10 && record(games[5]).stars === 1 && games.length === 80,
+      () => record(games[5]).score === 10 && record(games[5]).stars === 1 && games.length === 100,
     ),
   )
   await p.evaluate(() => localStorage.setItem(key, '{oops'))
@@ -120,23 +120,19 @@ fs.mkdirSync(dest, { recursive: true })
         due.forEach((fn) => fn(now))
       }
     }
+    window.tickOnce = (ms) => advance(ms)
     window.pending = () => frames.size
   })
   await p.reload()
   // the digging game cuts its outlines from the pictures, which load on their own time
   let ready = () => p.evaluate(() => Promise.all(buried.flat().map((k) => picture(pictureURL(k)).decode())))
   await ready()
+  await p.evaluate(require('./bots.cjs'))
   await p.evaluate(() => {
     state.sound = false
     state.voice = false
     let original = makeQuestion
     makeQuestion = (...args) => (window.currentQ = original(...args))
-    let shuffle = mix
-    mix = (a) => {
-      let b = shuffle(a)
-      if (chosen?.id === 'pairs' && screen === 'play') window.deck = b
-      return b
-    }
     window.checkSize = (name) => {
       const raw = document.getElementById('app').textContent.match(/\p{Emoji_Presentation}/u)
       if (raw) throw Error('Raw pictogram ' + name + ' ' + raw[0])
@@ -192,552 +188,376 @@ fs.mkdirSync(dest, { recursive: true })
           advance(750)
         }
       }
-      switch (g.id) {
-        case 'merge':
-          // Easy overflows a single column; the others use the finish button.
-          for (let j = 0; j < (d ? 25 : 400) && run === c; j++) {
-            let r = $('.field').getBoundingClientRect(),
-              clientX = r.left + r.width * (d ? 0.15 + 0.35 * (j % 3) : 0.5)
-            for (let type of ['pointerdown', 'pointerup'])
-              $('.field').dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY: 300 }))
-            advance(700)
-          }
-          if (d && run === c) doClick('.finish')
-          else if (!d && run === c) throw Error('no overflow')
-          break
-        case 'water':
-          solveWater(run.water.tubes, run.water.cap).flat().forEach(tap)
-          break
-        case 'cars':
-          for (let j = 0; j < 200 && run; j++) {
-            let cars = run.lot(),
-              n = 4 + d
-            let taken = new Set(cars.filter((o) => !o.gone).flatMap((o) => carCells(o).map(String)))
-            let i = cars.findIndex((o) => !o.gone && !carPath(o, n).some((q) => taken.has(String(q))))
-            if (i >= 0) tap(i)
-            else if (cars.some((o) => !o.gone)) throw Error('stuck lot')
-            advance(300)
-          }
-          break
-        case 'triple':
-          for (let j = 0; j < 400 && run === c; j++) {
-            let open = run.pile().filter((o) => o.open)
-            open.sort((a, b) => b.match - a.match)
-            if (open.length) tap(open[0].i)
-            advance(1000)
-          }
-          break
-        case 'gates':
-          for (let j = 0; j < 400 && run; j++) {
-            let o = run.gate()
-            if (o) {
-              let r = $('.field').getBoundingClientRect()
+      if (bots[g.id]) {
+        if (!botPlay(g.id, 0.7)) throw Error('endless ' + name)
+      } else
+        switch (g.id) {
+          case 'merge':
+            // Easy overflows a single column; the others use the finish button.
+            for (let j = 0; j < (d ? 25 : 400) && run === c; j++) {
+              let r = $('.field').getBoundingClientRect(),
+                clientX = r.left + r.width * (d ? 0.15 + 0.35 * (j % 3) : 0.5)
+              for (let type of ['pointerdown', 'pointerup'])
+                $('.field').dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY: 300 }))
+              advance(700)
+            }
+            if (d && run === c) doClick('.finish')
+            else if (!d && run === c) throw Error('no overflow')
+            break
+          case 'water':
+            solveWater(run.water.tubes, run.water.cap).flat().forEach(tap)
+            break
+          case 'cars':
+            for (let j = 0; j < 200 && run; j++) {
+              let cars = run.lot(),
+                n = 4 + d
+              let taken = new Set(cars.filter((o) => !o.gone).flatMap((o) => carCells(o).map(String)))
+              let i = cars.findIndex((o) => !o.gone && !carPath(o, n).some((q) => taken.has(String(q))))
+              if (i >= 0) tap(i)
+              else if (cars.some((o) => !o.gone)) throw Error('stuck lot')
+              advance(300)
+            }
+            break
+          case 'triple':
+            for (let j = 0; j < 400 && run === c; j++) {
+              let open = run.pile().filter((o) => o.open)
+              open.sort((a, b) => b.match - a.match)
+              if (open.length) tap(open[0].i)
+              advance(1000)
+            }
+            break
+          case 'gates':
+            for (let j = 0; j < 400 && run; j++) {
+              let o = run.gate()
+              if (o) {
+                let r = $('.field').getBoundingClientRect()
+                $('.field').dispatchEvent(
+                  new PointerEvent('pointermove', {
+                    buttons: 1,
+                    clientX: r.left + r.width * (o[0].sum > o[1].sum ? 0.2 : 0.8),
+                  }),
+                )
+              }
+              advance(200)
+            }
+            if (record(g).miss) throw Error('gate')
+            break
+          case 'hero':
+            multiple(3 + d, () => {
+              for (let k = 0; k < 3 + d; k++) {
+                let { n, foes } = run.foes()
+                tap(foes.findIndex((f) => !f.gone && f.v < n))
+              }
+            })
+            break
+          case 'order':
+            run.list.forEach((x) =>
+              buttons()
+                .find((b) => b.textContent === x)
+                .click(),
+            )
+            break
+          case 'kata':
+            multiple(3, () => {
+              for (let b of [...document.querySelectorAll('.left')]) {
+                b.click()
+                ;[...document.querySelectorAll('.right')]
+                  .find((q) => q.textContent === toKatakana(b.textContent))
+                  .click()
+              }
+            })
+            break
+          case 'word':
+            multiple(4 + d, () => {
+              for (let x of run.word())
+                buttons()
+                  .find((b) => !b.disabled && b.textContent === x)
+                  .click()
+            })
+            break
+          case 'write':
+            doClick('[data-script="' + ((d * 2 + (innerWidth > 1000)) % 7) + '"]')
+            advance(100)
+            multiple(3 + d, () => {
+              let canvas = $('canvas'),
+                r = canvas.getBoundingClientRect()
+              for (let y = 0; y <= r.height && canvas.isConnected; y += 12)
+                ['pointerdown', 'pointermove'].forEach((type, k) =>
+                  canvas.dispatchEvent(
+                    new PointerEvent(type, {
+                      bubbles: true,
+                      buttons: 1,
+                      clientX: r.left + k * r.width,
+                      clientY: r.top + y,
+                    }),
+                  ),
+                )
+            })
+            break
+          case 'paint':
+            buttons().forEach((_, i) => tap(i))
+            keyTap('done')
+            break
+          case 'shop':
+            multiple(3 + d, () => {
+              keyTap('show')
+              for (let x of pictureText($('.wish')).split(' ').slice(1))
+                buttons()
+                  .find((b) => pictureText(b) === x)
+                  .click()
+            })
+            break
+          case 'cash':
+            multiple(4 + d, () => {
+              let amount = num('#board h2')
+              for (let b of [...document.querySelectorAll('.coins button')].reverse())
+                while (amount >= +b.textContent) {
+                  amount -= +b.textContent
+                  b.click()
+                }
+            })
+            break
+          case 'bone':
+            multiple(3 + d, () => {
+              let s = c.peek()
+              draw2(s.points.map(s.at))
+              advance(100)
+              draw2(s.inner.map(s.at))
+              advance(950)
+            })
+            break
+          case 'scratch':
+            multiple(4 + d, () => {
+              let s = c.peek(),
+                [x, y] = s.card
+              if (s.mode === 'guess') {
+                draw2([
+                  [x + 40, y + 60],
+                  [x + 200, y + 220],
+                ])
+                draw2([s.box(s.options.indexOf(s.answer))])
+              } else
+                for (let q of s.panels.slice(0, 3))
+                  draw2(
+                    [10, 28, 46, 64, 82].flatMap((v) => [
+                      [x + q.x + 4, y + q.y + v],
+                      [x + q.x + 84, y + q.y + v],
+                    ]),
+                  )
+              advance(600)
+            })
+            break
+          case 'blocks':
+            multiple(3, (j) => {
+              if (j === 0) while (c.peek().pieces.some((q) => !q.at) && c.hits < 1) keyTap('hint')
+              else
+                for (let q of c.peek().pieces) {
+                  let s = c.peek(),
+                    t = s.slot(q)
+                  draw2([
+                    [t.x, t.y],
+                    [
+                      s.board[0] + (q.home[0] + q.w / 2) * s.size,
+                      s.board[1] + (q.home[1] + q.h / 2) * s.size + 58,
+                    ],
+                  ])
+                }
+            })
+            break
+          case 'link':
+            multiple(3 + d, (j) => {
+              let s = c.peek()
+              if (j === 0) s.answer.forEach(() => keyTap('hint'))
+              else s.answer.forEach((l) => draw2(l.map(s.mid)))
+            })
+            break
+          case 'pour':
+            for (let j = 0; j < 160 && run === c; j++) {
+              let s = c.peek()
+              if (s.mode === 'draw') {
+                let dir = Math.sign(s.pail[0] - s.start[0]),
+                  shelf = s.bars.some((o) => o[0][1] === o[1][1]),
+                  low = Math.min(420, ...s.bars.filter((o) => o[0][0] === o[1][0]).map((o) => o[1][1])) - 34,
+                  a = [s.start[0] - dir * 34, shelf ? 96 : 120],
+                  b = [s.pail[0] - dir * (50 + (j % 8) * 14), low]
+                keyTap('wipe')
+                draw2(seq(20, (k) => [a[0] + ((b[0] - a[0]) * k) / 19, a[1] + ((b[1] - a[1]) * k) / 19]))
+                keyTap('roll')
+              }
+              advance(1500)
+            }
+            break
+          case 'crane':
+            for (let j = 0; j < 40 && run === c; j++) {
+              draw2([[200, 300]], 900 + (j % 4) * 500)
+              advance(4000)
+            }
+            break
+          case 'bubble':
+            for (let j = 0; j < 300 && run === c; j++) {
+              draw2([[c.peek().W / 2 + ((j * 53) % 300) - 150, 260]])
+              advance(900)
+            }
+            if (run === c) c.end()
+            break
+          case 'double':
+            for (let j = 0; j < 40 && run === c; j++) {
+              let v = [
+                [0, 60],
+                [60, 0],
+                [0, -60],
+                [-60, 0],
+              ][j % 4]
+              draw2([
+                [200, 300],
+                [200 + v[0], 300 + v[1]],
+              ])
+              advance(250)
+            }
+            if (!c.moves) throw Error('double stays')
+            if (run === c) keyTap('end')
+            break
+          case 'snake':
+            for (let j = 0; j < 30 && run === c; j++) {
+              let { body, food } = c.peek(),
+                v =
+                  body[0][0] !== food[0]
+                    ? [Math.sign(food[0] - body[0][0]) * 40, 0]
+                    : [0, Math.sign(food[1] - body[0][1]) * 40]
+              draw2([
+                [200, 300],
+                [200 + v[0], 300 + v[1]],
+              ])
+              advance(300)
+            }
+            if (run === c) {
+              doClick('[data-do="pause"]')
+              doClick('[data-do="finish"]')
+            }
+            break
+          case 'drops':
+            for (let j = 0; j < 400 && run === c; j++) {
+              draw2([[100, 200]])
+              draw2([
+                [100, 200],
+                [100 + ((j % 3) - 1) * 44, 200],
+              ])
+              draw2([
+                [100, 200],
+                [100, 260],
+              ])
+              advance(700)
+            }
+            if (run === c) c.end()
+            break
+          case 'breaker':
+            for (let j = 0; j < 200 && run === c; j++) advance(500)
+            if (run === c) c.end()
+            break
+          case 'hockey':
+            for (let j = 0; j < 100 && run === c; j++) {
+              let { puck } = c.peek()
               $('.field').dispatchEvent(
-                new PointerEvent('pointermove', {
-                  buttons: 1,
-                  clientX: r.left + r.width * (o[0].sum > o[1].sum ? 0.2 : 0.8),
+                new PointerEvent(j ? 'pointermove' : 'pointerdown', {
+                  bubbles: true,
+                  pointerId: 1,
+                  ...client([puck.x, Math.max(340, puck.y) + 60]),
                 }),
               )
+              advance(300)
             }
-            advance(200)
-          }
-          if (record(g).miss) throw Error('gate')
-          break
-        case 'hero':
-          multiple(3 + d, () => {
-            for (let k = 0; k < 3 + d; k++) {
-              let { n, foes } = run.foes()
-              tap(foes.findIndex((f) => !f.gone && f.v < n))
+            advance(40000)
+            break
+          case 'animals':
+            // Drop them near the edge until one falls.
+            for (let j = 0; j < 60 && run === c; j++) {
+              run.zoo.drop(2.6, j % 8)
+              advance(900)
             }
-          })
-          break
-        case 'order':
-          run.list.forEach((x) =>
-            buttons()
-              .find((b) => b.textContent === x)
-              .click(),
-          )
-          break
-        case 'kata':
-          multiple(3, () => {
-            for (let b of [...document.querySelectorAll('.left')]) {
-              b.click()
-              ;[...document.querySelectorAll('.right')]
-                .find((q) => q.textContent === toKatakana(b.textContent))
-                .click()
-            }
-          })
-          break
-        case 'word':
-          multiple(4 + d, () => {
-            for (let x of run.word())
-              buttons()
-                .find((b) => !b.disabled && b.textContent === x)
-                .click()
-          })
-          break
-        case 'write':
-          doClick('[data-script="' + ((d * 2 + (innerWidth > 1000)) % 7) + '"]')
-          advance(100)
-          multiple(3 + d, () => {
-            let canvas = $('canvas'),
-              r = canvas.getBoundingClientRect()
-            for (let y = 0; y <= r.height && canvas.isConnected; y += 12)
-              ['pointerdown', 'pointermove'].forEach((type, k) =>
-                canvas.dispatchEvent(
-                  new PointerEvent(type, {
-                    bubbles: true,
-                    buttons: 1,
-                    clientX: r.left + k * r.width,
-                    clientY: r.top + y,
-                  }),
-                ),
+            break
+          case 'bike':
+          case 'thread':
+          case 'stick':
+          case 'daruma':
+          case 'climb':
+          case 'fling':
+          case 'chop':
+            // Poor timing, so every game has to end by itself.
+            for (let j = 0; j < 900 && run === c; j++) {
+              $('.field').dispatchEvent(
+                new PointerEvent('pointerdown', { bubbles: true, clientX: j % 3 ? 60 : 300, clientY: 300 }),
               )
-          })
-          break
-        case 'kick':
-          multiple(5 + d * 2, () => {
-            down()
-            advance(500)
-          })
-          break
-        case 'save':
-          tap(0)
-          break
-        case 'pong':
-        case 'ski':
-          $('.field').dispatchEvent(new PointerEvent('pointermove', { buttons: 1, clientX: 135 }))
-          break
-        case 'bowl':
-          multiple(4 + d, () => {
-            down()
-            advance(850)
-            if ($('.aim').textContent.includes('もう')) {
-              down()
-              advance(850)
-            }
-          })
-          break
-        case 'swim':
-          multiple(16 + d * 8, (j) => keyTap(j % 2))
-          break
-        case 'paint':
-          buttons().forEach((_, i) => tap(i))
-          keyTap('done')
-          break
-        case 'pixel': {
-          let sample = [...document.querySelectorAll('.pixelSample i')]
-          sample.forEach((b, i) => {
-            if (b.style.background !== 'white')
-              for (let k = 0; k < 4 && buttons()[i].style.background !== b.style.background; k++) tap(i)
-          })
-          break
-        }
-        case 'trace':
-          buttons().forEach((_, i) => tap(i))
-          break
-        case 'music':
-          for (let j = 0; j < [6, 10, 16][d]; j++) keyTap(j % 5)
-          keyTap('done')
-          break
-        case 'dress':
-          multiple(3 + d, () => {
-            let items = pictureText($('.wish')).split('　')[1].split(' ')
-            items.forEach((x, i) => {
-              for (let k = 0; k < 4 && pictureText(document.querySelectorAll('.closet span')[i]) !== x; k++)
-                keyTap(i + '+')
-            })
-            keyTap('ok')
-          })
-          break
-        case 'cake':
-          multiple(3 + d, () => {
-            for (let x of pictureText($('.wish')).split(' '))
-              [...document.querySelectorAll('.toppings button')].find((b) => pictureText(b) === x).click()
-          })
-          break
-        case 'space':
-          down()
-          break
-        case 'dig':
-          multiple(3 + d, () => buttons().forEach((b) => b.click()))
-          break
-        case 'tower':
-          for (let j = 0; j < 400 && run; j++) {
-            let x = parseFloat([...document.querySelectorAll('.block')].at(-1).style.left)
-            if (Math.abs(x - 50) < 10) down()
-            advance(50)
-          }
-          break
-        case 'pond': {
-          let n = d + 4
-          function find(i) {
-            if (i === 0) return []
-            for (let k of [i - 1, i - n])
-              if (k >= 0 && Math.abs((k % n) - (i % n)) < 2 && pictureText(buttons()[k]) !== '💧') {
-                let a = find(k)
-                if (a) return [k, ...a]
-              }
-          }
-          find(n * n - 1).forEach(tap)
-          break
-        }
-        case 'light':
-          for (let j = 0; j < 10 && !run.hits; j++) {
-            keyTap('hint')
-            doClick('.selected')
-          }
-          break
-        case 'pipes':
-          for (let j = 0; j < 200 && !run.hits; j++) {
-            keyTap('hint')
-            doClick('.selected')
-            advance(850)
-            if (!run) break
-          }
-          break
-        case 'shop':
-          multiple(3 + d, () => {
-            keyTap('show')
-            for (let x of pictureText($('.wish')).split(' ').slice(1))
-              buttons()
-                .find((b) => pictureText(b) === x)
-                .click()
-          })
-          break
-        case 'cash':
-          multiple(4 + d, () => {
-            let amount = num('#board h2')
-            for (let b of [...document.querySelectorAll('.coins button')].reverse())
-              while (amount >= +b.textContent) {
-                amount -= +b.textContent
-                b.click()
-              }
-          })
-          break
-        case 'garden':
-          for (let i = 0; i < 2 + d; i++)
-            for (let t = 0; t < 3 + d; t++) {
-              let icon = pictureText(document.querySelectorAll('.plants small')[i * 2])
-              ;[...document.querySelectorAll('.gear button')].find((b) => pictureText(b) === icon).click()
-              keyTap(i)
-            }
-          break
-        case 'clean':
-          for (let b of [...document.querySelectorAll('.sprite')]) if (litter.includes(pictureText(b))) hit(b)
-          break
-        case 'cook':
-          multiple(3 + d, () => {
-            keyTap('flip')
-            advance(1400)
-            keyTap('flip')
-          })
-          break
-        case 'bone':
-          multiple(3 + d, () => {
-            let s = c.peek()
-            draw2(s.points.map(s.at))
-            advance(100)
-            draw2(s.inner.map(s.at))
-            advance(950)
-          })
-          break
-        case 'scratch':
-          multiple(4 + d, () => {
-            let s = c.peek(),
-              [x, y] = s.card
-            if (s.mode === 'guess') {
-              draw2([
-                [x + 40, y + 60],
-                [x + 200, y + 220],
-              ])
-              draw2([s.box(s.options.indexOf(s.answer))])
-            } else
-              for (let q of s.panels.slice(0, 3))
-                draw2(
-                  [10, 28, 46, 64, 82].flatMap((v) => [
-                    [x + q.x + 4, y + q.y + v],
-                    [x + q.x + 84, y + q.y + v],
-                  ]),
-                )
-            advance(600)
-          })
-          break
-        case 'blocks':
-          multiple(3, (j) => {
-            if (j === 0) while (c.peek().pieces.some((q) => !q.at) && c.hits < 1) keyTap('hint')
-            else
-              for (let q of c.peek().pieces) {
-                let s = c.peek(),
-                  t = s.slot(q)
-                draw2([
-                  [t.x, t.y],
-                  [
-                    s.board[0] + (q.home[0] + q.w / 2) * s.size,
-                    s.board[1] + (q.home[1] + q.h / 2) * s.size + 58,
-                  ],
-                ])
-              }
-          })
-          break
-        case 'link':
-          multiple(3 + d, (j) => {
-            let s = c.peek()
-            if (j === 0) s.answer.forEach(() => keyTap('hint'))
-            else s.answer.forEach((l) => draw2(l.map(s.mid)))
-          })
-          break
-        case 'pour':
-          for (let j = 0; j < 160 && run === c; j++) {
-            let s = c.peek()
-            if (s.mode === 'draw') {
-              let dir = Math.sign(s.pail[0] - s.start[0]),
-                shelf = s.bars.some((o) => o[0][1] === o[1][1]),
-                low = Math.min(420, ...s.bars.filter((o) => o[0][0] === o[1][0]).map((o) => o[1][1])) - 34,
-                a = [s.start[0] - dir * 34, shelf ? 96 : 120],
-                b = [s.pail[0] - dir * (50 + (j % 8) * 14), low]
-              keyTap('wipe')
-              draw2(seq(20, (k) => [a[0] + ((b[0] - a[0]) * k) / 19, a[1] + ((b[1] - a[1]) * k) / 19]))
-              keyTap('roll')
-            }
-            advance(1500)
-          }
-          break
-        case 'crane':
-          for (let j = 0; j < 40 && run === c; j++) {
-            draw2([[200, 300]], 900 + (j % 4) * 500)
-            advance(4000)
-          }
-          break
-        case 'bubble':
-          for (let j = 0; j < 300 && run === c; j++) {
-            draw2([[c.peek().W / 2 + ((j * 53) % 300) - 150, 260]])
-            advance(900)
-          }
-          if (run === c) c.end()
-          break
-        case 'double':
-          for (let j = 0; j < 40 && run === c; j++) {
-            let v = [
-              [0, 60],
-              [60, 0],
-              [0, -60],
-              [-60, 0],
-            ][j % 4]
-            draw2([
-              [200, 300],
-              [200 + v[0], 300 + v[1]],
-            ])
-            advance(250)
-          }
-          if (!c.moves) throw Error('double stays')
-          if (run === c) keyTap('end')
-          break
-        case 'snake':
-          for (let j = 0; j < 30 && run === c; j++) {
-            let { body, food } = c.peek(),
-              v =
-                body[0][0] !== food[0]
-                  ? [Math.sign(food[0] - body[0][0]) * 40, 0]
-                  : [0, Math.sign(food[1] - body[0][1]) * 40]
-            draw2([
-              [200, 300],
-              [200 + v[0], 300 + v[1]],
-            ])
-            advance(300)
-          }
-          if (run === c) {
-            doClick('[data-do="pause"]')
-            doClick('[data-do="finish"]')
-          }
-          break
-        case 'drops':
-          for (let j = 0; j < 400 && run === c; j++) {
-            draw2([[100, 200]])
-            draw2([
-              [100, 200],
-              [100 + ((j % 3) - 1) * 44, 200],
-            ])
-            draw2([
-              [100, 200],
-              [100, 260],
-            ])
-            advance(700)
-          }
-          if (run === c) c.end()
-          break
-        case 'breaker':
-          for (let j = 0; j < 200 && run === c; j++) advance(500)
-          if (run === c) c.end()
-          break
-        case 'hockey':
-          for (let j = 0; j < 100 && run === c; j++) {
-            let { puck } = c.peek()
-            $('.field').dispatchEvent(
-              new PointerEvent(j ? 'pointermove' : 'pointerdown', {
-                bubbles: true,
-                pointerId: 1,
-                ...client([puck.x, Math.max(340, puck.y) + 60]),
-              }),
-            )
-            advance(300)
-          }
-          advance(40000)
-          break
-        case 'animals':
-          // Drop them near the edge until one falls.
-          for (let j = 0; j < 60 && run === c; j++) {
-            run.zoo.drop(2.6, j % 8)
-            advance(900)
-          }
-          break
-        case 'bike':
-        case 'thread':
-        case 'stick':
-        case 'daruma':
-        case 'climb':
-        case 'fling':
-        case 'chop':
-          // Poor timing, so every game has to end by itself.
-          for (let j = 0; j < 900 && run === c; j++) {
-            $('.field').dispatchEvent(
-              new PointerEvent('pointerdown', { bubbles: true, clientX: j % 3 ? 60 : 300, clientY: 300 }),
-            )
-            advance(100 + (j % 5) * 90)
-            window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 100, clientY: 300 }))
-            advance(150 + (j % 4) * 120)
-          }
-          break
-        case 'train': {
-          let n = 4 + d,
-            at = 0
-          for (let j = 1; j <= 3 + d * 2; j++) {
-            let t = buttons().findIndex((b) => b.textContent === String(j))
-            while (at % n !== t % n) {
-              at += Math.sign((t % n) - (at % n))
-              tap(at)
-            }
-            while (at !== t) {
-              at += Math.sign(t - at) * n
-              tap(at)
-            }
-          }
-          break
-        }
-        case 'fruit':
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
-          break
-        case 'fish':
-        case 'balloon':
-          hit($('.sprite'))
-          break
-        case 'mole':
-          doClick('[data-points]')
-          break
-        case 'run':
-        case 'beat':
-          hit($('.field'))
-          break
-        case 'stop':
-          for (let j = 0; j < [5, 8, 10][d]; j++) {
-            hit($('#board'))
-            advance(820)
-          }
-          break
-        case 'swap': {
-          let n = d + 2
-          for (let j = 0; j < n * n; j++) {
-            let at = buttons().findIndex((b) => {
-              let v = b.firstChild.viewBox.baseVal
-              return v.x === ((j % n) * 240) / n && v.y === (Math.floor(j / n) * 240) / n
-            })
-            if (at !== j) {
-              tap(j)
-              tap(at)
-            }
-          }
-          break
-        }
-        case 'maze': {
-          if (d) tap(4)
-          let cells = [...$('.maze').children],
-            n = Math.sqrt(cells.length)
-          for (let j = 0; j < 200; j++) {
-            let from = cells.findIndex((x) => pictureText(x) === c.walker),
-              to = cells.findIndex((x) => pictureText(x) === '🔸')
-            if (from === cells.length - 1) break
-            if (to < 0) to = cells.length - 1
-            tap([-1, -n, n, 1].indexOf(to - from))
-          }
-          break
-        }
-        case 'search':
-          for (let j = 0; j < [5, 8, 10][d]; j++) {
-            buttons()
-              .find((b) =>
-                d === 2 ? b.firstChild.tagName === 'SPAN' : $('#progress').innerHTML.includes(b.innerHTML),
+              advance(100 + (j % 5) * 90)
+              window.dispatchEvent(
+                new PointerEvent('pointerup', { bubbles: true, clientX: 100, clientY: 300 }),
               )
-              .click()
-            advance(550)
-          }
-          break
-        case 'diff': {
-          let a = buttons(),
-            n = a.length / 2
-          for (let j = 0; j < n; j++) if (a[j].innerHTML !== a[j + n].innerHTML) a[j].click()
-          break
-        }
-        case 'sort':
-          for (let j = 0; j < 4 * (d + 2); j++)
-            tap(run.groups.indexOf(words.find((w) => w.pic === pictureText($('#thing'))).type))
-          break
-        case 'pairs':
-          for (let x of new Set(deck)) {
-            tap(deck.indexOf(x))
-            tap(deck.lastIndexOf(x))
-          }
-          break
-        case 'echo': {
-          for (let j = 0; j < 5; j++) {
-            let shown = [],
-              prev
-            for (let t = 0; t < 250 && !$('#progress').textContent.includes('まねして'); t++) {
-              let b = $('.lit')
-              if (b && b !== prev) shown.push(+b.dataset.i)
-              prev = b
+              advance(150 + (j % 4) * 120)
+            }
+            break
+          case 'maze':
+            if (d) tap(4)
+            for (let j = 0; j < 900 && run === c; j++) {
+              let cells = [...$('.maze').children],
+                n = Math.sqrt(cells.length),
+                from = cells.findIndex((x) => pictureText(x) === c.walker),
+                to = cells.findIndex((x) => pictureText(x) === '🔸')
+              if (from !== cells.length - 1) {
+                // a star on the way hides the hint
+                if (to < 0)
+                  to =
+                    Math.abs(from - cells.length + 1) === 1 || from + n === cells.length - 1
+                      ? cells.length - 1
+                      : -1
+                if (to < 0)
+                  to = [from + 1, from - 1, from + n, from - n].find(
+                    (k) => cells[k] && pictureText(cells[k]) === '⭐',
+                  )
+                tap([-1, -n, n, 1].indexOf(to - from))
+              }
               advance(50)
             }
-            if (j) shown = shown.slice(-(j + d + 2))
-            for (let x of shown) {
-              tap(x)
-              advance(100)
+            break
+          case 'echo': {
+            for (let j = 0; j < 5; j++) {
+              let shown = [],
+                prev
+              for (let t = 0; t < 250 && !$('#progress').textContent.includes('まねして'); t++) {
+                let b = $('.lit')
+                if (b && b !== prev) shown.push(+b.dataset.i)
+                prev = b
+                advance(50)
+              }
+              if (j) shown = shown.slice(-(j + d + 2))
+              for (let x of shown) {
+                tap(x)
+                advance(100)
+              }
+              advance(650)
             }
-            advance(650)
+            break
           }
-          break
+          case 'map':
+            for (let j = 0; j < [8, 12, 20][d]; j++) {
+              let target = prefs.find((p) => prefLabel(p) === $('#piece').innerHTML)
+              doClick('#piece')
+              tap(target.id)
+            }
+            doClick('#done')
+            break
+          default:
+            for (let j = 0; j < 30 && run; j++) {
+              let q = currentQ
+              checkSize(name + 'q' + j)
+              if (q.tiles)
+                for (let x of q.tiles)
+                  buttons()
+                    .find((b) => !b.disabled && pictureText(b) === x && b.closest('#options'))
+                    .click()
+              else doClick('#options [data-i="' + q.options.indexOf(q.answer) + '"]')
+              checkSize(name + 'ans' + j)
+              doClick('#next')
+            }
         }
-        case 'map':
-          for (let j = 0; j < [8, 12, 20][d]; j++) {
-            let target = prefs.find((p) => prefLabel(p) === $('#piece').innerHTML)
-            doClick('#piece')
-            tap(target.id)
-          }
-          doClick('#done')
-          break
-        default:
-          for (let j = 0; j < 30 && run; j++) {
-            let q = currentQ
-            checkSize(name + 'q' + j)
-            if (q.tiles)
-              for (let x of q.tiles)
-                buttons()
-                  .find((b) => !b.disabled && pictureText(b) === x && b.closest('#options'))
-                  .click()
-            else doClick('#options [data-i="' + q.options.indexOf(q.answer) + '"]')
-            checkSize(name + 'ans' + j)
-            doClick('#next')
-          }
-      }
       advance(65000)
       if (run || screen !== 'result' || pending())
         throw Error('finish ' + name + ' ' + document.body.innerText)
@@ -769,7 +589,7 @@ fs.mkdirSync(dest, { recursive: true })
       }
       filter = 0
     })
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 100; i++) {
       await p
         .evaluate((i) => {
           for (let d = 0; d < 3; d++) playOne(i, d)
@@ -783,17 +603,17 @@ fs.mkdirSync(dest, { recursive: true })
       state = read()
       album()
       if (
-        $('.albumHead h2').textContent.indexOf('89 / 89') < 0 ||
+        $('.albumHead h2').textContent.indexOf('109 / 109') < 0 ||
         document.querySelectorAll('.genre .unlocked').length !== 9 ||
-        new Set(decals).size !== 89
+        new Set(decals).size !== 109
       )
         throw Error('album')
       modal.close()
     })
-    console.log(width, '240 sessions', JSON.stringify(await p.evaluate(() => layout.slice(0, 20))))
+    console.log(width, '300 sessions', JSON.stringify(await p.evaluate(() => layout.slice(0, 20))))
     assert.equal(await p.evaluate(() => layout.length), 0)
     if (process.argv.includes('--shots')) {
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 100; i++) {
         await p.evaluate((i) => {
           playOne(i, 2, false)
           advance(1100)

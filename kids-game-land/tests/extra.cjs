@@ -107,7 +107,7 @@ const { chromium } = require('playwright-core'),
   await p.mouse.down()
   await p.mouse.move(field.x + 260, field.y + 148, { steps: 6 })
   await p.mouse.up()
-  assert(await p.evaluate(() => parseFloat($('.sprite').style.left) > 70))
+  assert(await p.evaluate(() => run.peek().me.x > 300))
   await p.evaluate(() => {
     home()
     state.level = 'easy'

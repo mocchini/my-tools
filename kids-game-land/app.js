@@ -23,7 +23,7 @@ const key = 'kids-game-land-state-v1'
 const endlessGames = new Set(
   (
     'fruit balloon mole fish run stop search shadow pattern count math kana clock echo pref flag abc english listen ' +
-    'kick save pong ski space tower shop cash merge gates hero kata word scratch'
+    'kick save pong ski space tower shop cash merge gates hero kata word scratch homer rope kuku half cups'
   ).split(' '),
 )
 const getGame = (id) => games.find((g) => g.id === id)
@@ -406,7 +406,11 @@ function start(mode = false) {
     progress(t) {
       if (c.lastProgress === t) return
       c.lastProgress = t
-      $('#progress').innerHTML = illustrate(t)
+      let line = $('#progress')
+      line.innerHTML = illustrate(t)
+      line.style.fontSize = ''
+      let over = line.scrollWidth / (line.clientWidth || 1)
+      if (over > 1) line.style.fontSize = Math.max(11, Math.floor(18 / over) - 0.5) + 'px'
     },
     hearts(n) {
       c.open = true
@@ -460,6 +464,7 @@ function start(mode = false) {
       events.abort()
       jobs = []
       dispose?.()
+      c.release?.()
     },
   })
   if (c.endless) c.hearts(chosen.id === 'merge' ? null : 3)
@@ -611,6 +616,23 @@ function tip(g, d) {
     ],
     crane: ['６かい つかめるよ', '６かい つかめるよ', 'まんなかを つかまないと おちる'],
     pour: ['なんども ためしてね', 'じゃまな いたが あるよ', 'じゃまな いたが ふたつ！'],
+    homer: ['８かい うてるよ', '10かい うてるよ', 'きえる まきゅうに ちゅうい！'],
+    basket: ['ゴールは ゆっくり うごくよ', 'つづけて いれると ボーナス', 'はやい ゴールを ねらおう'],
+    golf: ['４ホール', '５ホール', '６ホール ・ うごく カベも あるよ'],
+    archery: ['８かい うてるよ', '10かい ・ かぜに ちゅうい', '12かい ・ つよい かぜ'],
+    curling: ['ロボと ２こずつ', 'ロボと ３こずつ', 'ロボと ４こずつ ・ つよい！'],
+    kuku: ['１・２・５の だん', '２〜６の だん', '４・６・７・８・９の だん'],
+    clockset: ['ちょうど と はん', '５ふん ごと', '「いまから なんぷんあと」も でるよ'],
+    balance: ['おもりは ４つ', 'おもりは ５つ', 'おもりは ６つ ・ ごうけいは ひみつ'],
+    karuta: ['ひらがな ９まい', 'カタカナ 12まい', 'かんじ 16まい'],
+    shiritori: ['７つ つなごう', '９つ つなごう', 'もじは かくれているよ'],
+    half: ['かんたんな かたち', 'いろんな かたち', '３ぶんの１ も あるよ'],
+    cups: ['カップ ３つ', 'とちゅうから ４つ', 'カップ ４つ ・ はやい！'],
+    soko: ['にもつ １〜２こ', 'にもつ ２こ', 'にもつ ２〜３こ'],
+    sudoku: ['４×４', '４×４ と ６×６', '６×６'],
+    pinball: ['ボールは ３つ', 'ボールは ３つ', 'すきまが ひろい！'],
+    reversi: ['６×６ ・ やさしい ロボ', '６×６ ・ ふつうの ロボ', '８×８ ・ つよい ロボ'],
+    hole: ['ひとりで のびのび', 'ライバルが ひとり', 'ライバルが ふたり'],
     fling: ['３かい とばして あわせた ながさ', '🎈 と 🍄 で はねる！', '⛄ と 🪨 は おそくなる'],
   }
   if (tapGames.some(([id]) => id === g.id) && !hints[g.id])
